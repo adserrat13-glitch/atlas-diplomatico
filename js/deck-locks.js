@@ -66,10 +66,11 @@
       ['HISTORIAMUNDIAL', 'BURNS'], ['HISTORIAMUNDIAL', 'HM SOMBRA SARAIVA'], ['HISTORIAMUNDIAL', 'HM DIPLOMACIA'],
       ['HISTORIAMUNDIAL', 'HM MANUAL'], ['HISTORIAMUNDIAL', 'HSITORIA DIFICIL']] },
     { code: 'ING', label: 'Inglês', daily: 200, decks: [
-      ['LINGUAS', 'INGLÊS C2'], ['INGLES', 'VOCABULARIO'], ['INGLES', 'GRAMMAR TRANSFORMAR'],
-      ['INGLES', 'INGLES GRAN'], ['LINGUAS', 'INGLÊS'],
+      ['LINGUAS', 'INGLÊS'],
       ['INGLES', 'INGLES OXFORD 1'], ['INGLES', 'INGLES OXFORD 2'],
-      ['INGLES', 'INGLES OXFORD 3'], ['INGLES', 'INGLES OXFORD 4']] },
+      ['INGLES', 'INGLES OXFORD 3'], ['INGLES', 'INGLES OXFORD 4'],
+      ['LINGUAS', 'INGLÊS C2'], ['INGLES', 'VOCABULARIO'], ['INGLES', 'GRAMMAR TRANSFORMAR'],
+      ['INGLES', 'INGLES GRAN']] },
     // Hobby (não caem no CACD): fora do rodízio, liberados pela cota diária
     { code: 'RU', label: 'Russo', hobby: true, decks: [['LINGUAS', 'RUSSO A2'], ['LINGUAS', 'RUSSO']] },
     { code: 'DE', label: 'Alemão', hobby: true, decks: [['LINGUAS', 'ALEMÃO'], ['LINGUAS', 'DEUTSCH']] },
