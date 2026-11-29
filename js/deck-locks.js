@@ -234,8 +234,13 @@
     return DAILY.map(sub => {
       const key = nextDeckOf(sub);
       if (!key) {
-        const due = S.reviewDue && S.reviewDue.date === today() ? S.reviewDue.bySubject[sub.code] || 0 : 0;
-        return { subject: sub, key: null, mode: 'review', due, done: 0, target: 0, remaining: 0, ok: due === 0 };
+        // Meta = a mesma cota diária (ex.: 200); se houver menos revisões no dia, só as que houver
+        const R = S.reviewDue && S.reviewDue.date === today() ? S.reviewDue : null;
+        const due = R ? R.bySubject[sub.code] || 0 : 0;
+        const doneR = R && R.reviewed ? R.reviewed[sub.code] || 0 : 0;
+        const target = Math.min(sub.daily, due + doneR);
+        return { subject: sub, key: null, mode: 'review', due, done: doneR, target,
+                 remaining: Math.max(0, target - doneR), ok: doneR >= target };
       }
       const doneQ = (t.daily && t.daily[sub.code]) || 0;
       const target = sub.daily;
@@ -414,10 +419,14 @@
     try {
       if (typeof window.flushSrs === 'function') await window.flushSrs();
       const keys = subs.flatMap(s => s.keys);
-      const byDeck = await DB.getSrsDueByDecks(today(), keys);
-      const bySubject = {};
-      subs.forEach(s => { bySubject[s.code] = s.keys.reduce((a, k) => a + (byDeck[k] || 0), 0); });
-      S.reviewDue = { date: today(), bySubject };
+      const [byDeck, revDeck] = await Promise.all([
+        DB.getSrsDueByDecks(today(), keys),
+        DB.getSrsReviewedByDecks(today(), keys),
+      ]);
+      const bySubject = {}, reviewed = {};
+      const sum = (m, s) => s.keys.reduce((a, k) => a + (m[k] || 0), 0);
+      subs.forEach(s => { bySubject[s.code] = sum(byDeck, s); reviewed[s.code] = sum(revDeck, s); });
+      S.reviewDue = { date: today(), bySubject, reviewed };
     } catch (e) { console.warn('fila: revisões das obrigatórias indisponíveis', e); }
   }
 

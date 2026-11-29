@@ -878,8 +878,11 @@
       DeckLocks.dailyInfo().forEach(d => {
         steps++; if (d.ok) stepsDone++;
         if (d.mode === 'review') {
-          tiles.push(tile({ cls: d.ok ? 'done' : '', tag: 'Obrigatório · revisões', num: d.ok ? '✓ feito' : `${d.due} vencidas`,
-            name: escHtml(d.subject.label), deck: d.ok ? 'Revisões de hoje zeradas' : 'Baralhos concluídos: zere as revisões',
+          tiles.push(tile({ cls: d.ok ? 'done' : '', tag: 'Obrigatório · revisões', num: d.ok ? '✓ feito' : `${d.done}/${d.target}`,
+            name: escHtml(d.subject.label),
+            deck: d.ok ? (d.target ? `${d.target} revisões de hoje feitas` : 'Sem revisões hoje')
+                       : `Baralhos concluídos · ${d.due} vencidas`,
+            pct: d.target ? Math.min(100, d.done / d.target * 100) : 100,
             act: d.ok ? null : `startDailyReview('${jsArg(d.subject.code)}')` }));
           return;
         }
@@ -1601,8 +1604,8 @@
       srsBeginSession(items, deckName + ' (Revisão de hoje)');
     }
 
-    async function srsStartFromDb(opts, title) {
-      const limit = srsHomeLimit();
+    async function srsStartFromDb(opts, title, maxCards) {
+      const limit = maxCards > 0 ? maxCards : srsHomeLimit();
       try {
         await flushSrs();
         const cards = await DB.getDueSrsCards(localDateStr(), limit, opts);
@@ -1618,7 +1621,9 @@
       const d = window.DeckLocks && DeckLocks.dailyByCode(code);
       if (!d) return;
       if (typeof closeMetasOverlay === 'function') closeMetasOverlay();
-      return srsStartFromDb({ decks: d.subject.keys }, d.subject.label + ' (Revisões obrigatórias)');
+      // A sessão traz só o que falta da cota do dia (ex.: 200), não todas as vencidas
+      return srsStartFromDb({ decks: d.subject.keys }, d.subject.label + ' (Revisões obrigatórias)',
+                            d.remaining > 0 ? d.remaining : undefined);
     }
 
     function startSrsHome(idx) {
@@ -3030,11 +3035,11 @@
         if (g.kind === 'daily' && g.daily.mode === 'review') {
           const d = g.daily;
           if (d.ok) doneCount++;
-          const btn = d.ok ? '' : `<button class="next-deck" onclick="startDailyReview('${keyArg(d.subject.code)}')">▶ Revisar<span> · ${d.due} vencidas</span></button>`;
+          const btn = d.ok ? '' : `<button class="next-deck" onclick="startDailyReview('${keyArg(d.subject.code)}')">▶ Revisar<span> · faltam ${d.remaining}</span></button>`;
           return `<div class="meta-item ${d.ok?'done':''}">
             <div class="row1"><span class="name">${g.name}</span><span class="check">✓</span></div>
-            <div class="meta-track"><div class="meta-fill" style="width:${d.ok ? 100 : 0}%"></div></div>
-            <span class="count">${d.ok ? 'Revisões de hoje zeradas' : d.due + ' revisões vencidas'}</span>
+            <div class="meta-track"><div class="meta-fill" style="width:${d.target ? Math.round(Math.min(d.done, d.target) / d.target * 100) : 100}%"></div></div>
+            <span class="count">${Math.min(d.done, d.target)} / ${d.target} revisões${d.ok ? '' : ` · ${d.due} vencidas`}</span>
             ${btn}
           </div>`;
         }

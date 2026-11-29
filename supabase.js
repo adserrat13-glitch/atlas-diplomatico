@@ -258,6 +258,18 @@ const DB = {
     return counts;
   },
 
+  /** Returns map: { deck: quantidade revisada hoje } (last_review = hoje) só para os baralhos pedidos */
+  async getSrsReviewedByDecks(today, decks) {
+    const user = await this.getUser();
+    if (!user) throw new Error('sem usuário');
+    const rows = await this._srsFetchAll(() => _sb.from('simulado_srs')
+      .select('deck').eq('user_id', user.id).in('deck', decks)
+      .eq('last_review', today).order('id'));
+    const counts = {};
+    rows.forEach(r => { counts[r.deck] = (counts[r.deck] || 0) + 1; });
+    return counts;
+  },
+
   /** Returns map: { subject_code: quantidade para a reta final } (dominadas + já erradas) */
   getSrsFinalCounts() {
     return this._srsCountBySubject(q => q.or('status.eq.mastered,lapses.gt.0'));
