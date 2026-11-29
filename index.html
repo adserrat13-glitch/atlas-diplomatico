@@ -481,7 +481,7 @@
       <div class="metric-chip mc-yellow">
         <div class="mc-lbl">Sequência</div>
         <div class="mc-val" id="mcStreak">—</div>
-        <div class="mc-sub">dias seguidos 🔥</div>
+        <div class="mc-sub" id="mcStreakSub">dias seguidos 🔥</div>
       </div>
       <div class="metric-chip mc-red">
         <div class="mc-lbl">Dias para CACD</div>
@@ -869,6 +869,19 @@
       const weekH  = computeWeekHours(_sessions);
       const todayH = computeTodayHours(_sessions);
       setEl('mcStreak', streak);
+      {
+        const fz = [..._frozenDays].sort();
+        const fmt = k => k.slice(8,10) + '/' + k.slice(5,7);
+        const sub = document.getElementById('mcStreakSub');
+        if (sub) {
+          if (fz.length) {
+            const yest = new Date(); yest.setDate(yest.getDate()-1);
+            const quando = fz.length === 1 && fz[0] === localDateStr(yest) ? 'ontem' : fz.map(fmt).join(', ');
+            sub.innerHTML = `🔥 · <span style="color:#7dd3fc">❄️ ${fz.length} congelado${fz.length>1?'s':''} (${quando})</span>`;
+            sub.title = 'Dia sem estudo fica congelado. A sequência só zera com mais de 3 dias seguidos sem estudar.';
+          } else sub.textContent = 'dias seguidos 🔥';
+        }
+      }
       setEl('mcSessions', _todaySessionsCount);
       const simSessions = _sessions.filter(s => s.type !== 'flashcard');
       const simQuestions = simSessions.reduce((a,s) => a+(s.total||0), 0);
