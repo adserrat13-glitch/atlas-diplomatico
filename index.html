@@ -316,6 +316,8 @@
     html.dark .hm-cell.future { background: #2a2b33; opacity: .35; }
     .hm-cell.empty-pad { opacity: 0; pointer-events: none; }
     .hm-cell.before-study { opacity: 0.3; }
+    .hm-cell.frozen { background: #7dd3fc !important; }
+    html.dark .hm-cell.frozen { background: #0ea5e9 !important; }
     html.dark { --hm-empty: #2a2d36; }
     html.dark .hm-cell.lv1 { background: #4a4a20; }
     html.dark .hm-cell.lv2 { background: #7a6a20; }
@@ -672,6 +674,7 @@
         <div class="heatmap-footer-stats">
           <div class="hm-foot-item">Sequência atual: <strong id="hmStreakFoot">—</strong> dias</div>
           <div class="hm-foot-item">Maior sequência: <strong id="hmLongest">—</strong> dias</div>
+          <div class="hm-foot-item"><span class="hm-cell frozen" style="display:inline-block;vertical-align:middle"></span> ❄️ congelado (até 3 dias seguidos)</div>
         </div>
         <div class="heatmap-legend">
           <div class="hm-leg-lbl">menos</div>
@@ -745,12 +748,25 @@
     /* ── HELPERS ──────────────────────────────────────────── */
     function setEl(id, val) { const e = document.getElementById(id); if (e) e.textContent = val; }
 
+    /* Dia congelado ❄️: dia sem estudo dentro de uma sequência não a zera.
+       A sequência só se perde com mais de MAX_FROZEN dias seguidos sem estudo.
+       Dias congelados não somam na contagem. */
+    const MAX_FROZEN = 3;
+    const FREEZE_SINCE = '2026-11-28'; // regra vale a partir daqui; faltas anteriores continuam quebrando
+    let _frozenDays = new Set();
     function computeStreak(act) {
-      let s = 0;
-      for (let i = 0; i < 365; i++) {
+      let s = 0, gap = 0, pending = [];
+      _frozenDays = new Set();
+      for (let i = 0; i < 730; i++) {
         const d = new Date(); d.setDate(d.getDate() - i);
         const k = localDateStr(d);
-        if ((act[k]||0) > 0) s++; else if (i > 0) break;
+        if ((act[k]||0) > 0) {
+          s++; gap = 0;
+          pending.forEach(p => _frozenDays.add(p)); pending = [];
+        } else if (i > 0) {           // hoje ainda pode ser estudado
+          gap++; pending.push(k);
+          if (gap > MAX_FROZEN || k < FREEZE_SINCE) break;
+        }
       }
       return s;
     }
@@ -759,10 +775,21 @@
       if (!keys.length) return 0;
       let longest = 1, cur = 1;
       for (let i = 1; i < keys.length; i++) {
-        const diff = (new Date(keys[i]) - new Date(keys[i-1])) / 86400000;
-        if (diff === 1) { cur++; if (cur > longest) longest = cur; } else cur = 1;
+        const diff = Math.round((new Date(keys[i]) - new Date(keys[i-1])) / 86400000);
+        const gapStart = new Date(keys[i-1]); gapStart.setUTCDate(gapStart.getUTCDate() + 1);
+        const ok = diff === 1 || (diff - 1 <= MAX_FROZEN && gapStart.toISOString().slice(0,10) >= FREEZE_SINCE);
+        if (ok) { cur++; if (cur > longest) longest = cur; } else cur = 1;
       }
       return longest;
+    }
+    function combinedActivity() {
+      const combined = Object.assign({}, _activity);
+      for (const s of (_sessions || [])) {
+        const day = (s.date || (s.created_at||'').slice(0,10));
+        if (!day) continue;
+        combined[day] = (combined[day] || 0) + (s.total || 1);
+      }
+      return combined;
     }
     function computeWeekHours(s) {
       const cut = new Date(); cut.setDate(cut.getDate()-7);
@@ -838,7 +865,7 @@
       setEl('heroDays', Math.ceil((exam-now)/86400000));
     }
     function renderMotivation(examDate) {
-      const streak = computeStreak(_activity);
+      const streak = computeStreak(combinedActivity());
       const weekH  = computeWeekHours(_sessions);
       const todayH = computeTodayHours(_sessions);
       setEl('mcStreak', streak);
@@ -889,12 +916,8 @@
       start.setDate(start.getDate() - (YEAR - 1));
 
       /* Mescla activity (cards) com sessões de simulado/TP */
-      const combined = Object.assign({}, _activity);
-      for (const s of (_sessions || [])) {
-        const day = (s.date || (s.created_at||'').slice(0,10));
-        if (!day) continue;
-        combined[day] = (combined[day] || 0) + (s.total || 1);
-      }
+      const combined = combinedActivity();
+      computeStreak(combined); // preenche _frozenDays antes de desenhar
 
       // maxVal apenas sobre dias já chegados (passado + hoje)
       let maxVal = 1;
@@ -926,8 +949,9 @@
         const lv = beforeStudy ? 0 : lvl(v);
         const isToday=k===todayStr;
         const lbl=d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
-        const cls=['hm-cell', lv>0?`lv${lv}`:'', isToday?'today':'', beforeStudy?'before-study':''].filter(Boolean).join(' ');
-        const tip = beforeStudy ? `${lbl}: antes do início` : `${lbl}: ${v} itens`;
+        const frozen = !beforeStudy && v <= 0 && _frozenDays.has(k);
+        const cls=['hm-cell', lv>0?`lv${lv}`:'', isToday?'today':'', beforeStudy?'before-study':'', frozen?'frozen':''].filter(Boolean).join(' ');
+        const tip = beforeStudy ? `${lbl}: antes do início` : frozen ? `${lbl}: ❄️ dia congelado` : `${lbl}: ${v} itens`;
         cells.push(`<div class="${cls}" title="${tip}"></div>`);
       }
 
