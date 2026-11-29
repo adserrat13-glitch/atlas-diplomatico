@@ -60,7 +60,7 @@
     { code: 'GEO', label: 'Geografia', decks: [
       ['GEOGRAFIA', 'GEOGRAFIA FUNAG'], ['GEOGRAFIA', 'GEOGRAFIA APOSTILA NOVA']] },
     { code: 'LP', label: 'Português', daily: 100, decks: [
-      ['PORTUGUES', 'PORTUGUES DIPLOMATA'], ['PORTUGUES', 'portgues 1 pestana'], ['PORTUGUES', 'COMO ESCREVER'],
+      ['PORTUGUES', 'portgues 1 pestana'], ['PORTUGUES', 'COMO ESCREVER'],
       ['PORTUGUES', 'poort diplo 2 anki'], ['PORTUGUES', 'INTERPRETAÇÃO DE TEXTOS']] },
     { code: 'HM', label: 'Hist. Mundial', decks: [
       ['HISTORIAMUNDIAL', 'BURNS'], ['HISTORIAMUNDIAL', 'HM SOMBRA SARAIVA'], ['HISTORIAMUNDIAL', 'HM DIPLOMACIA'],
@@ -300,13 +300,8 @@
     const sub = e.subject;
     const base = { kind: sub.hobby ? 'hobby' : 'subject', subject: sub, pos: e.pos, total: sub.keys.length, done: isDone(key) };
     if (base.done) return fin(base, false, 'Baralho já concluído: aqui ficam só as revisões dele.');
-    if (sub.hobby) {
-      const nxt = nextDeckOf(sub);
-      if (norm(nxt || '') !== n) return fin(base, false, `Hobby: um baralho por vez em ${sub.label}. O da vez é ${(nxt || '—').replace(/^.*? - /, '')}.`);
-      const h = hobbyInfo();
-      if (h.remaining > 0) return fin(Object.assign(base, { current: true, hobbyRemaining: h.remaining }), true);
-      return fin(base, false, `Cota de hobby de hoje: ${h.hobby}/${h.budget} questões. Faça mais ${h.toNext} questões das outras matérias para liberar +${HOBBY_GRANT}.`);
-    }
+    // Hobby (Russo, Alemão): livre a qualquer momento, sem cota nem ordem (pedido do usuário, 29/11/2026)
+    if (sub.hobby) return fin(Object.assign(base, { current: true }), true);
     if (sub.daily) {
       const nxt = nextDeckOf(sub);
       if (norm(nxt || '') !== n) return fin(base, false, `Um baralho por vez em ${sub.label}. O da vez é ${(nxt || '—').replace(/^.*? - /, '')}.`);
@@ -479,8 +474,7 @@
     sessionCap: key => {
       const e = SUBJECT_OF.get(norm(key));
       if (!e) return null;
-      if (e.subject.hobby) { const h = hobbyInfo(); return { remaining: h.remaining, label: 'Hobby',
-        empty: `Cota de hobby esgotada por hoje (${h.hobby}/${h.budget}). Faça mais ${h.toNext} questões das outras matérias para liberar +${h.grant}.` }; }
+      if (e.subject.hobby) return null;   // hobby livre, sem cota
       if (e.subject.daily) { const d = dailyInfo().find(x => x.subject === e.subject);
         if (d.noCap) return null;
         return { remaining: d.remaining, label: e.subject.label,

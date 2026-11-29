@@ -916,11 +916,10 @@
         name: nm(tps.key), deck: `Precisa de ${DeckLocks.PASS_PCT}% numa passada inteira`, key: tps.key }));
 
       // Rodapé: hobby + próximas matérias
-      const hb = DeckLocks.hobbyInfo();
       const hobbyKeys = DeckLocks.hobbySubjects().filter(x => x.key);
-      const hobby = hb.remaining > 0
-        ? `Hobby: <b>${hb.remaining} liberadas</b> · ` + hobbyKeys.map(x => `<button class="qp-link" onclick="openQueueDeck('${jsArg(x.key)}')">${escHtml(x.subject.label)}</button>`).join(' · ')
-        : `Hobby 🔒 libera +${hb.grant} em <b>${hb.toNext}</b> questões`;
+      const hobby = hobbyKeys.length
+        ? `Hobby <b>livre</b> · ` + hobbyKeys.map(x => `<button class="qp-link" onclick="openQueueDeck('${jsArg(x.key)}')">${escHtml(x.subject.label)}</button>`).join(' · ')
+        : '';
       const next = DeckLocks.upcoming().map(x => escHtml(x.label));
       const nextTxt = next.length ? `Depois: ${next.slice(0, 3).join(' → ')}${next.length > 3 ? ' …' : ''}` : '';
 
