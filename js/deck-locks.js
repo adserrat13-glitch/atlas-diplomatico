@@ -42,7 +42,8 @@
       ['DIREITOCONSTITUCIONAL', 'DIREITO CONSTITUCIONAL']] },
     { code: 'ECO', label: 'Economia', decks: [
       ['ECONOMIA', 'ECONOMIA'], ['ECONOMIA', 'FEB 2'], ['ECONOMIA', 'ECO 2'],
-      ['ECONOMIA', 'FEB MANUAL'], ['ECONOMIA', 'ECONOMIA TPS'], ['ECONOMIA', 'ORDEM E PROGRESSO']] },
+      ['ECONOMIA', 'FEB MANUAL'], ['ECONOMIA', 'ECONOMIA TPS'], ['ECONOMIA', 'ORDEM E PROGRESSO'],
+      ['ECONOMIA', 'ECONOMIA CACD2027']] },
     { code: 'PI17', label: 'Pol. Internacional 01–17', daily: 100, noCap: true,
       decks: PI_TRACK.map(n => ['POLITICA INTERNACIONAL', n]) },
     { code: 'PI', label: 'Pol. Internacional', decks: [
