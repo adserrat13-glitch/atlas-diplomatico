@@ -700,6 +700,8 @@
       if (nc) nc.textContent = Math.ceil((examDate - Date.now()) / 86400000) + 'd';
       loadSimBrowser();
       refreshDeckScoresFromRemote();
+      // Sessão largada no meio (fechou a aba, recarregou, foi para outra página): grava agora
+      await recoverPendingSession();
       if (window.DeckLocks) DeckLocks.refresh().catch(e => console.warn('fila de estudo: refresh falhou', e));
       renderSrsHome();
     })();
@@ -1982,12 +1984,14 @@
       srsRecordAnswer(q, 'chutei');
       currentIdx++;
       saveProgress();
+      stashPendingSession();
       setRatingMode(false);
     }
 
     function advanceAfterAnswer(q, correct, showPill) {
       currentIdx++;
       saveProgress();
+      stashPendingSession();
       dismissPill();
       if (!correct) scheduleRetry(q);
       if (showPill) showWrongPill(q, correct);
@@ -2232,10 +2236,53 @@
 
     // Grava a sessão (parcial ou completa) no DB — usado tanto ao finalizar quanto ao sair no meio.
     // Retorna as estatísticas calculadas, ou null se não havia nada a gravar.
+    // ─── Sessão pendente: cópia local da sessão em andamento ─────────
+    // A sessão só ia para o banco ao finalizar ou ao clicar em Sair. Quem saía pelo menu,
+    // recarregava ou fechava a aba perdia a contagem em "Hoje" (ex.: 0/100 com 20 feitas).
+    const PENDING_SESSION_KEY = 'sim_pending_session';
+    function buildSessionPayload() {
+      const isRetry = window._currentSimMode === 'retry-wrong';
+      const total = answers.length;
+      const correct = answers.filter(a => a.isCorrect).length;
+      const subjectsBreakdown = {};
+      answers.forEach(a => {
+        const sc = a.subjectCode || 'PI';
+        if (!subjectsBreakdown[sc]) subjectsBreakdown[sc] = {total:0, correct:0};
+        subjectsBreakdown[sc].total++;
+        if (a.isCorrect) subjectsBreakdown[sc].correct++;
+      });
+      return {
+        type: isRetry ? 'simulado-revisao' : 'simulado', deck: deckName,
+        subject: dominantSubject(answers),
+        total, correct, wrong: total - correct, time_seconds: timerSecs,
+        subjects_breakdown: subjectsBreakdown,
+        wrong_items: answers.filter(a => !a.isCorrect)
+          .map(a => ({q: a.q, answer: a.correct, userAns: a.userAns, subjectCode: a.subjectCode}))
+      };
+    }
+    function stashPendingSession() {
+      if (_sessionRecorded || !answers.length) return;
+      try {
+        localStorage.setItem(PENDING_SESSION_KEY,
+          JSON.stringify({ date: localDateStr(), session: buildSessionPayload() }));
+      } catch {}
+    }
+    const clearPendingSession = () => { try { localStorage.removeItem(PENDING_SESSION_KEY); } catch {} };
+    async function recoverPendingSession() {
+      let p = null;
+      try { p = JSON.parse(localStorage.getItem(PENDING_SESSION_KEY)); } catch {}
+      if (!p || !p.session || !p.session.total) { clearPendingSession(); return; }
+      // Sessão de outro dia: não entra no "hoje" (addSession grava com a data atual)
+      if (p.date !== localDateStr()) { clearPendingSession(); return; }
+      clearPendingSession();   // antes de gravar: nunca duplica, mesmo se a página fechar de novo
+      try { await DB.addSession(p.session); } catch (e) { console.warn('sessão pendente: gravar falhou', e); }
+    }
+
     async function recordSessionResult() {
       if (_sessionRecorded) return null;
       if (!answers.length) return null;
       _sessionRecorded = true;
+      clearPendingSession();
 
       const isRetry = window._currentSimMode === 'retry-wrong';
       if (!isRetry) window._lastDone = (window._sessionStartIdx || 0) + answers.length;
