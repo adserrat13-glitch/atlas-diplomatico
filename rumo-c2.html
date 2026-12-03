@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rumo ao C2 — Atlas Diplomático</title>
+<link rel="stylesheet" href="theme.css"/>
+<script src="icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="js/progress-sync.js"></script>
+
+
+<style>
+/* VOICE: calm study notebook, encouraging
+   IDEA: a graded exam paper with a red pen, bound in a 30-day workbook
+   PICTURE: the day grid (A2→C2) and the question sheet itself
+   COLOUR/TYPE: deep ink blue header, white paper, red-pen accent; Literata + Inter
+   LAYOUT: header + day grid, one column of questions, results, overall weak topics */
+:root{color-scheme:dark;--bg:#0f1115;--ink:#e5e7eb;--mut:#9ca3af;--line:#2a2f3a;--hd:#171a21;--pen:#d4af37;--bad:#f87171;--ok:#34d399;--card:rgba(255,255,255,0.04)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Georgia,serif;line-height:1.1;text-wrap:balance;margin:0 0 .4em}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:880px;margin:auto}
+header{background:var(--hd);color:#fff;border-bottom:1px solid var(--line)}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{color:var(--mut);max-width:62ch}
+.lv{margin-top:14px;font-size:11px;letter-spacing:1.5px;color:var(--pen);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;margin-top:6px}
+.grid button{min-height:48px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,0.04);color:var(--mut);font:600 16px Inter,sans-serif;cursor:pointer;position:relative}
+.grid button.done{background:rgba(52,211,153,.10);border-color:rgba(52,211,153,.35);color:#fff}
+.grid button.done::after{content:attr(data-s);position:absolute;bottom:2px;left:0;right:0;font-size:10px;font-weight:400;color:var(--ok)}
+.grid button.cur{background:var(--pen);border-color:var(--pen);color:#0f1115}
+.grid button.cur::after{color:#0f1115}
+.q{border-bottom:1px solid var(--line);padding:22px 0}
+.tag{font-size:13px;color:var(--mut)}
+.tag b{color:var(--pen);font-weight:700}
+.st{font-family:Georgia,serif;font-size:19px;margin:6px 0 12px}
+.opts{display:grid;gap:8px}
+.opts label{display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--card)}
+.opts input{width:18px;height:18px;flex:none;accent-color:var(--pen)}
+.opts label.right{border-color:var(--ok);background:rgba(52,211,153,.08)}
+.opts label.wrong{border-color:var(--bad);background:rgba(248,113,113,.08)}
+.ex{display:none;margin-top:10px;padding:10px 14px;border-left:3px solid var(--pen);background:var(--card);font-size:15px}
+.done .ex{display:block}
+.act{font:600 16px Inter,sans-serif;min-height:48px;padding:0 26px;border:0;border-radius:8px;background:var(--pen);color:#0f1115;cursor:pointer;margin:24px 10px 0 0}.act:hover{background:#b8962e}
+.act.alt{background:transparent;color:var(--pen);border:1px solid var(--pen)}.act.alt:hover{background:rgba(212,175,55,.1)}
+button:focus-visible,.opts label:focus-within{outline:3px solid var(--pen);outline-offset:2px}
+#res{display:none;margin-top:28px}
+.score{font-family:Georgia,serif;font-size:clamp(44px,8vw,72px);font-weight:700;color:var(--pen)}
+.err{padding:12px 0;border-bottom:1px solid var(--line)}
+.err b{display:block}
+.small{font-size:13px;color:var(--mut)}
+.aula{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 20px 14px;margin-top:12px}
+.aula summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;color:var(--pen)}
+.rule{border-top:1px solid var(--line);padding:12px 0 2px}.rule h3{font-size:19px;margin:0 0 4px}.rule p{margin:0;max-width:70ch}
+.bar{height:8px;background:var(--line);border-radius:4px;margin-top:6px}.bar i{display:block;height:100%;background:var(--bad);border-radius:4px}
+
+/* ── Atlas nav ── */
+nav{position:sticky;top:0;z-index:200;height:52px;background:#000;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;padding:0 16px;gap:2px;overflow-x:auto;scrollbar-width:none;font-family:Inter,system-ui,sans-serif}
+nav::-webkit-scrollbar{display:none}
+.nav-logo{font-size:13px;font-weight:900;letter-spacing:2.5px;margin-right:14px;white-space:nowrap;flex-shrink:0;color:#fff}
+.nav-logo span{text-decoration:underline}
+nav a{color:#888;text-decoration:none;font-size:11px;font-weight:600;padding:5px 9px;border-radius:6px;transition:.15s;white-space:nowrap;flex-shrink:0;letter-spacing:.3px}
+nav a:hover{color:#fff;background:rgba(255,255,255,0.06)}
+nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;padding-bottom:3px}
+.nav-ham{background:none;border:none;color:#888;font-size:16px;cursor:pointer;padding:4px 8px;border-radius:6px;flex-shrink:0;margin-right:4px;min-height:auto}
+.nav-ham:hover{color:#fff;background:rgba(255,255,255,.07)}
+.nav-spacer{flex:1;min-width:8px}
+.nav-user{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-left:6px;color:#bbb}
+.sync-status{font-size:11px;font-weight:600;white-space:nowrap;flex-shrink:0;padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.1);color:#9ca3af}
+.sync-status.ok{color:#34d399;border-color:rgba(52,211,153,.3)}
+.sync-status.busy{color:#d4af37;border-color:rgba(212,175,55,.3)}
+.sync-status.err{color:#f87171;border-color:rgba(248,113,113,.35)}
+.sync-status:empty{display:none}
+.sb-close{border:0 !important;min-height:auto !important;background:none !important}
+.eyebrow{font:700 11px/1 Inter,system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#d4af37;margin-bottom:10px}
+</style></head><body>
+<nav>
+  <button class="nav-ham" onclick="openSidebar()" aria-label="Menu">☰</button>
+  <span class="nav-logo">ATLAS <span>DIPL.</span></span>
+  <a href="/simulados.html">Simulados</a>
+  <a href="/diagnostico-cacd.html">Diagnóstico CACD</a>
+  <a href="/rumo-c2.html" class="active">Rumo ao C2</a>
+  <div class="nav-spacer"></div>
+  <span class="sync-status" id="syncStatus"></span>
+  <div class="nav-user" id="navUser">?</div>
+</nav>
+<aside id="sidebar"></aside>
+<script src="_sidebar.js"></script>
+
+<header class="band"><div class="wrap">
+<div class="eyebrow">Inglês · gramática</div><h1>Rumo ao C2</h1>
+<p>30 dias de revisão gramatical, do A2 ao C2, seguindo as 39 unidades da sua lista. Todos os dias estão liberados — siga a ordem para construir a base. Cada dia começa com uma aula curta; depois de corrigir, os erros vêm explicados e o dia fica marcado com a sua nota.</p>
+<div id="grid"></div>
+</div></header>
+<main class="band"><div class="wrap">
+<div class="small" id="meta"></div>
+<h2 id="ttl"></h2>
+<details id="aula" class="aula"></details>
+<h3 style="margin-top:28px">Exercícios</h3>
+<form id="f"></form>
+<button class="act" id="go" type="button">Corrigir</button>
+<section id="res">
+<h2>Resultado do dia</h2>
+<div class="score" id="sc"></div>
+<h3>O que você errou e o que estudar</h3>
+<div id="errs"></div>
+<button class="act alt" id="nx" type="button">Próximo dia →</button>
+</section>
+<section style="margin-top:56px">
+<h2>Seus pontos fracos (todos os dias feitos)</h2>
+<p class="small">Soma dos erros por tópico, guardada na sua conta do Atlas. Revise primeiro os do topo.</p>
+<div id="weak"></div>
+</section>
+</div></main>
+<script>{
+/* Cada dia: [título, nível, tópico padrão, questões]. Questão: [enunciado, CORRETA, errada, errada, explicação, tópico (opcional)] */
+const V='Vocabulário',R='Revisão';
+const D=[
+["Frase simples, be/have/do, presente, artigos","A2","Unid. 2, 3, 9, 11, 19",[
+["Choose the correct word order:","She drinks coffee every day.","She every day drinks coffee.","Every day drinks she coffee.","Sujeito + verbo + objeto + tempo. O advérbio de tempo não entra entre verbo e objeto.","Unid. 2 · Ordem da frase"],
+["Which sentence is correct?","I like football very much.","I like very much football.","I very much like football much.","<i>Very much</i> não fica entre verbo e objeto.","Unid. 2 · Ordem da frase"],
+["Don't ___ so loud, the baby is sleeping!","talk","to talk","talking","Imperativo negativo: <i>Don't</i> + verbo base.","Unid. 3 · Imperativos"],
+["There ___ a lot of people at the party.","were","was","is","<i>There + be</i> concorda com o substantivo: <i>people</i> é plural.","Unid. 11 · Be"],
+["___ you got any brothers or sisters?","Have","Do","Are","Com <i>have got</i>, o auxiliar é <i>have</i>.","Unid. 11 · Have got"],
+["She ___ like spicy food.","doesn't","don't","isn't","3ª pessoa do singular: <i>doesn't</i> + verbo base.","Unid. 11 · Do"],
+["Water ___ at 100 degrees Celsius.","boils","is boiling","boil","Verdade geral → presente simples com <i>-s</i>.","Unid. 9 · Presente simples"],
+["Look! It ___.","is snowing","snows","snow","Ação acontecendo agora → presente contínuo.","Unid. 9 · Presente contínuo"],
+["I ___ what you mean.","understand","am understanding","understands","<i>Understand, know, want</i> são verbos de estado: não costumam ir para o contínuo.","Unid. 9 · Verbos de estado"],
+["She usually ___ to work by bus.","goes","is going","go","Hábito (<i>usually</i>) → presente simples.","Unid. 9 · Presente simples"],
+["She is ___ engineer.","an","a","the","Profissão leva <i>a/an</i>; antes de som de vogal → <i>an</i>.","Unid. 19 · Artigos"],
+["___ life is too short to worry.","— (sem artigo)","The","A","Abstrato em sentido geral não leva artigo.","Unid. 19 · Artigos"],
+["I play ___ guitar, and my sister plays ___ tennis.","the / —","— / the","the / the","Instrumentos levam <i>the</i>; esportes, não.","Unid. 19 · Artigos"],
+["It's ___ university, not a college.","a","an","the","<i>University</i> começa com som de consoante /juː/ → <i>a</i>.","Unid. 19 · Artigos"],
+["I need to ___ a decision before Friday.","make","do","take","<i>Make a decision / a mistake</i>; <i>do homework / the dishes</i>.",V+" · Collocations"],
+["\"Library\" means…","biblioteca","livraria","papelaria","Livraria = <i>bookshop / bookstore</i>.",V+" · Falsos cognatos"],
+["\"Actually\" means…","na verdade","atualmente","exatamente","Atualmente = <i>currently / nowadays</i>.",V+" · Falsos cognatos"],
+["Can you ___ the lights? It's dark in here.","turn on","turn off","turn up","<i>Turn on</i> = ligar; <i>turn up</i> = aumentar.",V+" · Phrasal verbs"]]],
+["Perguntas, respostas e question tags","A2","Unid. 4 · Perguntas",[
+["___ did you go last weekend?","Where","What","Which","<i>Where</i> pergunta lugar; <i>go</i> pede destino."],
+["How ___ have you lived here?","long","much","many","<i>How long</i> = há quanto tempo."],
+["What ___ to you? You look upset.","happened","did happen","happen","<i>What</i> é o sujeito → sem <i>did</i>.","Unid. 4 · Pergunta sobre o sujeito"],
+["Who ___ the window yesterday?","broke","did break","did broke","<i>Who</i> sujeito → sem <i>did</i>. Compare: <i>Who did you see?</i>","Unid. 4 · Pergunta sobre o sujeito"],
+["I don't know where ___.","she lives","does she live","lives she","Pergunta indireta usa ordem de afirmação.","Unid. 4 · Perguntas indiretas"],
+["Could you tell me what time ___?","the train leaves","does the train leave","leaves the train","Pergunta indireta: sem inversão e sem <i>does</i>.","Unid. 4 · Perguntas indiretas"],
+["You're coming tonight, ___?","aren't you","isn't it","don't you","Tag repete auxiliar e sujeito com polaridade oposta.","Unid. 4 · Question tags"],
+["She can't swim, ___?","can she","can't she","does she","Frase negativa → tag positiva.","Unid. 4 · Question tags"],
+["Let's go, ___?","shall we","will we","don't we","<i>Let's…</i> → <i>shall we?</i>","Unid. 4 · Question tags"],
+["Nobody called, ___?","did they","didn't they","did he","<i>Nobody</i> é negativo → tag positiva com <i>they</i>.","Unid. 4 · Question tags"],
+["\"Do you speak French?\" — \"Yes, I ___.\"","do","speak","am","Resposta curta repete o auxiliar.","Unid. 4 · Respostas curtas"],
+["\"I love jazz.\" — \"So ___ I.\"","do","am","love","<i>So + auxiliar + sujeito</i>; <i>love</i> usa <i>do</i>.","Unid. 4 · Respostas curtas"],
+["\"I'm not tired.\" — \"Neither ___ I.\"","am","do","I'm","Concordância negativa com <i>be</i>: <i>Neither am I</i>.","Unid. 4 · Respostas curtas"],
+["___ is this bag? Is it yours?","Whose","Who","Who's","<i>Whose</i> = de quem. <i>Who's</i> = <i>who is</i>."],
+["How ___ does the ticket cost?","much","many","long","Preço → <i>how much</i>."],
+["\"Pretend\" means…","fingir","pretender","prever","Pretender = <i>intend</i>.",V+" · Falsos cognatos"]]],
+["Passado simples e contínuo, verbos irregulares","A2","Unid. 9 · Passado",[
+["I ___ him yesterday.","saw","have seen","see","Tempo terminado (<i>yesterday</i>) → passado simples."],
+["She ___ her keys last night.","lost","losed","lose","<i>Lose – lost – lost</i>.","Unid. 39 · Irregulares"],
+["While I ___ TV, the phone rang.","was watching","watched","am watching","Ação longa interrompida → passado contínuo."],
+["At 8 pm yesterday I ___ dinner.","was cooking","cooked","cook","Ação em andamento num momento do passado → contínuo."],
+["When I arrived, they ___ dinner, so I joined them at the table.","were having","have","are having","Já estavam no meio do jantar → passado contínuo."],
+["She ___ the door, turned off the light and went to bed.","locked","was locking","locks","Sequência de ações completas → passado simples."],
+["We ___ to Rio three years ago.","went","have gone","go","<i>Ago</i> pede passado simples."],
+["Did you ___ the email?","send","sent","sending","Depois de <i>did</i>, verbo base."],
+["I ___ play the piano when I was a child.","used to","use to","was used to","Hábito passado: <i>used to</i> + verbo."],
+["Past of \"bring\":","brought","brang","bringed","<i>Bring – brought – brought</i>.","Unid. 39 · Irregulares"],
+["Past of \"catch\":","caught","catched","cought","<i>Catch – caught – caught</i>.","Unid. 39 · Irregulares"],
+["Past participle of \"write\":","written","wrote","writed","<i>Write – wrote – written</i>.","Unid. 39 · Irregulares"],
+["Past of \"lay\" (colocar):","laid","lain","lied","<i>Lay – laid – laid</i>.","Unid. 39 · Irregulares"],
+["Past of \"lie\" (deitar-se):","lay","lied","laid","<i>Lie – lay – lain</i>. <i>Lied</i> = mentiu.","Unid. 39 · Irregulares"],
+["I ___ a photo of the sunset.","took","made","did","<i>Take a photo</i>.",V+" · Collocations"]]],
+["Substantivos, plurais irregulares, artigos","A2","Unid. 17 · Substantivos",[
+["Plural of \"child\":","children","childs","childrens","Plural irregular.","Unid. 38 · Plurais irregulares"],
+["Plural of \"mouse\":","mice","mouses","mices","Plural irregular.","Unid. 38 · Plurais irregulares"],
+["There are three ___ in the field.","sheep","sheeps","sheepes","<i>Sheep</i> não muda no plural.","Unid. 38 · Plurais irregulares"],
+["Plural of \"criterion\":","criteria","criterions","criterias","Plural grego: <i>-on → -a</i>.","Unid. 38 · Plurais irregulares"],
+["Plural of \"phenomenon\":","phenomena","phenomenons","phenomenas","Plural grego: <i>-on → -a</i>.","Unid. 38 · Plurais irregulares"],
+["The news ___ good today.","is","are","were","<i>News</i> é incontável, verbo no singular."],
+["I need some ___.","advice","advices","an advice","<i>Advice</i> é incontável: <i>a piece of advice</i>."],
+["Can you give me ___ information?","some","an","many","<i>Information</i> é incontável."],
+["I bought a piece of ___.","furniture","furnitures","chair","<i>Furniture</i> é incontável."],
+["___ police are investigating the case.","The","A","— (sem artigo)","<i>The police</i>, sempre plural."],
+["She lives in ___ United Kingdom.","the","— (sem artigo)","a","Nomes de país com <i>Kingdom, States, Republic</i> levam <i>the</i>.","Unid. 19 · Artigos"],
+["I go to ___ bed at 11.","— (sem artigo)","the","a","<i>Go to bed / to school / to work</i>: sem artigo.","Unid. 19 · Artigos"],
+["I had ___ breakfast at 7.","— (sem artigo)","a","the","Refeições em geral não levam artigo.","Unid. 19 · Artigos"],
+["___ Amazon is the largest river in the world by volume.","The","— (sem artigo)","An","Rios, mares e oceanos levam <i>the</i>.","Unid. 19 · Artigos"],
+["\"Costume\" means…","fantasia / traje","costume (hábito)","cliente","Hábito = <i>custom / habit</i>.",V+" · Falsos cognatos"]]],
+["Pronomes, possessivos e demonstrativos","A2","Unid. 22 · Pronomes",[
+["Between you and ___, I think he's wrong.","me","I","myself","Depois de preposição → pronome objeto."],
+["This is a friend of ___.","mine","me","my","<i>A friend of mine / yours</i>.","Unid. 20 · Possessivos"],
+["They hurt ___ playing football.","themselves","them","theirselves","Reflexivo: sujeito = objeto."],
+["The dog wagged ___ tail.","its","it's","their","<i>Its</i> = dele (coisa/animal). <i>It's</i> = <i>it is</i>.","Unid. 20 · Possessivos"],
+["Is this pen ___?","yours","your","you","Pronome possessivo sem substantivo depois.","Unid. 20 · Possessivos"],
+["My two sons share a room. The ___ room is upstairs.","boys'","boy's","boys","Plural com <i>s</i> → apóstrofo depois: <i>boys'</i>.","Unid. 20 · Possessivos"],
+["I like these shoes but not ___ ones over there.","those","these","this","Longe e plural → <i>those</i>.","Unid. 20 · Demonstrativos"],
+["We enjoyed ___ at the party.","ourselves","us","ours","<i>Enjoy</i> pede objeto: <i>enjoy yourself</i>."],
+["Somebody left ___ umbrella here.","their","there","they're","<i>Their</i> singular para pessoa indefinida."],
+["___ is raining.","It","There","This","Tempo meteorológico usa <i>it</i> como sujeito."],
+["They help each ___.","other","another","others","<i>Each other</i> = um ao outro."],
+["Would you like ___ cup of tea?","another","other","others","<i>Another</i> = mais um."],
+["I did it by ___.","myself","me","mine","<i>By myself</i> = sozinho."],
+["___ car is that? — It's James's.","Whose","Who","Who's","<i>Whose</i> = de quem.","Unid. 20 · Possessivos"],
+["\"Eventually\" means…","finalmente / no fim","eventualmente","talvez","Eventualmente = <i>occasionally</i>.",V+" · Falsos cognatos"]]],
+["Preposições de tempo e lugar + revisão A2","A2","Unid. 27 · Preposições",[
+["I was born ___ 1995.","in","on","at","Anos e meses → <i>in</i>."],
+["See you ___ Monday.","on","in","at","Dias e datas → <i>on</i>."],
+["The meeting is ___ 3 pm.","at","in","on","Horas → <i>at</i>."],
+["She's ___ the bus.","on","in","at","Transporte público → <i>on</i>; carro → <i>in</i>."],
+["I'll be there ___ ten minutes.","in","after","on","<i>In</i> + período = daqui a."],
+["We arrived ___ the airport.","at","to","in","<i>Arrive at</i> (lugar) / <i>in</i> (cidade, país); nunca <i>to</i>."],
+["I've lived here ___ 2019.","since","for","from","<i>Since</i> + ponto de início."],
+["I've lived here ___ five years.","for","since","during","<i>For</i> + duração."],
+["She's good ___ maths.","at","in","on","<i>Good at</i>."],
+["It depends ___ the weather.","on","of","from","<i>Depend on</i>."],
+["I'm interested ___ history.","in","on","about","<i>Interested in</i>."],
+["I'm afraid ___ spiders.","of","from","with","<i>Afraid of</i>."],
+["She ___ in a bank.","works","work","is work","3ª pessoa: <i>-s</i>.",R+" · Presente simples"],
+["Who ___ you this?","told","did tell","tell","<i>Who</i> sujeito → sem <i>did</i>.",R+" · Perguntas"],
+["\"Parents\" means…","pais","parentes","família em geral","Parentes = <i>relatives</i>.",V+" · Falsos cognatos"]]],
+["Present perfect simples e contínuo","B1","Unid. 9 · Present perfect",[
+["I have never ___ sushi.","eaten","ate","eat","Present perfect: <i>have</i> + particípio."],
+["She ___ here since March.","has worked","works","worked","<i>Since</i> + algo que continua → present perfect."],
+["How long ___ English?","have you been studying","are you studying","do you study","Duração até agora → present perfect contínuo."],
+["This is the first time I ___ to Paris.","have been","am","was","<i>It's the first time</i> + present perfect."],
+["___ you ever been to London?","Have","Did","Are","<i>Ever</i> + experiência → present perfect."],
+["I ___ him last week.","saw","have seen","have been seeing","Tempo terminado → passado simples."],
+["I'm exhausted because I ___ all day.","have been working","worked","work","Atividade recente com resultado visível → perfect contínuo."],
+["She has ___ to Spain; she'll be back next week.","gone","been","went","<i>Gone</i> = foi e ainda está lá; <i>been</i> = foi e voltou."],
+["I haven't finished ___.","yet","already","still","<i>Yet</i> em negativas e perguntas, no fim."],
+["He has ___ left — you missed him by a minute.","just","yet","ever","<i>Just</i> = agora mesmo."],
+["I ___ three cups of coffee today.","have had","have been having","had had","Quantidade completada num período aberto → simples, não contínuo."],
+["We ___ each other for ten years.","have known","know","are knowing","<i>Know</i> é estado: present perfect simples, não contínuo."],
+["I was born ___ May.","in","on","at","Mês → <i>in</i>.",R+" · Preposições"],
+["There ___ some milk in the fridge.","is","are","have","<i>Milk</i> é incontável.",R+" · Substantivos"],
+["\"Assist\" usually means…","ajudar","assistir","atender","Assistir (TV) = <i>watch</i>.",V+" · Falsos cognatos"]]],
+["Futuro: will, going to, presente para futuro","B1","Unid. 10 · Futuro",[
+["Look at those clouds! It ___ rain.","is going to","will","shall","Previsão com evidência → <i>going to</i>."],
+["\"The phone's ringing.\" — \"I ___ get it.\"","'ll","'m going to","get","Decisão no momento → <i>will</i>."],
+["I ___ my grandmother tomorrow — it's all arranged.","am visiting","visit","visited","Combinado com data → presente contínuo."],
+["The train ___ at 6:15 tomorrow.","leaves","leave","left","Horário fixo/tabela → presente simples."],
+["This time tomorrow I ___ on the beach.","will be lying","will lie","lie","Ação em andamento num momento futuro → futuro contínuo."],
+["By next June I ___ my degree.","will have finished","will finish","finish","<i>By</i> + prazo → futuro perfeito."],
+["By 2030 they ___ here for 20 years.","will have been living","will live","are living","Duração até um ponto futuro → futuro perfeito contínuo."],
+["I'll call you when I ___ home.","get","will get","got","Oração de tempo (<i>when</i>) → presente, não <i>will</i>."],
+["If it ___ tomorrow, we'll stay home.","rains","will rain","rained","Oração com <i>if</i> no 1º condicional → presente."],
+["___ I open the window?","Shall","Will","Do","Oferta → <i>Shall I…?</i>"],
+["The film is ___ start. Hurry!","about to","going","due","<i>Be about to</i> = prestes a."],
+["I promise I ___ tell anyone.","won't","am not going","don't","Promessa → <i>will / won't</i>."],
+["She ___ to Spain twice.","has been","has gone","went to","Experiência (foi e voltou) → <i>has been</i>.",R+" · Present perfect"],
+["I'm looking forward to ___ you.","seeing","see","saw","<i>Look forward to</i> + <i>-ing</i> (o <i>to</i> é preposição).",V+" · Expressões"],
+["\"Appointment\" means…","consulta / compromisso marcado","apontamento","anotação","Ex.: <i>a dentist appointment</i>.",V+" · Falsos cognatos"]]],
+["Modais I: can, must, have to, should","B1","Unid. 12 · Modais",[
+["You ___ smoke here. It's forbidden.","mustn't","don't have to","needn't","<i>Mustn't</i> = proibição."],
+["You ___ come if you don't want to.","don't have to","mustn't","can't","<i>Don't have to</i> = não é necessário."],
+["___ you help me, please?","Could","Must","Should","Pedido educado → <i>could</i>."],
+["You look ill. You ___ see a doctor.","should","can","may","Conselho → <i>should</i>."],
+["She ___ speak four languages.","can","cans","can to","Modal: sem <i>-s</i> e sem <i>to</i>."],
+["I ___ swim when I was five.","could","can","might","Habilidade geral no passado → <i>could</i>."],
+["Will you ___ come tomorrow?","be able to","can","could","Depois de <i>will</i>, use <i>be able to</i>."],
+["He's not answering. He ___ be asleep.","might","must to","should to","Possibilidade → <i>might</i>. Modal sem <i>to</i>."],
+["That ___ be John — he's in Japan.","can't","mustn't","shouldn't","Dedução negativa → <i>can't</i>."],
+["She ___ be at home — the lights are on.","must","can't","mustn't","Dedução positiva → <i>must</i>."],
+["We ___ wear a uniform at my school.","have to","has to","must to","Obrigação externa; <i>we</i> → <i>have to</i>."],
+["You ___ better leave now.","had","would","should","<i>You'd better</i> = <i>you had better</i>."],
+["___ I borrow your pen?","May","Must","Should","Permissão formal → <i>May I…?</i>"],
+["I'll phone when I ___.","arrive","will arrive","arrived","<i>When</i> + presente para futuro.",R+" · Futuro"],
+["\"Sensible\" means…","sensato","sensível","sensorial","Sensível = <i>sensitive</i>.",V+" · Falsos cognatos"]]],
+["Quantificadores e concordância","B1","Unid. 21 · Quantificadores",[
+["There isn't ___ milk left.","any","some","no","Negativa → <i>any</i>."],
+["I have ___ friends here, so I'm not lonely.","a few","few","a little","<i>A few</i> (contável) = alguns, sentido positivo."],
+["We have very ___ time — hurry up.","little","few","many","<i>Little</i> (incontável) = pouco, sentido negativo."],
+["___ of my parents is a doctor; they're both teachers.","Neither","Either","None","Nenhum dos dois → <i>neither</i>."],
+["How ___ money do you need?","much","many","few","<i>Money</i> é incontável."],
+["___ of the students passed — 100%!","All","Every","Each one","<i>All of the</i> + plural; <i>every</i> não aceita <i>of</i>."],
+["There's ___ sugar in my coffee — I asked for none.","no","any","none","<i>No</i> + substantivo; <i>none</i> fica sozinho."],
+["I've got ___ money than you.","less","fewer","little","<i>Less</i> com incontável; <i>fewer</i> com contável."],
+["Each student ___ a laptop.","has","have","are having","<i>Each</i> + singular.","Unid. 18 · Concordância"],
+["Everyone ___ here.","is","are","were","<i>Everyone</i> é singular.","Unid. 18 · Concordância"],
+["Mathematics ___ my favourite subject.","is","are","were","Disciplinas em <i>-ics</i> são singulares.","Unid. 18 · Concordância"],
+["A number of people ___ complained.","have","has","is","<i>A number of</i> = vários → plural.","Unid. 18 · Concordância"],
+["The number of tourists ___ increasing.","is","are","have","<i>The number</i> = o número → singular.","Unid. 18 · Concordância"],
+["Neither John nor his sisters ___ coming.","are","is","be","Concorda com o sujeito mais próximo (<i>sisters</i>).","Unid. 18 · Concordância"],
+["The company will ___ a new product next month.","launch","lunch","lounge","<i>Launch</i> = lançar; <i>lunch</i> = almoço.",V+" · Palavras parecidas"]]],
+["Adjetivos e comparação","B1","Unid. 26 · Comparação",[
+["She's ___ than her sister.","taller","more tall","tallest","Adjetivo curto → <i>-er</i>."],
+["It's the ___ film I've ever seen.","worst","worse","baddest","<i>Bad – worse – the worst</i>."],
+["This book is ___ interesting than that one.","more","most","much","Adjetivo longo → <i>more</i>."],
+["The ___ you practise, the ___ you get.","more / better","most / best","more / good","<i>The + comparativo…, the + comparativo</i>."],
+["He's not as tall ___ me.","as","than","like","<i>As … as</i>."],
+["She's ___ older than me.","much","very","more","Intensificar comparativo → <i>much / far</i>, não <i>very</i>."],
+["It's getting ___.","colder and colder","cold and cold","more cold","Mudança progressiva: comparativo repetido."],
+["This exam is much ___ than the last.","easier","more easy","easiest","<i>-y → -ier</i>."],
+["Do you need any ___ information?","further","farther","farer","<i>Further</i> = adicional; <i>farther</i> = distância."],
+["My house is ___ yours.","the same as","the same than","same like","<i>The same as</i>."],
+["He drives ___ than his brother.","more carefully","more careful","carefullier","Advérbio longo → <i>more</i> + advérbio."],
+["We ate at a ___ table.","beautiful round wooden","wooden beautiful round","round beautiful wooden","Ordem: opinião → forma → material.","Unid. 24 · Ordem dos adjetivos"],
+["I was ___ by the film, so I left early.","bored","boring","bore","<i>-ed</i> = como a pessoa se sente; <i>-ing</i> = o que causa.","Unid. 24 · -ed / -ing"],
+["Each of them ___ the answer.","knows","know","knowing","<i>Each</i> + singular.",R+" · Concordância"],
+["\"Fabric\" means…","tecido","fábrica","fabricação","Fábrica = <i>factory</i>.",V+" · Falsos cognatos"]]],
+["Infinitivo e gerúndio","B1","Unid. 14–15 · Infinitivo e gerúndio",[
+["I enjoy ___.","reading","to read","read","<i>Enjoy</i> + <i>-ing</i>."],
+["She decided ___ abroad.","to study","studying","study","<i>Decide</i> + <i>to</i>."],
+["I remember ___ the door — I'm sure I locked it.","locking","to lock","lock","<i>Remember -ing</i> = lembrar de algo que já fez."],
+["Remember ___ the door when you leave!","to lock","locking","lock","<i>Remember to</i> = não esquecer de fazer."],
+["He stopped ___ five years ago. He's healthier now.","smoking","to smoke","smoke","<i>Stop -ing</i> = parar a atividade."],
+["I'm used to ___ up early.","getting","get","got","<i>Be used to</i> + <i>-ing</i> = estar acostumado."],
+["Let me ___ you.","help","to help","helping","<i>Let</i> + objeto + verbo base."],
+["She made me ___.","laugh","to laugh","laughing","<i>Make</i> + objeto + verbo base (voz ativa)."],
+["It's no use ___.","complaining","to complain","complain","<i>It's no use</i> + <i>-ing</i>."],
+["I'd rather ___ home.","stay","to stay","staying","<i>Would rather</i> + verbo base."],
+["He avoided ___ at me.","looking","to look","look","<i>Avoid</i> + <i>-ing</i>."],
+["I want you ___ me.","to call","call","calling","<i>Want</i> + objeto + <i>to</i>."],
+["She's too young ___ drive.","to","for","that","<i>Too</i> + adjetivo + <i>to</i>."],
+["This is ___ book I've ever read.","the best","the better","best","Superlativo com <i>ever</i>.",R+" · Comparação"],
+["\"Realize\" means…","perceber / dar-se conta","realizar","reagir","Realizar = <i>carry out / achieve</i>.",V+" · Falsos cognatos"]]],
+["Condicionais 0, 1 e 2","B1","Unid. 32 · Condicionais",[
+["If you heat ice, it ___.","melts","melted","would melt","Condicional zero (fato geral): presente + presente."],
+["If it rains tomorrow, we ___ at home.","'ll stay","'d stay","stayed","1º condicional: <i>if</i> + presente, <i>will</i>."],
+["If I ___ rich, I'd travel the world.","were","am","will be","2º condicional (hipótese): passado; <i>were</i> é o padrão."],
+["If I were you, I ___ accept the offer.","would","will","am","Conselho: <i>If I were you, I'd…</i>"],
+["Unless you ___, you'll miss the bus.","hurry","don't hurry","will hurry","<i>Unless</i> = <i>if not</i>; não use outra negativa."],
+["What would you do if you ___ a million dollars?","won","win","will win","2º condicional → passado."],
+["I'll lend you money as long as you ___ it back.","pay","will pay","paid","<i>As long as</i> + presente."],
+["If she ___ harder, she would pass.","studied","studies","will study","2º condicional → passado."],
+["If I ___ time tomorrow, I'll call you.","have","will have","had","1º condicional → presente no <i>if</i>."],
+["Take an umbrella in case it ___.","rains","will rain","rained","<i>In case</i> + presente."],
+["If he ___ taller, he could be a model.","were","is","would be","Situação irreal → passado."],
+["Would you mind if I ___ the window?","opened","will open","would open","Pedido educado hipotético → passado."],
+["I'm looking forward to ___ from you.","hearing","hear","heard","<i>Look forward to</i> + <i>-ing</i>.",R+" · Gerúndio"],
+["There are ___ people here than yesterday.","fewer","less","little","Contável → <i>fewer</i>.",R+" · Quantificadores"],
+["\"Lecture\" means…","palestra / aula expositiva","leitura","leitor","Leitura = <i>reading</i>.",V+" · Falsos cognatos"]]],
+["Orações relativas definidoras + revisão B1","B1","Unid. 35 · Relativas",[
+["The man ___ lives next door is a doctor.","who","which","whose","Pessoa sujeito → <i>who/that</i>."],
+["The book ___ I bought is great.","which","who","whom","Coisa → <i>which/that</i>."],
+["The girl ___ father is a pilot sits next to me.","whose","who","which","Posse → <i>whose</i>."],
+["That's the house ___ I grew up.","where","which","when","Lugar → <i>where</i> (= <i>in which</i>)."],
+["Do you remember the day ___ we met?","when","which","where","Tempo → <i>when</i>."],
+["The film ___ we watched was long.","— (pode omitir)","what","whose","Relativo objeto em oração definidora pode ser omitido."],
+["I don't understand ___ you said.","what","that","which","<i>What</i> = <i>the thing that</i>."],
+["The person to ___ I spoke was rude.","whom","who","that","Depois de preposição → <i>whom</i> (formal)."],
+["Everything ___ he said was true.","that","what","who","Depois de <i>everything, all, nothing</i> → <i>that</i>."],
+["The reason ___ I came is simple.","why","which","what","<i>The reason why</i>."],
+["Is this the bag ___ you were looking for?","that","who","what","Coisa → <i>that/which</i>."],
+["The woman ___ car was stolen called the police.","whose","who","whom","Posse → <i>whose</i>."],
+["If I ___ you, I'd study more.","were","am","be","2º condicional: <i>If I were you</i>.",R+" · Condicionais"],
+["I've been waiting ___ two hours.","for","since","during","Duração → <i>for</i>.",R+" · Preposições"],
+["These jeans don't ___ me — they're too small.","fit","match","suit","<i>Fit</i> = tamanho; <i>suit</i> = ficar bem (estilo).",V+" · Palavras confusas"]]],
+["Voz passiva e causativa","B2","Unid. 13 · Passiva",[
+["The bridge ___ in 1990.","was built","built","has built","Passiva: <i>be</i> + particípio."],
+["English ___ all over the world.","is spoken","speaks","is speaking","Passiva no presente simples."],
+["The road ___ at the moment.","is being repaired","is repairing","is repaired","Passiva contínua: <i>is being</i> + particípio."],
+["The work ___ by Friday.","will have been finished","will have finished","will finish","Futuro perfeito passivo."],
+["The letter should ___ yesterday.","have been sent","have sent","be sent","Modal perfeito passivo."],
+["I don't like ___ what to do.","being told","telling","to tell","Gerúndio passivo: <i>being</i> + particípio."],
+["He is said ___ very rich.","to be","being","be","<i>Be said / thought / believed</i> + <i>to</i>."],
+["It ___ that the president will resign.","is believed","believes","is believing","Passiva impessoal: <i>It is believed that…</i>"],
+["The criminals are thought ___ the country last week.","to have left","to leave","leaving","Ação anterior → infinitivo perfeito."],
+["I was made ___ the form again.","to fill in","fill in","filling in","<i>Make</i> na passiva ganha <i>to</i>."],
+["I had my hair ___ yesterday.","cut","to cut","cutting","Causativa: <i>have</i> + objeto + particípio."],
+["She got her car ___.","repaired","repair","repairing","Causativa com <i>get</i>."],
+["We had the house ___ last year.","painted","paint","to paint","Causativa: <i>have something done</i>."],
+["That's the man ___ dog bit me.","whose","who","which","Posse → <i>whose</i>.",R+" · Relativas"],
+["\"Commodity\" means…","mercadoria / produto básico","comodidade","conforto","Comodidade = <i>convenience</i>.",V+" · Falsos cognatos"]]],
+["Discurso indireto","B2","Unid. 34 · Discurso indireto",[
+["\"I'm tired,\" she said. → She said she ___ tired.","was","is being","has been","Backshift: presente → passado."],
+["\"I'll come tomorrow.\" → He said he ___ the next day.","would come","will come","comes","<i>Will</i> → <i>would</i>; <i>tomorrow</i> → <i>the next day</i>."],
+["\"I saw her yesterday.\" → He said he ___ her the day before.","had seen","has seen","sees","Passado → past perfect."],
+["He asked me where I ___.","lived","did I live","do I live","Pergunta indireta: sem inversão."],
+["She asked if I ___ coffee.","liked","did like","do like","Pergunta sim/não → <i>if/whether</i> + ordem normal."],
+["They asked me ___ I could help.","whether","that","what","Pergunta sim/não → <i>whether</i>."],
+["\"Don't touch it.\" → She told me ___ it.","not to touch","don't touch","to not touching","Ordem negativa: <i>tell + objeto + not to</i>."],
+["She told ___ she was leaving.","me that","that","to me that","<i>Tell</i> + pessoa; <i>say</i> sem pessoa."],
+["He suggested ___ a taxi.","taking","to take","we to take","<i>Suggest</i> + <i>-ing</i> (ou <i>that</i>)."],
+["She apologized ___ late.","for being","to be","being","<i>Apologize for</i> + <i>-ing</i>."],
+["He denied ___ the money.","stealing","to steal","steal","<i>Deny</i> + <i>-ing</i>."],
+["He accused me ___ lying.","of","for","about","<i>Accuse somebody of</i>."],
+["\"Here\" in reported speech usually becomes…","there","where","that","<i>Here → there; this → that; now → then</i>."],
+["The house is being ___ now.","painted","paint","painting","Passiva contínua.",R+" · Passiva"],
+["\"Argument\" most often means…","discussão / briga","acordo","argumento de venda","Pode ser argumento, mas no dia a dia é discussão.",V+" · Falsos cognatos"]]],
+["Modais perfeitos","B2","Unid. 12 · Modais perfeitos",[
+["The ground is wet. It ___ rained.","must have","can't have","should have","Dedução certa sobre o passado → <i>must have</i>."],
+["She ___ seen me — she walked right past without a word.","can't have","must have","should have","Dedução negativa → <i>can't have</i>."],
+["You ___ told me! I would have helped.","should have","must have","could","Crítica/arrependimento → <i>should have</i>."],
+["I ___ left my phone at home, I'm not sure.","might have","must","should have","Possibilidade passada → <i>might/may have</i>."],
+["You ___ brought food — there was plenty. (but you did)","needn't have","mustn't have","couldn't have","<i>Needn't have</i> = fez, mas era desnecessário."],
+["I ___ go to work yesterday, so I stayed in bed.","didn't need to","needn't have","mustn't","<i>Didn't need to</i> = não precisava (e não foi)."],
+["He ___ won, but he fell just before the finish line.","could have","must have","should","Possibilidade não realizada → <i>could have</i>."],
+["They ___ be home by now; they left hours ago.","should","should have","must have","Expectativa no presente → <i>should</i>."],
+["You ___ have been so rude to her.","shouldn't","mustn't","needn't to","Crítica → <i>shouldn't have</i>."],
+["Where's Tom? — He ___ have missed the train.","may","must to","can","Possibilidade → <i>may have</i>."],
+["She ___ have been sleeping; the lights were off.","must","should","can","Dedução → <i>must have been</i>."],
+["It ___ have been worse! Nobody was hurt.","could","must","should","<i>Could have been worse</i> = podia ter sido pior."],
+["She asked me what time it ___.","was","is it","was it","Pergunta indireta sem inversão.",R+" · Discurso indireto"],
+["He suggested ___ earlier.","leaving","to leave","leave","<i>Suggest</i> + <i>-ing</i>.",R+" · Discurso indireto"],
+["\"Novel\" (noun) means…","romance (livro)","novela de TV","notícia","Novela = <i>soap opera</i>.",V+" · Falsos cognatos"]]],
+["3º condicional, mistos e wish","B2","Unid. 32 · Condicionais avançados",[
+["If I had known, I ___ you.","would have told","would tell","told","3º condicional: <i>had</i> + particípio / <i>would have</i> + particípio."],
+["If she had caught the bus, she ___ late now.","wouldn't be","wouldn't have been","isn't","Misto: passado → consequência no presente."],
+["If I spoke Chinese, I ___ the job last month.","would have got","would get","got","Misto: condição permanente → resultado passado."],
+["___ I known, I would have come.","Had","If","Have","Inversão = <i>If I had known</i>."],
+["If it hadn't been for the rain, we ___ the match.","would have won","would win","won","3º condicional."],
+["But for your help yesterday, I ___.","would have failed","failed","would fail","<i>But for</i> = <i>if it hadn't been for</i>."],
+["Should you need anything, ___ me.","call","called","will call","<i>Should you…</i> = <i>if you should…</i> (formal)."],
+["I wish I ___ harder at school.","had studied","studied","would study","Arrependimento passado → past perfect."],
+["I wish you ___ making that noise!","would stop","stopped","had stopped","Irritação com comportamento → <i>wish … would</i>."],
+["If only I ___ more money now.","had","have","would have","Desejo presente → passado."],
+["It's time we ___ home.","went","go","will go","<i>It's time</i> + passado."],
+["I'd rather you ___ smoke here.","didn't","don't","won't","<i>I'd rather</i> + outra pessoa + passado."],
+["Suppose you ___ the lottery — what would you do?","won","win","had won","Hipótese presente → passado."],
+["It ___ have been John; he was abroad.","can't","mustn't","needn't","Dedução negativa.",R+" · Modais perfeitos"],
+["\"Deception\" means…","engano / fraude","decepção","desânimo","Decepção = <i>disappointment</i>.",V+" · Falsos cognatos"]]],
+["Phrasal verbs e regência","B2","Unid. 28 · Phrasal verbs",[
+["Can you look ___ my cat while I'm away?","after","for","at","<i>Look after</i> = cuidar."],
+["I can't put ___ with this noise any longer.","up","on","off","<i>Put up with</i> = tolerar."],
+["The meeting was called ___ because of the strike.","off","out","up","<i>Call off</i> = cancelar."],
+["She takes ___ her mother — same eyes, same laugh.","after","over","up","<i>Take after</i> = puxar a alguém."],
+["We've run ___ of milk.","out","off","away","<i>Run out of</i> = acabar."],
+["He came ___ an old photo in the attic.","across","over","into","<i>Come across</i> = encontrar por acaso."],
+["The plane took ___ on time.","off","out","up","<i>Take off</i> = decolar."],
+["I need to brush ___ on my French before the trip.","up","off","out","<i>Brush up on</i> = reciclar."],
+["Let's go ___ the details once more.","over","out","off","<i>Go over</i> = revisar."],
+["I'm not keen ___ horror films.","on","of","in","<i>Keen on</i>.","Unid. 28 · Regência"],
+["She insisted ___ paying the bill.","on","to","in","<i>Insist on</i> + <i>-ing</i>.","Unid. 28 · Regência"],
+["They congratulated me ___ my promotion.","on","for","about","<i>Congratulate on</i>.","Unid. 28 · Regência"],
+["He was accused ___ fraud.","of","for","with","<i>Accused of</i>.","Unid. 28 · Regência"],
+["Had I known, I ___ earlier.","would have come","would come","came","Inversão do 3º condicional.",R+" · Condicionais"],
+["\"She made up an excuse\" means she…","inventou uma desculpa","se maquiou","fez as pazes","<i>Make up</i> tem vários sentidos; aqui = inventar.",V+" · Phrasal verbs"]]],
+["Particípios e orações reduzidas","B2","Unid. 16 · Particípios",[
+["___ the door, she went in.","Having opened","Opened","Have opened","Ação anterior → <i>having</i> + particípio."],
+["The man ___ to you is my boss.","talking","talked","is talking","Oração relativa reduzida ativa → <i>-ing</i>."],
+["Cars ___ in Germany are often expensive.","made","making","makes","Reduzida passiva → particípio."],
+["___ by the noise, the baby woke up.","Frightened","Frightening","Having frightened","Sentido passivo → particípio."],
+["___ tired, I went to bed early.","Feeling","Felt","To feel","Causa → <i>-ing</i>."],
+["Not ___ what to do, I called my mother.","knowing","known","to know","Negativa: <i>not</i> antes do particípio."],
+["There's a man ___ at the door.","waiting","waited","waits","<i>There is + substantivo + -ing</i>."],
+["Which sentence is correct?","Walking home, I saw an accident.","Walking home, an accident happened.","Walked home, I saw an accident.","O sujeito oculto do particípio tem de ser o da oração principal (evite <i>dangling participle</i>)."],
+["___ in 1900, the building is now a museum.","Built","Building","Having building","Sentido passivo → particípio."],
+["I heard someone ___ my name.","call","to call","called","Verbos de percepção + objeto + verbo base."],
+["He sat ___ by his fans.","surrounded","surrounding","surround","Passivo → particípio."],
+["All things ___, it was a success.","considered","considering","consider","Expressão fixa: <i>all things considered</i>."],
+["___ permitting, we'll have a picnic.","Weather","The weather is","Weathers","Absoluta fixa: <i>weather permitting</i>."],
+["She takes ___ her father.","after","over","up","<i>Take after</i>.",R+" · Phrasal verbs"],
+["\"Exquisite\" means…","requintado","esquisito","estranho","Esquisito = <i>weird / odd</i>.",V+" · Falsos cognatos"]]],
+["Adverbiais e posição dos advérbios","B2","Unid. 25 · Adverbiais",[
+["She ___ goes to the gym — maybe once a year.","rarely","seldomly","rare","<i>Rarely/seldom</i> antes do verbo principal."],
+["I ___ finished — just one more page.","have nearly","nearly have","have near","Advérbio de grau entre auxiliar e verbo."],
+["He works very ___.","hard","hardly","hardily","<i>Hard</i> é adjetivo e advérbio; <i>hardly</i> = quase não."],
+["I can ___ hear you. Speak up!","hardly","hard","hardily","<i>Hardly</i> = quase não."],
+["She speaks English ___.","fluently","fluent","very fluent","Modifica verbo → advérbio."],
+["Have you seen him ___?","lately","late","latest","<i>Lately</i> = ultimamente; <i>late</i> = tarde."],
+["I ___ go there. I hate that place.","never","ever","not never","Evite dupla negação."],
+["He drove ___ fast that he got a ticket.","so","such","too","<i>So</i> + adjetivo/advérbio + <i>that</i>."],
+["It was ___ a good film that I saw it twice.","such","so","too","<i>Such a</i> + adjetivo + substantivo."],
+["She's ___ to drive.","old enough","enough old","too old enough","<i>Enough</i> depois do adjetivo."],
+["___, the plan worked.","Surprisingly","Surprising","Surprised","Advérbio de comentário no início da frase."],
+["He ___ arrived; give him a minute.","has just","just has","has justly","<i>Just</i> entre auxiliar e particípio."],
+["I'll be back ___.","in a minute","in minute","on a minute","Expressão fixa."],
+["Not knowing ___ to do, I left.","what","that","which","<i>Know what to do</i>.",R+" · Particípios"],
+["\"Hardly\" means…","quase não","duramente","com força","Duramente = <i>hard</i>.",V+" · Falsos cognatos"]]],
+["Conectores e orações adverbiais + revisão B2","B2","Unid. 30–31 · Conectores",[
+["___ it was raining, we went out.","Although","Despite","However","<i>Although</i> + oração."],
+["___ the rain, we went out.","Despite","Although","Even though","<i>Despite</i> + substantivo/<i>-ing</i>."],
+["He was tired. ___, he kept working.","However","Although","Despite","<i>However</i> liga frases separadas, com vírgula."],
+["I'll wait ___ you're ready.","until","by","since","<i>Until</i> = até (continuidade)."],
+["She left early ___ catch the train.","so as to","so that","for","Finalidade + verbo → <i>so as to / in order to</i>."],
+["He spoke slowly ___ everyone could understand.","so that","in order to","so as","<i>So that</i> + oração."],
+["Take a coat ___ it gets cold.","in case","unless","so","<i>In case</i> = por precaução."],
+["___ he's rich, he's not happy.","While","During","Despite","<i>While</i> = embora (contraste) + oração."],
+["I came ___ I wanted to see you.","because","because of","due","<i>Because</i> + oração; <i>because of</i> + substantivo."],
+["The flight was cancelled ___ fog.","due to","because","since","<i>Due to</i> + substantivo."],
+["___ he arrived, the party started.","As soon as","Until","Unless","<i>As soon as</i> = assim que."],
+["She's clever; ___, she's very kind.","moreover","whereas","despite","<i>Moreover</i> = além disso."],
+["___ hard you try, you won't convince him.","However","Whatever","Although","<i>However</i> + adjetivo/advérbio = por mais que."],
+["It was ___ boring film that I left.","such a","so","so a","<i>Such a</i> + adj. + substantivo.",R+" · Adverbiais"],
+["\"Whereas\" means…","enquanto (contraste)","onde","portanto","Ex.: <i>I like tea, whereas she likes coffee</i>.",V+" · Conectores"]]],
+["Ênfase: cleft sentences e inversão","C1","Unid. 6 · Ênfase",[
+["___ did I expect to see him there.","Never","Ever","Not","Advérbio negativo no início → inversão."],
+["Not only ___ late, but he also forgot the tickets.","was he","he was","he did","<i>Not only</i> no início → inversão."],
+["Hardly ___ arrived when the phone rang.","had I","I had","did I","<i>Hardly … when</i> + inversão com past perfect."],
+["No sooner had she left ___ it started raining.","than","when","then","<i>No sooner … than</i>."],
+["Only after the meeting ___ the truth.","did I realise","I realised","I did realise","<i>Only after…</i> → inversão na oração principal."],
+["Under no circumstances ___ open this door.","should you","you should","you must","<i>Under no circumstances</i> → inversão."],
+["Little ___ he know what was waiting for him.","did","does","he","<i>Little did he know</i>."],
+["Seldom ___ such a beautiful sunset.","have I seen","I have seen","I saw","<i>Seldom</i> no início → inversão."],
+["___ I need is a holiday.","What","That","Which","Pseudo-cleft: <i>What I need is…</i>"],
+["It was John ___ broke the vase.","who","what","which","Cleft: <i>It was X who…</i>"],
+["It's my mother ___ I admire most.","that","what","which","Cleft com objeto: <i>It's X that…</i>"],
+["All ___ want is peace.","I","what I","that what","<i>All (that) I want is…</i>"],
+["\"You didn't tell me!\" — \"I ___ tell you! Twice!\"","did","was","have","<i>Do/did</i> enfático em afirmativa."],
+["Despite ___ tired, she finished.","being","she was","be","<i>Despite</i> + <i>-ing</i>.",R+" · Conectores"],
+["\"Notwithstanding\" means…","não obstante","portanto","além disso","Formal; = <i>despite</i>.",V+" · Formal"]]],
+["Elipse e substituição","C1","Unid. 5 · Elipse e substituição",[
+["\"Will it rain?\" — \"I hope ___.\"","not","no","don't","<i>I hope not</i> = espero que não."],
+["\"Is she coming?\" — \"I think ___.\"","so","it","that","<i>I think so</i>."],
+["\"Are you ready?\" — \"I'm afraid ___.\"","not","no","don't","<i>I'm afraid not</i>."],
+["I didn't want to go, but I had ___.","to","to go it","it","Elipse: <i>had to (go)</i>."],
+["You can come if you want ___.","to","it","so","Elipse depois de <i>want to</i>."],
+["I'd like to help but I'm not able ___.","to","it","so","Mantém o <i>to</i>."],
+["She can swim and so ___ I.","can","do","am","Repete o auxiliar da primeira oração."],
+["\"I don't like it.\" — \"Nor ___ I.\"","do","am","don't","<i>Nor/neither</i> + auxiliar afirmativo."],
+["I've got a red pen and two blue ___.","ones","one","them","Substituição de contável plural → <i>ones</i>."],
+["He said he'd call, but he ___.","didn't","didn't it","not","Elipse do verbo: <i>didn't (call)</i>."],
+["Tom earns more than I ___.","do","am","make it","Substituição por auxiliar."],
+["\"Who broke it?\" — \"Sam ___.\"","did","was","made","Resposta curta com auxiliar."],
+["If ___, call me.","necessary","it necessary","is necessary","Elipse fixa: <i>if necessary / if possible</i>."],
+["Only then ___ the danger.","did I see","I saw","I did see","<i>Only then</i> + inversão.",R+" · Inversão"],
+["\"Likewise\" means…","igualmente","gostar de","provavelmente","Ex.: <i>Nice to meet you. — Likewise.</i>",V+" · Expressões"]]],
+["Orações substantivas e subjuntivo","C1","Unid. 33 · Orações substantivas",[
+["I suggest that he ___ a doctor.","see","sees","will see","Subjuntivo: verbo base depois de <i>suggest/insist that</i>.","Unid. 33 · Subjuntivo"],
+["It's essential that she ___ on time.","be","will be","being","Subjuntivo depois de <i>essential/vital that</i>.","Unid. 33 · Subjuntivo"],
+["I insist that he ___ immediately.","leave","leaves","left","Subjuntivo: sem <i>-s</i>.","Unid. 33 · Subjuntivo"],
+["It is vital that every employee ___ the rules.","follow","follows","followed","Subjuntivo mesmo com sujeito singular.","Unid. 33 · Subjuntivo"],
+["___ he will come is uncertain.","Whether","If","That","Oração-sujeito: <i>whether</i>, não <i>if</i>."],
+["The fact ___ he lied surprised me.","that","what","which","<i>The fact that</i>."],
+["___ you said was rude.","What","That","Which","<i>What</i> = aquilo que."],
+["I wonder ___ she's coming.","whether","that","what","Dúvida → <i>whether/if</i>."],
+["The question is ___ we can afford it.","whether","if that","that if","Depois de <i>is</i>, prefira <i>whether</i>."],
+["It's high time you ___ a job.","got","get","will get","<i>It's high time</i> + passado."],
+["She acted as if she ___ the boss.","were","is","be","Irreal → <i>were</i>."],
+["Be that as it ___, we must continue.","may","might","can","Expressão fixa = ainda assim."],
+["If I ___ you, I'd apologise.","were","am","be","Irreal → <i>were</i>."],
+["\"Is it true?\" — \"I'm afraid ___.\"","so","it","yes","<i>I'm afraid so</i>.",R+" · Substituição"],
+["\"Albeit\" means…","embora","além de","sempre","Formal: <i>a small, albeit important, change</i>.",V+" · Formal"]]],
+["Relativas não definidoras e números","C1","Unid. 35 · Relativas avançadas",[
+["My brother, ___ lives in Paris, is a chef.","who","that","which","Não definidora: nunca <i>that</i>."],
+["He passed the exam, ___ surprised everyone.","which","what","that","<i>Which</i> retoma a oração inteira."],
+["The students, most of ___ were tired, left early.","whom","who","them","Quantificador + <i>of whom/which</i>."],
+["I have two sisters, both of ___ are doctors.","whom","who","them","<i>Both of whom</i>."],
+["Paris, ___ I first visited in 2010, is lovely.","which","that","where","Objeto, não definidora → <i>which</i>."],
+["The hotel, ___ we stayed, was cheap.","where","which","that","Lugar → <i>where</i> (= <i>at which</i>)."],
+["He gave no reason, ___ annoyed me.","which","what","that","<i>Which</i> retoma a oração."],
+["How do you say 1.5 million?","one point five million","one comma five millions","one and five million","Decimal com <i>point</i>; <i>million</i> sem <i>-s</i>.","Unid. 23 · Números"],
+["There were three ___ people.","hundred","hundreds","hundreds of","Com número exato, <i>hundred</i> sem <i>-s</i>.","Unid. 23 · Números"],
+["___ of people came to the protest.","Thousands","Thousand","A thousands","Número indefinido → <i>thousands of</i>.","Unid. 23 · Números"],
+["She's in her ___.","thirties","thirty","thirtieth","Faixa de idade → plural.","Unid. 23 · Números"],
+["It's a ___ walk from here.","ten-minute","ten-minutes","tens-minute","Adjetivo composto: sem plural.","Unid. 23 · Números"],
+["The rules, ___ were written in 1990, need updating.","which","that","what","Não definidora, coisa → <i>which</i>."],
+["I insist he ___ now.","go","goes","went","Subjuntivo.",R+" · Subjuntivo"],
+["\"Ubiquitous\" means…","onipresente","único","ambíguo","Ex.: <i>Smartphones are ubiquitous</i>.",V+" · C1"]]],
+["Formação de palavras e ortografia","C1","Unid. 36 · Word-building",[
+["Noun from \"decide\":","decision","decidement","decition","<i>-de → -sion</i>."],
+["Opposite of \"possible\":","impossible","unpossible","inpossible","<i>im-</i> antes de p/b/m."],
+["Opposite of \"legal\":","illegal","unlegal","inlegal","<i>il-</i> antes de l."],
+["Opposite of \"responsible\":","irresponsible","unresponsible","disresponsible","<i>ir-</i> antes de r."],
+["Adjective from \"danger\":","dangerous","dangerful","dangery","<i>-ous</i>."],
+["Noun from \"happy\":","happiness","happyness","happiment","<i>y → i</i> + <i>-ness</i>."],
+["Verb from \"wide\":","widen","widify","enwide","<i>-en</i> forma verbos: <i>widen, shorten</i>."],
+["The ___ of the bridge took years.","construction","constructing","constructment","Substantivo em <i>-ion</i>."],
+["She's very ___ (create).","creative","creatful","creational","<i>-ive</i>."],
+["Prefix \"mis-\" in \"misunderstand\" means…","erradamente","não","antes","<i>mis-</i> = de forma errada."],
+["Correct spelling:","beginning","begining","beginnig","Dobra a consoante: sílaba tônica final.","Unid. 37 · Ortografia"],
+["Correct spelling:","occurred","occured","ocurred","Dobra o r (tônica final).","Unid. 37 · Ortografia"],
+["Correct spelling:","receive","recieve","receeve","<i>i before e except after c</i>.","Unid. 37 · Ortografia"],
+["Correct spelling:","accommodation","accomodation","acommodation","Dois c e dois m.","Unid. 37 · Ortografia"],
+["My sister, ___ is a nurse, works nights.","who","that","which","Não definidora → <i>who</i>.",R+" · Relativas"]]],
+["Inglês falado x escrito, registro","C2","Unid. 7 · Registro",[
+["Which is the most formal?","We regret to inform you that…","Sorry, but…","Bad news:…","Registro formal escrito."],
+["Formal synonym of \"get\" in \"get more information\":","obtain","grab","pick up","Registro formal."],
+["Formal synonym of \"find out\":","ascertain","figure","dig up","<i>Ascertain</i> é formal/acadêmico."],
+["Formal synonym of \"put off\":","postpone","delay off","put back off","Phrasal verbs costumam ter equivalente latino formal."],
+["Formal synonym of \"ask for\":","request","beg","ask out","<i>Request</i>."],
+["Formal synonym of \"need\":","require","wanna","gotta","<i>Require</i>."],
+["Formal for \"lots of\":","a considerable number of","loads of","tons of","Registro acadêmico."],
+["A letter starting \"Dear Sir or Madam\" ends with…","Yours faithfully","Yours sincerely","Cheers","Destinatário sem nome → <i>faithfully</i> (BrE)."],
+["\"Gonna\" in written English is…","going to","gone to","got to","Forma falada informal."],
+["\"I dunno\" in written English is…","I don't know","I do not knows","I not know","Forma falada informal."],
+["Academic hedging: \"The results ___ that…\"","suggest","prove beyond any doubt","scream","Hedging: evite certezas absolutas."],
+["\"___, where was I?\" (retomar a conversa)","Anyway","Moreover","Hence","Marcador do discurso falado."],
+["\"Cheers!\" in informal British English often means…","obrigado","desculpe","com licença","Também brinde ou tchau informal."],
+["Opposite of \"regular\":","irregular","unregular","disregular","<i>ir-</i> antes de r.",R+" · Formação de palavras"],
+["\"Henceforth\" means…","de agora em diante","portanto","por aqui","Formal/jurídico.",V+" · Formal"]]],
+["Nuance avançada: inversão, subjuntivo, collocations","C2","Nível C2 · Nuance",[
+["Were it not for her help, we ___ lost now.","would be","will be","are","Inversão condicional formal = <i>If it weren't for</i>."],
+["So complex ___ that few understood it.","was the problem","the problem was","did the problem","<i>So</i> + adjetivo no início → inversão."],
+["Come what ___, I'll support you.","may","might","will","Subjuntivo fixo."],
+["Rarely ___ such talent.","does one see","one sees","one does see","<i>Rarely</i> → inversão."],
+["On no account ___ disturbed.","is he to be","he is to be","is to be he","<i>On no account</i> → inversão."],
+["He's said to ___ a fortune last year.","have made","make","made","Ação passada → infinitivo perfeito."],
+["It ___ be argued that the policy failed.","could","must to","would to","Hedging acadêmico."],
+["I'd sooner you ___ tell anyone.","didn't","don't","won't","<i>Would sooner</i> + outra pessoa + passado."],
+["Much as I like him, ___.","I can't agree","but I can't agree","I can't agree but","<i>Much as</i> = embora; não use <i>but</i>."],
+["Both sides finally ___ a compromise.","reached","arrived","did","Collocation: <i>reach a compromise</i>.","C2 · Collocations"],
+["Please bear in ___ that the office closes early.","mind","head","brain","<i>Bear in mind</i>.","C2 · Collocations"],
+["There is a large ___ of evidence.","body","bunch","pile","<i>A body of evidence</i>.","C2 · Collocations"],
+["We were caught in ___ rain.","heavy","strong","big","<i>Heavy rain</i>.","C2 · Collocations"],
+["With her talent, she is ___ to succeed.","bound","prone","inclining","<i>Bound to</i> = certamente vai.","C2 · Collocations"],
+["\"To be fair, …\" is used to…","fazer uma ressalva equilibrada","concordar totalmente","encerrar a conversa","Hedging oral.",V+" · Discurso"]]],
+["Simulado geral A2–C2","C2","Simulado",[
+["Who ___ the window?","broke","did break","did broke","Pergunta sobre o sujeito.","A2 · Perguntas"],
+["She is ___ engineer.","an","a","the","<i>An</i> antes de som de vogal.","A2 · Artigos"],
+["I've lived here ___ 2015.","since","for","from","Ponto de início → <i>since</i>.","B1 · Present perfect"],
+["He's used to ___ alone.","living","live","lived","<i>Be used to</i> + <i>-ing</i>.","B1 · Gerúndio"],
+["Each of the rooms ___ a view.","has","have","having","<i>Each</i> + singular.","B1 · Concordância"],
+["The man ___ car I borrowed is here.","whose","who's","who","Posse → <i>whose</i>.","B1 · Relativas"],
+["If I ___ known, I'd have helped.","had","have","would have","3º condicional.","B2 · Condicionais"],
+["She denied ___ the email.","sending","to send","send","<i>Deny</i> + <i>-ing</i>.","B2 · Discurso indireto"],
+["The report ___ by tomorrow.","will have been finished","will have finished","will finish","Futuro perfeito passivo.","B2 · Passiva"],
+["You ___ have called! I was worried.","should","must","can","Crítica → <i>should have</i>.","B2 · Modais perfeitos"],
+["___ the noise, I fell asleep.","Despite","Although","However","<i>Despite</i> + substantivo.","B2 · Conectores"],
+["Not until midnight ___ home.","did she get","she got","she did get","<i>Not until</i> → inversão.","C1 · Inversão"],
+["I suggest he ___ earlier.","leave","leaves","will leave","Subjuntivo.","C1 · Subjuntivo"],
+["Formal synonym of \"find out\":","ascertain","figure","dig up","Registro formal.","C2 · Registro"],
+["\"Sympathetic\" means…","compreensivo / solidário","simpático","sintético","Simpático = <i>nice / friendly</i>.",V+" · Falsos cognatos"]]]
+];
+/* Aulas: cada dia = lista de [subtítulo, regra em HTML] */
+const L=[
+[["Ordem da frase","Sujeito + verbo + objeto + modo/lugar/tempo: <i>She drinks coffee at home every day.</i> Nunca coloque advérbio entre o verbo e o objeto: ✗ <i>I like very much football</i> → ✓ <i>I like football very much</i>."],
+["Imperativo","Verbo base: <i>Sit down.</i> Negativo: <i>Don't</i> + verbo: <i>Don't talk.</i> Convite: <i>Let's go.</i>"],
+["Be / have / do","<b>Be</b>: <i>There is</i> + singular/incontável, <i>there are</i> + plural (<i>There were a lot of people</i>). <b>Have got</b> (BrE): o próprio <i>have</i> é auxiliar → <i>Have you got…? I haven't got…</i> <b>Do</b>: auxiliar do presente/passado simples → <i>She doesn't like…</i>, <i>Did you…?</i>"],
+["Presente simples x contínuo","<b>Simples</b>: hábitos, rotinas, verdades (<i>usually, always, every day</i>); 3ª pessoa leva <i>-s</i>: <i>Water boils at 100°C.</i> <b>Contínuo</b> (<i>am/is/are + -ing</i>): agora, temporário (<i>Look! It's snowing.</i>). <b>Verbos de estado</b> (<i>know, understand, want, like, believe, belong</i>) não vão para o contínuo: ✓ <i>I understand.</i>"],
+["Artigos","<b>a/an</b> pelo <u>som</u>: <i>an engineer, an hour, a university, a European</i>. Profissões levam artigo: <i>She's a doctor.</i> <b>Sem artigo</b>: ideias gerais (<i>Life is short</i>), esportes, refeições. <b>the</b>: instrumentos (<i>play the guitar</i>), coisas únicas ou já conhecidas."],
+["Vocabulário","<i>make</i> = criar/produzir (<i>a decision, a mistake, money</i>); <i>do</i> = tarefa/atividade (<i>homework, the dishes, a favour</i>). Falsos cognatos: <i>library</i> = biblioteca, <i>actually</i> = na verdade."]],
+[["Ordem da pergunta","Wh- + auxiliar + sujeito + verbo: <i>Where <b>does</b> he work?</i> <i>How long have you lived here?</i> <i>How much</i> (incontável/preço), <i>how many</i> (contável)."],
+["Pergunta sobre o sujeito","Quando <i>who/what</i> É o sujeito, não há <i>do/did</i>: <i>Who <b>broke</b> it? What happened?</i> Compare com objeto: <i>Who <b>did</b> you see?</i>"],
+["Perguntas indiretas","Depois de <i>Do you know / Could you tell me / I wonder</i> → ordem de afirmação, sem <i>do</i>: <i>Could you tell me where <b>the station is</b>?</i>"],
+["Question tags","Auxiliar + pronome, polaridade oposta: <i>You're coming, aren't you? She can't swim, can she?</i> Casos especiais: <i>Let's…, shall we? I'm…, aren't I?</i> Palavras negativas (<i>nobody, never</i>) → tag positiva: <i>Nobody called, did they?</i>"],
+["Respostas curtas e so/neither","<i>Yes, I do. No, she isn't.</i> Concordar: <i>So do I</i> (afirmativa), <i>Neither am I / Nor do I</i> (negativa) — use o auxiliar da frase original."],
+["Whose / which","<i>Whose</i> = de quem (<i>Whose bag is this?</i>); <i>who's</i> = <i>who is</i>. <i>Which</i> = escolha entre opções limitadas."]],
+[["Passado simples","Ação terminada em tempo definido (<i>yesterday, ago, last week, in 2010</i>): <i>I saw him yesterday.</i> Negativa/pergunta com <i>did</i> + verbo base: <i>Did you send…?</i>"],
+["Passado contínuo","<i>was/were + -ing</i>: ação em andamento num momento passado (<i>At 8 pm I was cooking</i>) ou interrompida (<i>While I was watching TV, the phone rang</i>). Sequência de ações completas → passado simples."],
+["Used to","Hábito/estado passado que acabou: <i>I used to play the piano.</i> Não confunda com <i>be used to + -ing</i> (estar acostumado)."],
+["Irregulares importantes","bring–brought, catch–caught, write–wrote–written, lose–lost, take–took–taken. Pegadinha: <b>lay</b> (colocar) – laid – laid; <b>lie</b> (deitar) – lay – lain; <b>lie</b> (mentir) – lied – lied."]],
+[["Contável x incontável","Incontáveis não têm plural nem <i>a/an</i>: <i>advice, information, furniture, news, luggage, equipment</i>. Use <i>some</i> ou <i>a piece of</i>: <i>a piece of advice</i>. <i>News</i> → verbo singular. <i>Police</i> → sempre plural."],
+["Plurais irregulares","child–children, mouse–mice, foot–feet, tooth–teeth, person–people. Iguais: sheep, fish, deer, series. Gregos/latinos: criterion–criteria, phenomenon–phenomena, analysis–analyses, crisis–crises."],
+["Artigos com nomes","<b>the</b>: rios, mares, oceanos (<i>the Amazon</i>), países com Kingdom/States/Republic (<i>the UK, the USA</i>), grupos de ilhas/montanhas. <b>Sem artigo</b>: maioria dos países, cidades, lagos isolados. Instituições no seu uso principal: <i>go to bed / school / work / church</i>; <i>have breakfast</i>."]],
+[["Pronomes","Sujeito (I, he) x objeto (me, him): depois de preposição sempre objeto → <i>between you and <b>me</b></i>. <i>It</i> como sujeito vazio: <i>It's raining. It's late.</i>"],
+["Possessivos","Adjetivo (<i>my, your, its</i>) + substantivo; pronome (<i>mine, yours</i>) sozinho: <i>Is this yours?</i> <i>A friend of mine.</i> <b>its</b> = dele (coisa) x <b>it's</b> = it is."],
+["Genitivo 's","Singular: <i>the boy's room</i>. Plural com s: <i>the boys' room</i>. Plural irregular: <i>the children's toys</i>."],
+["Reflexivos e recíprocos","<i>myself, themselves</i> quando sujeito = objeto (<i>They hurt themselves</i>), <i>enjoy yourself</i>, <i>by myself</i> = sozinho. <i>Each other</i> = um ao outro. <i>Another</i> = mais um (singular); <i>other</i> + plural."],
+["Demonstrativos e their","<i>this/these</i> (perto), <i>that/those</i> (longe). <i>Their</i> serve para pessoa indefinida no singular: <i>Somebody left their umbrella.</i>"]],
+[["at / on / in (tempo)","<b>at</b> horas e momentos (<i>at 3 pm, at night</i>); <b>on</b> dias e datas (<i>on Monday, on 5 May</i>); <b>in</b> meses, anos, estações, partes do dia (<i>in 1995, in the morning</i>). <i>In ten minutes</i> = daqui a dez minutos."],
+["for / since","<b>for</b> + duração (<i>for five years</i>); <b>since</b> + ponto de início (<i>since 2019</i>)."],
+["Lugar e movimento","<i>arrive <b>at</b></i> (lugar pequeno) / <i>arrive <b>in</b></i> (cidade, país), nunca <i>arrive to</i>. <i><b>on</b> the bus/train/plane</i>, mas <i><b>in</b> the car/taxi</i>."],
+["Regência comum","good at, interested in, afraid of, depend on, listen to, wait for, married to, different from."]],
+[["Present perfect simples","<i>have/has + particípio</i>: experiência sem tempo definido (<i>ever, never</i>), ação que começou e continua (<i>for/since</i>), resultado presente (<i>just, already, yet</i>). Com tempo terminado (<i>yesterday, last week</i>) → passado simples."],
+["Perfect contínuo","<i>have been + -ing</i>: duração de atividade até agora (<i>How long have you been studying?</i>) ou atividade recente com efeito visível (<i>I'm tired, I've been working</i>). Quantidade concluída → simples (<i>I've had three coffees</i>). Verbos de estado → simples (<i>I've known her for years</i>)."],
+["been x gone","<i>She has <b>been</b> to Spain</i> = foi e voltou. <i>She has <b>gone</b> to Spain</i> = está lá agora."],
+["just / already / yet","<i>just</i> e <i>already</i> entre auxiliar e particípio; <i>yet</i> no fim, em negativas e perguntas. <i>It's the first time I've…</i>"]],
+[["will","Decisão na hora (<i>I'll get it</i>), promessa, oferta, previsão por opinião (<i>I think it will…</i>)."],
+["going to","Plano já decidido; previsão com evidência (<i>Look at the clouds! It's going to rain</i>)."],
+["Presentes para futuro","Contínuo: combinados com hora/data (<i>I'm visiting Gran tomorrow</i>). Simples: horários e tabelas (<i>The train leaves at 6:15</i>). Depois de <i>when, if, as soon as, until, before</i> → presente: <i>I'll call when I <b>get</b> home.</i>"],
+["Futuros avançados","Contínuo: <i>This time tomorrow I'll be lying on the beach.</i> Perfeito: <i>By June I'll have finished.</i> Perfeito contínuo: <i>By 2030 they'll have been living here for 20 years.</i> <i>Be about to</i> = prestes a. <i>Shall I/we…?</i> para ofertas e sugestões."]],
+[["Forma","Modais não têm <i>-s</i>, nem <i>to</i>, nem <i>do</i>: <i>She can speak.</i> Para outros tempos use substitutos: <i>will be able to</i>, <i>had to</i>."],
+["Obrigação","<b>must</b> (obrigação do falante / regras escritas), <b>have to</b> (obrigação externa). <b>mustn't</b> = proibido. <b>don't have to / needn't</b> = não é necessário."],
+["Habilidade e permissão","<i>can / could</i> (passado geral). Pedidos: <i>Could you…?</i> (educado), <i>May I…?</i> (formal)."],
+["Conselho","<i>should</i>, <i>ought to</i>, <i>had better</i> (= é melhor, com tom de aviso): <i>You'd better leave.</i>"],
+["Dedução no presente","<b>must</b> = tenho certeza que sim; <b>can't</b> = tenho certeza que não; <b>might/may/could</b> = talvez."]],
+[["some / any / no","<i>some</i> afirmativas e ofertas; <i>any</i> negativas e perguntas; <i>no</i> + substantivo; <i>none</i> sozinho."],
+["much / many / little / few","<i>much / little</i> + incontável; <i>many / few</i> + contável. <i>a few / a little</i> = alguns (positivo); <i>few / little</i> = poucos (negativo). <i>less</i> incontável, <i>fewer</i> contável."],
+["all / every / each / both / neither","<i>every / each</i> + singular. <i>all of the</i> + plural (não existe <i>every of</i>). <i>both</i> = os dois; <i>neither</i> = nenhum dos dois; <i>either</i> = qualquer um dos dois."],
+["Concordância","Singulares: <i>everyone, each, news, mathematics, physics</i>. <i>A number of</i> + plural; <i>the number of</i> + singular. <i>Neither… nor / either… or</i>: concorda com o mais próximo."]],
+[["Comparativo e superlativo","Curto: <i>-er / the -est</i> (<i>taller, easier</i>). Longo: <i>more / the most</i>. Irregulares: good–better–best, bad–worse–worst, far–further. Advérbios: <i>more carefully</i>."],
+["Estruturas","<i>as … as</i>; <i>the same as</i>; <i>much / far</i> + comparativo (não <i>very</i>); <i>colder and colder</i>; <i>The more…, the better…</i>; <i>further</i> = adicional."],
+["Ordem dos adjetivos","Opinião → tamanho → idade → forma → cor → origem → material → finalidade: <i>a beautiful old round wooden table</i>."],
+["-ed x -ing","<i>-ed</i> = o que a pessoa sente (<i>I'm bored</i>); <i>-ing</i> = o que causa (<i>The film is boring</i>)."]],
+[["Verbo + -ing","enjoy, avoid, finish, mind, deny, suggest, keep, can't stand; depois de preposição (<i>look forward to seeing</i>); <i>it's no use / worth + -ing</i>; <i>be used to + -ing</i>."],
+["Verbo + to","decide, want, hope, plan, agree, refuse, promise; <i>want/ask/tell someone to</i>; <i>too… to / … enough to</i>."],
+["Verbo base","Depois de modais, <i>let</i>, <i>make</i> (ativa), <i>would rather</i>, <i>had better</i>."],
+["Mudança de sentido","<i>remember / forget + -ing</i> = algo já feito; <i>+ to</i> = algo a fazer. <i>stop + -ing</i> = parar a atividade; <i>stop + to</i> = parar para fazer outra coisa. <i>try + -ing</i> = experimentar; <i>try + to</i> = esforçar-se."]],
+[["Zero","<i>If</i> + presente, presente: verdades gerais (<i>If you heat ice, it melts</i>)."],
+["Primeiro","<i>If</i> + presente, <i>will</i>: possibilidade real futura. Nunca <i>will</i> depois de <i>if</i>. <i>unless</i> = if not; <i>as long as / provided that</i>; <i>in case</i> = por precaução."],
+["Segundo","<i>If</i> + passado, <i>would / could</i>: hipótese presente ou futura irreal. <i>If I were you</i> (were para todas as pessoas no registro padrão). <i>Would you mind if I opened…?</i>"]],
+[["Definidoras","Identificam de quem/o que se fala, sem vírgulas. <b>who</b> pessoas, <b>which</b> coisas, <b>that</b> ambos. <b>whose</b> posse. <b>where</b> lugar, <b>when</b> tempo, <b>why</b> razão."],
+["Omissão","Quando o relativo é OBJETO pode sair: <i>The film (that) we watched</i>. Como sujeito, não: <i>The man <b>who</b> lives…</i>"],
+["what x that","<i>what</i> = aquilo que (sem antecedente): <i>I don't understand what you said.</i> Depois de <i>everything, all, nothing, something</i> → <i>that</i>."],
+["Preposições","Formal: <i>the person to whom I spoke</i>. Informal: <i>the person I spoke to</i>."]],
+[["Forma","<i>be</i> (no tempo certo) + particípio: <i>is spoken, was built, is being repaired, will have been finished, should have been sent, being told</i>."],
+["Passiva impessoal","<i>It is said / believed that…</i> ou <i>He is said <b>to be</b>…</i>; ação anterior: <i>to have left</i>."],
+["make / see na passiva","Ganham <i>to</i>: <i>I was made <b>to</b> fill it in.</i>"],
+["Causativa","<i>have / get + objeto + particípio</i>: alguém faz para você — <i>I had my hair cut. She got her car repaired.</i>"]],
+[["Recuo de tempos","Presente → passado; passado / present perfect → past perfect; <i>will → would</i>; <i>can → could</i>. Se ainda é verdade, o recuo é opcional."],
+["Referências","<i>here → there, now → then, today → that day, tomorrow → the next day, yesterday → the day before, this → that</i>."],
+["Perguntas","Sem inversão e sem <i>do</i>: <i>He asked where I lived.</i> Sim/não → <i>if / whether</i>."],
+["Ordens","<i>tell / ask + objeto + (not) to</i>: <i>She told me not to touch it.</i>"],
+["say x tell e verbos","<i>say (that)</i>; <i>tell + pessoa</i>. <i>suggest / deny + -ing</i>; <i>apologise for</i>; <i>accuse of</i>; <i>promise / refuse to</i>."]],
+[["Dedução sobre o passado","<b>must have</b> + particípio = tenho certeza que sim; <b>can't / couldn't have</b> = certeza que não; <b>might / may / could have</b> = talvez."],
+["Crítica e arrependimento","<b>should(n't) have</b>: <i>You should have told me.</i>"],
+["Possibilidade não realizada","<b>could have</b>: <i>He could have won, but he fell. It could have been worse.</i>"],
+["needn't have x didn't need to","<i>needn't have</i> = fez, mas não precisava. <i>didn't need to</i> = não precisava (normalmente não fez)."]],
+[["Terceiro condicional","<i>If + had</i> + particípio, <i>would have</i> + particípio: passado irreal. Inversão formal: <i>Had I known…</i>"],
+["Mistos","Passado → presente: <i>If she had caught the bus, she wouldn't be late now.</i> Presente → passado: <i>If I spoke Chinese, I would have got the job.</i>"],
+["Outras formas","<i>But for / If it hadn't been for</i>; <i>Should you need…</i> (formal); <i>Suppose / Imagine</i> + passado."],
+["wish / if only","Presente → passado (<i>I wish I had more money</i>); passado → past perfect (<i>I wish I had studied</i>); irritação → <i>would</i> (<i>I wish you would stop</i>). <i>It's (high) time</i> e <i>I'd rather you</i> + passado."]],
+[["Phrasal verbs-chave","look after (cuidar), put up with (tolerar), call off (cancelar), take after (puxar), run out of (acabar), come across (achar por acaso), take off (decolar), brush up on (reciclar), go over (revisar), make up (inventar / fazer as pazes)."],
+["Regência","keen on, insist on, congratulate on, accuse of, approve of, consist of, rely on, apologise for, blame for, object to, succeed in."]],
+[["Particípio presente (-ing)","Sentido ativo e simultâneo: <i>The man talking to you…</i>, <i>Feeling tired, I went to bed.</i> Negativo: <i>Not knowing…</i>"],
+["Particípio passado","Sentido passivo: <i>Cars made in Germany…</i>, <i>Built in 1900, the building…</i>"],
+["Perfeito","<i>Having + particípio</i>: ação anterior — <i>Having opened the door, she went in.</i>"],
+["Sujeito oculto","O sujeito do particípio deve ser o da oração principal: ✓ <i>Walking home, I saw…</i> ✗ <i>Walking home, an accident happened.</i>"],
+["Expressões fixas","<i>all things considered, weather permitting, generally speaking</i>. Percepção: <i>I heard someone call / calling.</i>"]],
+[["Posição","Frequência (<i>always, rarely</i>) antes do verbo principal e depois de <i>be</i>/auxiliar: <i>I have nearly finished. He has just arrived.</i> Modo/lugar/tempo no fim."],
+["Pares confusos","<i>hard</i> (com esforço) x <i>hardly</i> (quase não); <i>late</i> x <i>lately</i> (ultimamente); <i>near</i> x <i>nearly</i>."],
+["so / such / too / enough","<i>so</i> + adj/adv; <i>such (a)</i> + (adj) + substantivo; <i>too</i> + adj (excesso); adj + <i>enough</i>."],
+["Advérbios de comentário","<i>Surprisingly, Fortunately, Honestly</i> no início da frase."]],
+[["Contraste","<i>although / even though / while</i> + oração; <i>despite / in spite of</i> + substantivo ou <i>-ing</i>; <i>however / nevertheless</i> entre frases; <i>whereas</i> = enquanto (contraste)."],
+["Causa","<i>because / since / as</i> + oração; <i>because of / due to / owing to</i> + substantivo."],
+["Finalidade","<i>to / in order to / so as to</i> + verbo; <i>so that</i> + oração (geralmente com <i>can/could</i>)."],
+["Tempo e condição","<i>until</i>, <i>as soon as</i>, <i>in case</i>. <i>However + adj</i> = por mais que: <i>However hard you try…</i> Adição: <i>moreover, furthermore</i>."]],
+[["Inversão negativa","Expressão negativa/restritiva no início → auxiliar + sujeito: <i>Never have I seen…, Not only was he…, Seldom/Rarely do…, Under no circumstances should you…, Little did he know…</i>"],
+["Inversão com tempo","<i>Hardly/Scarcely had I… <b>when</b>…</i>; <i>No sooner had I… <b>than</b>…</i>; <i>Only after / Only then / Not until</i> → inversão na oração principal."],
+["Cleft sentences","<i>It was John who broke it.</i> <i>It's my mother that I admire.</i> Pseudo-cleft: <i>What I need is a holiday. All I want is peace.</i>"],
+["do enfático","<i>I <b>did</b> tell you! She <b>does</b> look tired.</i>"]],
+[["so / not","<i>I think so / I hope not / I'm afraid so / I'm afraid not / I suppose so</i>. Nunca <i>I hope no</i>."],
+["Elipse com auxiliar","Repita só o auxiliar: <i>He said he'd call, but he didn't. Tom earns more than I do. So can I. Nor do I.</i>"],
+["to sozinho","<i>I had to. If you want to. I'm not able to.</i>"],
+["one / ones","Substitui contável: <i>two blue ones</i>."],
+["Expressões","<i>if necessary, if possible, if so, if not, when in doubt</i>."]],
+[["Subjuntivo","Depois de <i>suggest, insist, recommend, demand</i> + <i>that</i> e <i>essential, vital, important that</i> → verbo base para todas as pessoas: <i>I insist that he <b>leave</b>. It's vital that she <b>be</b> on time.</i> Fórmulas: <i>Be that as it may, Come what may, God save…</i>"],
+["Irreal","<i>as if / as though</i> + <i>were</i>; <i>It's high time</i> + passado."],
+["Orações substantivas","<i>that</i> (fatos: <i>the fact that</i>), <i>what</i> (aquilo que), <i>whether / if</i> (dúvida). Como sujeito ou depois de <i>is</i> / preposição → só <i>whether</i>: <i>Whether he comes is uncertain.</i>"]],
+[["Não definidoras","Informação extra, entre vírgulas. Nunca <i>that</i> e nunca omitir: <i>My brother, <b>who</b> lives in Paris, …</i> <i>which</i> pode retomar a oração inteira: <i>He passed, which surprised everyone.</i>"],
+["Quantificador + of whom/which","<i>most of whom, both of which, some of whom</i>."],
+["Números","Decimal com <i>point</i>: <i>one point five</i>. Número exato: <i>three hundred people</i> (sem s); indefinido: <i>hundreds / thousands of</i>. Idade: <i>in her thirties</i>. Composto adjetivo sem plural: <i>a ten-minute walk</i>."]],
+[["Prefixos negativos","<i>un-</i> (unhappy), <i>in-</i> (incorrect), <i>im-</i> antes de p/b/m (impossible), <i>il-</i> antes de l (illegal), <i>ir-</i> antes de r (irregular), <i>dis-</i> (dishonest), <i>mis-</i> = erradamente."],
+["Sufixos","Substantivos: <i>-tion/-sion, -ment, -ness, -ity</i>. Adjetivos: <i>-ous, -ive, -ful, -less, -able</i>. Verbos: <i>-en</i> (widen), <i>-ise/-ize</i>."],
+["Ortografia","Dobra a consoante final se a última sílaba é tônica: <i>begin → beginning, occur → occurred</i>. <i>i before e except after c</i>: <i>receive</i>. Atenção: <i>accommodation</i>, <i>necessary</i>."]],
+[["Formal x informal","Formal prefere palavras latinas a phrasal verbs: <i>obtain</i> (get), <i>ascertain</i> (find out), <i>postpone</i> (put off), <i>request</i> (ask for), <i>require</i> (need)."],
+["Cartas","<i>Dear Sir or Madam → Yours faithfully</i>; <i>Dear Mr Smith → Yours sincerely</i> (BrE)."],
+["Hedging acadêmico","Evite certezas: <i>suggest, indicate, it could be argued, appears to</i>."],
+["Fala","Contrações e reduções (<i>gonna, wanna, dunno</i>), marcadores (<i>anyway, I mean, you know</i>), <i>Cheers</i> = obrigado / tchau. Não use na escrita formal."]],
+[["Inversões avançadas","<i>Were it not for…</i>, <i>So complex was the problem that…</i>, <i>On no account is he to be disturbed.</i>"],
+["Fórmulas","<i>Come what may</i>; <i>Much as I like him, …</i> (= embora; sem <i>but</i>); <i>I'd sooner / I'd rather you</i> + passado."],
+["Collocations C2","<i>reach a compromise, bear in mind, a body of evidence, heavy rain, be bound to</i> (certamente vai)."],
+["Infinitivo perfeito","<i>He's said to <b>have made</b> a fortune</i> — ação anterior ao momento do relato."]],
+[["Como usar o simulado","Mistura todos os níveis. Cada questão indica o nível e o tópico: se errar, volte à aula daquele dia na grade acima — A2 dias 1–6, B1 7–14, B2 15–22, C1 23–27, C2 28–29."]]
+];
+const LV=["A2","B1","B2","C1","C2"];
+let S={};
+const save=()=>{ProgressSync.save('c2-prog','__rumo_c2__',S);ProgressSync.flush('__rumo_c2__')};
+let cur=0;let order=[];
+const g=document.getElementById('grid');
+function grid(){g.innerHTML=LV.map(l=>`<div class="lv">${l}</div><div class="grid">${D.map((d,i)=>d[1]===l?`<button type="button" data-i="${i}" class="${S[i]?'done':''} ${i===cur?'cur':''}" data-s="${S[i]?S[i].ok+'/'+S[i].n:''}" aria-label="Dia ${i+1}">${i+1}</button>`:'').join('')}</div>`).join('')}
+g.onclick=e=>{const b=e.target.closest('button');if(b){load(+b.dataset.i);document.getElementById('meta').scrollIntoView({behavior:'smooth'})}};
+function shuf(a){return a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1])}
+function load(i){cur=i;const d=D[i];
+ document.getElementById('meta').textContent=`Dia ${i+1} de 30 · ${d[1]} · ${d[3].length} questões`;
+ document.getElementById('ttl').textContent=d[0];
+ order=d[3].map(q=>shuf([0,1,2]));
+ document.getElementById('aula').innerHTML=`<summary>Aula do dia — leia antes de responder</summary>`+L[i].map((x,j)=>`<div class="rule" id="a${j}"><h3>${x[0]}</h3><p>${x[1]}</p></div>`).join('');
+ document.getElementById('aula').open=true;
+ document.getElementById('f').innerHTML=d[3].map((q,k)=>`<div class="q" id="q${k}"><div class="tag">${k+1}. <b>${d[1]}</b> · ${q[5]||d[2]}</div><p class="st">${q[0]}</p><div class="opts">${order[k].map((o,j)=>`<label><input type="radio" name="r${k}" value="${o}">${"ABC"[j]}) ${q[1+o]}</label>`).join('')}</div><div class="ex">${q[4]}</div></div>`).join('');
+ document.getElementById('res').style.display='none';document.getElementById('go').style.display='';grid()}
+document.getElementById('go').onclick=()=>{const d=D[cur];let ok=0;const bad={};
+ d[3].forEach((q,k)=>{const box=document.getElementById('q'+k);box.classList.add('done');
+  const labs=box.querySelectorAll('label');const sel=box.querySelector('input:checked');
+  labs[order[k].indexOf(0)].classList.add('right');
+  if(sel&&+sel.value===0)ok++;else{if(sel)sel.parentNode.classList.add('wrong');const t=q[5]||d[2];(bad[t]=bad[t]||[]).push(k+1)}});
+ S[cur]={ok,n:d[3].length,bad:Object.fromEntries(Object.entries(bad).map(([t,v])=>[t,v.length]))};save();
+ document.getElementById('sc').textContent=ok+' / '+d[3].length;
+ const ks=Object.keys(bad);
+ document.getElementById('errs').innerHTML=ks.length?ks.map(k=>`<div class="err"><b>${k}</b>${bad[k].map(n=>{const q=d[3][n-1];return `<p class="small" style="margin:6px 0"><b style="display:inline;color:var(--ink)">${n}.</b> ${q[0]} → <b style="display:inline;color:var(--ok)">${q[1]}</b><br>${q[4]}</p>`}).join('')}</div>`).join('')+'<button class="act" type="button" id="rev">Reler a aula do dia ↑</button>':'<p>Nenhum erro. Base sólida — siga em frente.</p>';
+ const rv=document.getElementById('rev');if(rv)rv.onclick=()=>{const a=document.getElementById('aula');a.open=true;a.scrollIntoView({behavior:'smooth'})};
+ document.getElementById('nx').style.display=cur<D.length-1?'':'none';
+ document.getElementById('go').style.display='none';
+ const r=document.getElementById('res');r.style.display='block';r.scrollIntoView({behavior:'smooth'});grid();weak()};
+document.getElementById('nx').onclick=()=>{load(cur+1);document.getElementById('meta').scrollIntoView({behavior:'smooth'})};
+function weak(){const t={};Object.values(S).forEach(s=>Object.entries(s.bad||{}).forEach(([k,v])=>t[k]=(t[k]||0)+v));
+ const a=Object.entries(t).sort((x,y)=>y[1]-x[1]);const m=a.length?a[0][1]:1;
+ document.getElementById('weak').innerHTML=a.length?a.slice(0,12).map(([k,v])=>`<div class="err"><b>${k}</b><span class="small">${v} erro${v>1?'s':''}</span><div class="bar"><i style="width:${v/m*100}%"></i></div></div>`).join(''):'<p class="small">Faça o primeiro dia para ver seus pontos fracos aqui.</p>'}
+(async()=>{await DB.requireAuth();S=await ProgressSync.load('c2-prog','__rumo_c2__')||{};
+let first=0;while(S[first]&&first<D.length-1)first++;
+load(first);weak()})();
+}</script>
+<script>
+DB.getProfile().then(p=>{if(!p)return;const n=(p.name||p.email||'?').trim();const el=document.getElementById('navUser');
+ el.textContent=n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();el.title=n}).catch(()=>{});
+</script>
+</body></html>

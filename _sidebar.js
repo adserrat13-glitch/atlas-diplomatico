@@ -13,6 +13,7 @@
         { href: '/revisao.html',            icon: 'review',   name: 'Revisão SRS' },
         { href: '/flashcards.html',         icon: 'cards',    name: 'Flashcards' },
         { href: '/simulados.html',          icon: 'sim',      name: 'Simulados' },
+        { href: '/diagnostico-cacd.html',   icon: 'chart',    name: 'Diagnóstico CACD' },
         { href: '/analise.html',              icon: 'chart',    name: 'Análise' },
         { href: '/analise-edital.html',     icon: 'chart',    name: 'Análise por Edital' },
         { href: '/GAMES/INGLES/MATCHING%20WORDS/index.html', icon: 'words', name: 'Vocab. ING' },
@@ -23,6 +24,7 @@
       label: 'IDIOMAS',
       links: [
         { href: '/gramatica.html',         icon: 'gramC2', name: 'Gramática C2' },
+        { href: '/rumo-c2.html',           icon: 'gramC2', name: 'Rumo ao C2 (30 dias)' },
         { href: '/ingles.html',            icon: 'lang',  name: 'Inglês' },
         { href: '/espanhol.html',          icon: 'flag',  name: 'Espanhol' },
         { href: '/speed-read.html',        icon: 'speed', name: 'Speed Read' },
