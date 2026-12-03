@@ -359,11 +359,19 @@
     <a href="segunda-fase.html">2ª Fase</a>
     <a href="mapas.html">Mapas</a>
     <a href="noticias.html">Notícias</a>
+    <a href="diagnostico-cacd.html" class="nav-ico" data-ico="target" title="Diagnóstico CACD">Diagnóstico</a>
+    <a href="rumo-c2.html" class="nav-ico" data-ico="gramC2" title="Rumo ao C2 (30 dias)">Rumo ao C2</a>
     <a href="admin.html" id="navAdmin" style="display:none"></a>
     <div class="nav-spacer"></div>
     <div class="nav-cd" id="navCountdown"></div>
     <div class="nav-user" id="navUser">?</div>
   </nav>
+  <script>
+    document.querySelectorAll('nav a.nav-ico').forEach(a => {
+      const svg = (typeof ICONS !== 'undefined' && ICONS[a.dataset.ico]) || '';
+      a.insertAdjacentHTML('afterbegin', `<span style="width:15px;height:15px;display:inline-flex;color:#d4af37">${svg.replace('<svg ', '<svg width="15" height="15" ')}</span>`);
+    });
+  </script>
 
   <main>
     <!-- RESUME BANNER (inline, dentro da tela de opções) -->
