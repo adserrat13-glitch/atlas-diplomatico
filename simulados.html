@@ -143,6 +143,11 @@
     .subj-bar { margin:0 2px 2px; }
     .subj-card:not(.current) .subj-bar i { background:rgba(212,175,55,.55); }
     .subj-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
+    .subj-head { cursor:pointer; user-select:none; }
+    .subj-caret { display:inline-block; font-size:11px; color:var(--muted); transition:transform .15s; }
+    .subj-card.collapsed .subj-caret { transform:rotate(-90deg); }
+    .subj-card.collapsed .subj-grid { display:none; }
+    .subj-card.collapsed { gap:6px; padding-bottom:10px; }
     @media (max-width:480px) { .subj-grid { grid-template-columns:1fr; } }
 
     /* OPTIONS */
@@ -984,15 +989,21 @@
         ...subs.filter(s => !s.daily && !s.hobby).map((s, i) => ({ s, i }))
           .sort((a, b) => pctRank(a.s) - pctRank(b.s) || a.i - b.i).map(x => x.s),
       ];
-      const card = ({ title, chip = '', chipCls = '', meta = '', pct = null, cls = '', body }) => `
-        <div class="subj-card ${cls}" style="grid-column:1/-1">
-          <div class="subj-head">
-            <div class="subj-title">${title}${chip ? `<span class="subj-chip ${chipCls}">${chip}</span>` : ''}</div>
+      // Quadros minimizáveis: estado salvo no localStorage (padrão: só a matéria da vez aberta)
+      const openState = (() => { try { return JSON.parse(localStorage.getItem('sim_subj_open')) || {}; } catch { return {}; } })();
+      const card = ({ title, chip = '', chipCls = '', meta = '', pct = null, cls = '', body }) => {
+        const id = String(title).replace(/<[^>]*>/g, '').trim();
+        const open = id in openState ? openState[id] : /current/.test(cls);
+        return `
+        <div class="subj-card ${cls}${open ? '' : ' collapsed'}" data-subj="${escHtml(id)}" style="grid-column:1/-1">
+          <div class="subj-head" onclick="toggleSubjCard(this)" title="Minimizar / expandir">
+            <div class="subj-title"><span class="subj-caret">▼</span>${title}${chip ? `<span class="subj-chip ${chipCls}">${chip}</span>` : ''}</div>
             <div class="subj-meta">${meta}</div>
           </div>
           ${pct === null ? '' : `<div class="qp-bar subj-bar"><i style="width:${pct}%"></i></div>`}
           <div class="subj-grid">${body}</div>
         </div>`;
+      };
       const subjectCard = s => {
         const items = filesOf(s.keys);
         if (!items.length) return '';
@@ -1024,6 +1035,14 @@
           body: rest.map(x => deckTile(x.f, x.folder, (x.folder ? x.folder + ' · ' : '') + x.f.replace(/\.csv$/i, '').trim())).join('') });
       }
       browser.innerHTML = html;
+    }
+    function toggleSubjCard(head) {
+      const c = head.closest('.subj-card');
+      const open = c.classList.toggle('collapsed') === false;
+      let st = {};
+      try { st = JSON.parse(localStorage.getItem('sim_subj_open')) || {}; } catch {}
+      st[c.dataset.subj] = open;
+      localStorage.setItem('sim_subj_open', JSON.stringify(st));
     }
     window.addEventListener('decklocks:update', () => loadSimBrowser());
 
