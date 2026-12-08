@@ -144,6 +144,12 @@
     .subj-card:not(.current) .subj-bar i { background:rgba(212,175,55,.55); }
     .subj-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
     .subj-head { cursor:pointer; user-select:none; }
+    .bl-line { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:12px; color:#9ca3af; padding:6px 10px; border-radius:8px; background:rgba(255,255,255,.03); border-left:3px solid #6ee7b7; }
+    .bl-line.bl-yellow { border-left-color:#eab308; }
+    .bl-line.bl-red { border-left-color:#ef4444; }
+    .bl-line b { color:#e5e7eb; }
+    .bl-line b.bl-over { color:#ef4444; }
+    .bl-btn { font-size:12px !important; padding:5px 10px !important; }
     .subj-caret { display:inline-block; font-size:11px; color:var(--muted); transition:transform .15s; }
     .subj-card.collapsed .subj-caret { transform:rotate(-90deg); }
     .subj-card.collapsed .subj-grid { display:none; }
@@ -1017,7 +1023,7 @@
         else if (s === curSub) { chip = 'Da vez'; chipCls = 'gold'; cls = 'current'; }
         const meta = `${p !== null && !s.hobby ? `<span>${p}% acerto</span>` : ''}<span>${done}/${s.keys.length} baralhos</span>`;
         return card({ title: escHtml(s.label), chip, chipCls, meta, cls, pct: Math.round(done / s.keys.length * 100),
-          body: items.map(x => deckTile(x.f, x.folder, x.f.replace(/\.csv$/i, '').trim())).join('') });
+          body: backlogLine(s) + items.map(x => deckTile(x.f, x.folder, x.f.replace(/\.csv$/i, '').trim())).join('') });
       };
       ordered.forEach(s => { html += subjectCard(s); });
       // Provas TPS
@@ -1036,6 +1042,22 @@
           body: rest.map(x => deckTile(x.f, x.folder, (x.folder ? x.folder + ' · ' : '') + x.f.replace(/\.csv$/i, '').trim())).join('') });
       }
       browser.innerHTML = html;
+    }
+    // Semáforo da matéria: revisões vencidas → quantas novas são recomendadas hoje (só aviso)
+    const BACKLOG_ICON = { green: '🟢', yellow: '🟡', red: '🔴' };
+    function backlogLine(s) {
+      const L = DeckLocks.newLimit && DeckLocks.newLimit(s.code);
+      if (!L) return '';
+      const rev = L.due ? `${L.due} ${L.due === 1 ? 'revisão vencida' : 'revisões vencidas'}` : 'revisões em dia';
+      const lim = L.level === 'green' ? `novas hoje: ${L.done} (meta ${L.base})`
+        : `novas hoje: <b class="${L.over ? 'bl-over' : ''}">${L.done}/${L.limit}</b> recomendadas (meta ${L.base})`;
+      const hint = L.over ? ' · passou do recomendado: revise para equilibrar' : '';
+      const btn = L.due ? `<button class="btn btn-secondary bl-btn" onclick="event.stopPropagation();startSubjectReview('${s.code}')">🧠 Revisar ${s.label}</button>` : '';
+      return `<div class="bl-line bl-${L.level}" style="grid-column:1/-1"><span>${BACKLOG_ICON[L.level]} ${rev} · ${lim}${hint}</span>${btn}</div>`;
+    }
+    function startSubjectReview(code) {
+      const s = DeckLocks.SUBJECTS.find(x => x.code === code);
+      if (s) return srsStartFromDb({ decks: s.keys }, s.label + ' (Revisão de hoje)');
     }
     function toggleSubjCard(head) {
       const c = head.closest('.subj-card');
@@ -1720,6 +1742,11 @@
       }
       const items = allQuestions.slice(lastDone, end);
       if (!items.length) { showOptions(); return; }
+      // Semáforo: só avisa, não corta a sessão
+      const L = window.DeckLocks && DeckLocks.newLimitFor ? DeckLocks.newLimitFor(deckName) : null;
+      if (L && L.level !== 'green' && L.done + items.length > L.limit) {
+        showSrsToast(`${BACKLOG_ICON[L.level]} ${L.subject.label}: ${L.due} revisões vencidas. Recomendado hoje: até ${L.limit} novas (já fez ${L.done}).`);
+      }
       window._sessionStartIdx = lastDone;
       beginSession(items, deckName, { mode: 'seq', srsCounts: true, srsReview: false });
     }

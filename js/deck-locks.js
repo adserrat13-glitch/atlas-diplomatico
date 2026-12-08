@@ -408,10 +408,11 @@
     return DB.getSessions(user.id);
   }
   function todayCounts(sessions) {
-    const d = today(), t = { date: d, main: 0, hobby: 0, daily: {} };
+    const d = today(), t = { date: d, main: 0, hobby: 0, daily: {}, bySub: {} };
     sessions.filter(x => x.date === d).forEach(x => {
       if (isHobbyName(x.deck || '')) t.hobby += x.total || 0; else t.main += x.total || 0;
       const e = x.type === 'simulado' ? SUBJECT_OF.get(norm(realKey(x.deck || ''))) : null;
+      if (e) t.bySub[e.subject.code] = (t.bySub[e.subject.code] || 0) + (x.total || 0);
       if (e && e.subject.daily) t.daily[e.subject.code] = (t.daily[e.subject.code] || 0) + (x.total || 0);
     });
     return t;
@@ -433,6 +434,35 @@
       subs.forEach(s => { bySubject[s.code] = sum(byDeck, s); reviewed[s.code] = sum(revDeck, s); });
       S.reviewDue = { date: today(), bySubject, reviewed };
     } catch (e) { console.warn('fila: revisões das obrigatórias indisponíveis', e); }
+  }
+
+  // ── Semáforo de novas por matéria (só aviso, nunca bloqueia) ──
+  // Revisões vencidas da matéria (até hoje) decidem quantas questões novas dela são
+  // recomendadas hoje: < 300 → meta cheia; 300–1000 → metade; > 1000 → no máximo 50.
+  const ROTATION_META = 1500;
+  const BACKLOG_YELLOW = 300, BACKLOG_RED = 1000, RED_MAX_NEW = 50;
+  async function loadBacklog() {
+    try {
+      if (typeof window.flushSrs === 'function') await window.flushSrs();
+      const subs = SUBJECTS.filter(x => !x.hobby);
+      const byDeck = await DB.getSrsDueByDecks(today(), subs.flatMap(s => s.keys));
+      const bySubject = {};
+      subs.forEach(s => { bySubject[s.code] = s.keys.reduce((a, k) => a + (byDeck[k] || 0), 0); });
+      S.backlog = { date: today(), bySubject };
+    } catch (e) { console.warn('fila: semáforo de revisões indisponível', e); }
+  }
+  function newLimit(sub) {
+    if (!sub || sub.hobby) return null;
+    const B = S.backlog && S.backlog.date === today() ? S.backlog : null;
+    if (!B) return null;
+    const due = B.bySubject[sub.code] || 0;
+    const base = sub.daily || ROTATION_META;
+    const t = S.today && S.today.date === today() ? S.today : null;
+    const done = (t && t.bySub && t.bySub[sub.code]) || 0;
+    let level = 'green', limit = base;
+    if (due > BACKLOG_RED) { level = 'red'; limit = Math.min(base, RED_MAX_NEW); }
+    else if (due >= BACKLOG_YELLOW) { level = 'yellow'; limit = Math.round(base / 2); }
+    return { subject: sub, due, base, limit, done, level, over: done > limit, remaining: Math.max(0, limit - done) };
   }
 
   async function refresh() {
@@ -465,7 +495,7 @@
     _started = started;
     S.passes = passes;
     if (pct) S.pct = pct;
-    await loadReviewDue();
+    await Promise.all([loadReviewDue(), loadBacklog()]);
     // Estado salvo no servidor manda (cross-device); versões antigas são descartadas
     if (state && state.v === STATE_VERSION) S.queue = state;
     else if (!S.queue || S.queue.v !== STATE_VERSION) S.queue = null;
@@ -483,6 +513,8 @@
     hobbySubjects: () => SUBJECTS.filter(x => x.hobby).map(x => ({ subject: x, key: nextDeckOf(x) })),
     isHobby: key => { const e = SUBJECT_OF.get(norm(key)); return !!(e && e.subject.hobby); },
     dailyInfo, dailyAllOk,
+    newLimit: code => newLimit(byCode(code)),
+    newLimitFor: key => { const e = SUBJECT_OF.get(norm(realKey(key))); return e ? newLimit(e.subject) : null; },
     dailyByCode: code => dailyInfo().find(d => d.subject.code === code) || null,
     // Quantas questões novas a sessão deste baralho pode ter hoje (null = sem limite)
     sessionCap: key => {
