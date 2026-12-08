@@ -932,9 +932,15 @@
           return;
         }
         const extra = d.ok && d.noCap;   // PI 01–17: meta batida, mas pode seguir
+        // Baralho atual (com quantas faltam) + o próximo da fila, para já ver o que vem
+        let left = '';
+        try { const p = JSON.parse(localStorage.getItem('sim_prog_' + d.key.replace(/\s+/g, '_')));
+          if (p && p.totalQ && p.lastDone < p.totalQ) left = ` · faltam ${p.totalQ - p.lastDone}`; } catch {}
+        const nextKey = d.subject.keys.find(k => k !== d.key && !DeckLocks.status(k).done);
+        const deckTxt = nm(d.key) + left + (nextKey ? `<br><span style="opacity:.75">Próximo: ${nm(nextKey)}</span>` : '');
         tiles.push(tile({
           cls: d.ok ? 'done' : '', tag: 'Obrigatório', num: d.ok ? (extra ? `✓ ${d.done}` : '✓ feito') : `${d.done}/${d.target}`,
-          name: escHtml(d.subject.label), deck: nm(d.key), pct: Math.min(100, d.done / d.target * 100),
+          name: escHtml(d.subject.label), deck: deckTxt, pct: Math.min(100, d.done / d.target * 100),
           key: d.ok && !extra ? null : d.key }));
       });
 
