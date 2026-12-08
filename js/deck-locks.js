@@ -465,6 +465,35 @@
     return { subject: sub, due, base, limit, done, level, over: done > limit, remaining: Math.max(0, limit - done) };
   }
 
+  // Histórico de acerto por dia de uma matéria (mesmo cálculo da Análise)
+  let _sessions = null, _classify = null;
+  function pctHistory(code, days = 30) {
+    if (!_sessions) return null;
+    const from = new Date(); from.setDate(from.getDate() - days + 1);
+    const start = from.toLocaleDateString('en-CA');
+    const byDate = {};
+    _sessions.forEach(x => { if (x.date >= start) (byDate[x.date] = byDate[x.date] || []).push(x); });
+    return Object.keys(byDate).sort().map(date => {
+      const r = subjectPctFrom(byDate[date], _classify)[code];
+      return r ? { date, pct: r.pct, total: r.total } : null;
+    }).filter(Boolean);
+  }
+
+  // Acerto por baralho da matéria (sessões de questões do próprio baralho)
+  function deckPcts(code) {
+    const sub = byCode(code);
+    if (!sub || !_sessions) return null;
+    const acc = {};
+    _sessions.forEach(x => {
+      const e = SUBJECT_OF.get(norm(realKey(x.deck || '')));
+      if (!e || e.subject !== sub) return;
+      const k = sub.keys[e.pos], a = acc[k] = acc[k] || { c: 0, t: 0 };
+      a.t += x.total || 0; a.c += x.correct || 0;
+    });
+    return sub.keys.map(k => ({ key: k, name: sub.decks[sub.keys.indexOf(k)][1], total: acc[k] ? acc[k].t : 0,
+      pct: acc[k] && acc[k].t ? Math.round(acc[k].c / acc[k].t * 100) : null }));
+  }
+
   async function refresh() {
     const [trophies, ckpts, sessions] = await Promise.all([
       DB.getDeckTrophies().catch(() => null),
@@ -473,7 +502,7 @@
     ]);
     const classify = typeof window.classifyQuestion === 'function' ? window.classifyQuestion : null;
     const pct = sessions ? subjectPctFrom(sessions.filter(x => x.type === 'simulado'), classify) : null;
-    if (sessions) S.today = todayCounts(sessions);
+    if (sessions) { S.today = todayCounts(sessions); _sessions = sessions.filter(x => x.type === 'simulado'); _classify = classify; }
     if (!trophies && !ckpts) return false;
     const done = new Set();
     const started = new Set();
@@ -513,6 +542,9 @@
     hobbySubjects: () => SUBJECTS.filter(x => x.hobby).map(x => ({ subject: x, key: nextDeckOf(x) })),
     isHobby: key => { const e = SUBJECT_OF.get(norm(key)); return !!(e && e.subject.hobby); },
     dailyInfo, dailyAllOk,
+    pctHistory, deckPcts, GOAL_PCT: 90,
+    subjectOf: key => { const e = SUBJECT_OF.get(norm(realKey(key))); return e ? e.subject : null; },
+    pctTotal: code => (S.pct[code] ? S.pct[code] : null),
     newLimit: code => newLimit(byCode(code)),
     newLimitFor: key => { const e = SUBJECT_OF.get(norm(realKey(key))); return e ? newLimit(e.subject) : null; },
     dailyByCode: code => dailyInfo().find(d => d.subject.code === code) || null,
