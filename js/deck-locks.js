@@ -285,7 +285,11 @@
   function status(deckKey) {
     const key = realKey(deckKey);
     const n = norm(key);
+    // 08/12/2026: sem cadeados (pedido do usuário). A fila, a ordem e as metas
+    // obrigatórias continuam como guia, mas qualquer baralho/prova não concluído abre.
+    // Só os concluídos seguem em modo revisão.
     const fin = (base, full, reason) => {
+      if (!full && !base.done) { full = true; reason = undefined; base.waitDaily = false; }
       const access = full ? 'full' : (isStarted(key) ? 'review' : 'none');
       return Object.assign(base, { access, locked: access !== 'full', reason });
     };
