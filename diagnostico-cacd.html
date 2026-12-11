@@ -66,6 +66,16 @@ nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;paddi
 .sync-status.err{color:#f87171;border-color:rgba(248,113,113,.35)}
 .sync-status:empty{display:none}
 .sb-close{border:0 !important;min-height:auto !important;background:none !important}
+.dg{border:1px solid var(--ln);border-radius:12px;padding:18px;background:var(--pl);margin:18px 0}
+.dg h2{margin-top:6px}.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
+.kpi{border:1px solid var(--ln);border-radius:10px;padding:10px 12px}.kpi .v{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}.kpi .l{font-size:13px;color:var(--mut)}
+.hb{display:grid;grid-template-columns:minmax(90px,38%) 1fr 52px;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.hb>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb .tr{position:relative;height:16px}.hb .fl{position:absolute;left:0;top:2px;bottom:2px;border-radius:0 4px 4px 0;background:#b8962e;min-width:2px}
+.hb .fl.ref{background:#5b6bd6}.hb .rl{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.85}
+.hb .rl.you{background:#b8962e;opacity:1;width:3px}.hb .n{text-align:right;font-variant-numeric:tabular-nums}
+.hb:hover{background:rgba(255,255,255,.04)}.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:6px 0 8px}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+.ex li{margin:6px 0}.up{color:var(--ok)}.dn{color:var(--bad)}
 .eyebrow{font:700 11px/1 Inter,system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#d4af37;margin-bottom:10px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <nav>
@@ -88,7 +98,8 @@ nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;paddi
 const SEC=105; // ritmo da 1ª fase: 240 itens em 7h ≈ 105 s/item
 const W={certeza:1,duvida:0.6,chute:0};
 const LVL=['','não domina o básico','noções soltas','acerta o padrão, erra pegadinhas','consistente','nível de aprovação'];
-let D,S,tick;
+let D,S,tick,REF=null;
+const refP=fetch('editais-aprovados.json').then(r=>r.json()).then(j=>{REF=j}).catch(()=>{});
 const app=document.getElementById('app'),bar=document.getElementById('bar');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const save=()=>ProgressSync.save('cacd-diag','__diag_cacd__',S,4000);
@@ -160,7 +171,7 @@ function review(s){
   bar.hidden=true;const rows=score(s),st=stats(rows);const by={};rows.forEach(x=>(by[x.topic]||(by[x.topic]=[])).push(x));
   app.innerHTML=`<p><button id="back">← Matérias</button></p><h1>${esc(D.subjects[s])}: nível ${st.lvl}</h1>
   <p>${LVL[st.lvl]}. Nota Cebraspe ${st.nota.toFixed(2)} de ${st.N} (${st.ac} acertos, ${st.er} erros, ${st.bl} em branco). ${st.ch} acerto(s) no chute foram descontados do nível; ${st.ce} erro(s) com certeza.</p>
-  <h2>Por tópico</h2><table class="stack"><thead><tr><th>Tópico do edital</th><th>Itens</th><th>Acertos</th><th>Nível</th></tr></thead><tbody>
+  ${diag(s,rows)}<h2>Por tópico</h2><table class="stack"><thead><tr><th>Tópico do edital</th><th>Itens</th><th>Acertos</th><th>Nível</th></tr></thead><tbody>
   ${Object.entries(by).sort((a,b)=>D.order[s].indexOf(a[0])-D.order[s].indexOf(b[0])).map(([t,r])=>{const x=stats(r);return `<tr><td>${esc(t)} ${esc(D.topicnames[s][t]||'')}</td><td class="n">${x.N}</td><td class="n">${x.ac}</td><td><span class="tag lv${x.lvl}">${x.lvl}</span></td></tr>`}).join('')}</tbody></table>
   ${st.ce?`<h2>Erros com certeza</h2><p class="sm mut">Conceitos que você aprendeu errado: revise estes primeiro.</p>${rows.filter(x=>x.r&&!x.ok&&x.c==='certeza').map(x=>`<div class="warn"><span class="tag">${x.q.year} · Q${x.q.q}.${x.i+1}</span> ${esc(x.t)}<br><b>Gabarito: ${x.g}</b> · você marcou ${x.r}</div>`).join('')}`:''}
   <h2>Gabarito comentado</h2><p class="sm mut">Comentário = gabarito oficial definitivo, com a anulação ou alteração da banca quando houve. Peça a explicação detalhada dos itens que errou.</p>
@@ -171,6 +182,56 @@ function review(s){
   document.getElementById('back').onclick=home;
   document.getElementById('redo').onclick=e=>{if(e.target.dataset.c){delete S.blocks[s];save();block(s)}else{e.target.dataset.c=1;e.target.textContent='Clique de novo para apagar e refazer'}};
   scrollTo(0,0);
+}
+
+function refOf(s){
+  if(!REF?.editais)return null;
+  const ys=REF.editais.filter(e=>e.por_disciplina?.[s]).map(e=>({ano:e.ano,n:e.num_aprovados_amostra||1,p:e.por_disciplina[s].media_pct})).sort((a,b)=>a.ano-b.ano);
+  if(!ys.length)return null;
+  const tot=ys.reduce((a,y)=>a+y.n,0);return {ys,avg:ys.reduce((a,y)=>a+y.p*y.n,0)/tot,tot};
+}
+function diag(s,all){
+  const rows=all.filter(x=>x.g!=='X'),N=rows.length;if(!N)return'';
+  const ac=rows.filter(x=>x.ok).length,er=rows.filter(x=>x.r&&!x.ok).length,bl=N-ac-er,nota=ac-0.25*er;
+  const pa=ac/N*100,pn=Math.max(0,nota/N*100),R=refOf(s),ref=R?R.avg:null,gap=ref==null?null:pn-ref;
+  const f1=v=>v.toFixed(1).replace('.',','),pp=v=>(v>=0?'+':'−')+f1(Math.abs(v))+' p.p.';
+  const bar=(lab,v,tip,mark,cls='')=>`<div class="hb" title="${esc(tip)}"><span>${lab}</span><span class="tr"><span class="fl ${cls}" style="width:${Math.max(0,Math.min(100,v))}%"></span>${mark!=null?`<span class="rl${cls?' you':''}" style="left:calc(${Math.min(100,mark)}% - 1px)"></span>`:''}</span><span class="n">${Math.round(v)}%</span></div>`;
+  // por tópico
+  const by={};rows.forEach(x=>(by[x.topic]||(by[x.topic]=[])).push(x));
+  const tp=Object.entries(by).sort((a,b)=>D.order[s].indexOf(a[0])-D.order[s].indexOf(b[0])).map(([t,r])=>{const a=r.filter(x=>x.ok).length,e=r.filter(x=>x.r&&!x.ok).length;
+    return {t,n:r.length,a,e,p:a/r.length*100,inc:D.incidence[s]?.[t]||0}});
+  // calibração
+  const cal=[['certeza','Certeza'],['duvida','Dúvida'],['chute','Chute']].map(([k,l])=>{const r=rows.filter(x=>x.r&&x.c===k);return {l,n:r.length,a:r.filter(x=>x.ok).length,p:r.length?r.filter(x=>x.ok).length/r.length*100:0}});
+  // explicação
+  const ex=[];
+  if(ref!=null){
+    const need=Math.ceil((ref/100*N-nota)*4)/4;
+    ex.push(gap>=0?`<span class="up">Você está ${pp(gap)} acima</span> da média dos aprovados em ${esc(D.subjects[s])} (${f1(ref)}%, média ponderada de ${R.tot} aprovados dos editais ${R.ys.map(y=>y.ano).join(', ')}). Nesta matéria, o nível de hoje já seria competitivo.`
+      :`<span class="dn">Você está ${pp(gap)} abaixo</span> da média dos aprovados em ${esc(D.subjects[s])} (${f1(ref)}%). Num bloco de ${N} itens isso equivale a cerca de <b>${String(need).replace('.',',')} ponto(s)</b> de nota: cada erro que vira acerto vale 1,25; cada branco que vira acerto, 1.`);
+  }
+  const weak=tp.filter(t=>t.n>=2&&t.p<(ref??80)).sort((a,b)=>b.inc-a.inc||a.p-b.p).slice(0,3);
+  if(weak.length)ex.push(`Tópicos abaixo da referência que mais caem: ${weak.map(t=>`<b>${esc(tname(s,t.t))}</b> (${t.a}/${t.n}${t.inc?`, ${Math.round(t.inc*100)}% da matéria`:''})`).join('; ')}. Comece por eles: são os que mais movem a nota.`);
+  const strong=tp.filter(t=>t.n>=3&&t.p===100);
+  if(strong.length)ex.push(`Gabaritou ${strong.length} tópico(s) com 3+ itens (${strong.map(t=>esc(t.t)).join(', ')}): basta manutenção com revisões espaçadas.`);
+  const cc=cal[0];
+  if(cc.n){const wrongSure=cc.n-cc.a;ex.push(wrongSure?`Na certeza você acertou ${cc.a}/${cc.n} (${Math.round(cc.p)}%). Os ${wrongSure} erro(s) com certeza são o maior risco: na prova você marcaria sem hesitar. Revise esses conceitos primeiro.`:`Calibração boa: tudo que marcou com certeza estava certo (${cc.a}/${cc.n}).`)}
+  const cd=cal[1];if(cd.n>=3)ex.push(cd.p>=60?`Na dúvida você acertou ${Math.round(cd.p)}%: seu “acho que é” vale muito. Com −0,25 por erro, compensa responder sempre que a chance de acerto passa de 20%.`:`Na dúvida o acerto foi de ${Math.round(cd.p)}%. Ainda compensa marcar (o empate fica em 20% de acerto com −0,25 por erro), mas esses tópicos precisam de teoria.`);
+  if(cal[2].n)ex.push(`Chutes: ${cal[2].a}/${cal[2].n} certos. Eles entram na nota, mas não contam como domínio no nível.`);
+  if(bl/N>0.15)ex.push(`Você deixou ${bl} item(ns) em branco (${Math.round(bl/N*100)}%). Os aprovados raramente deixam mais de 10% em branco: em itens de dúvida, marque.`);
+  return `<section class="dg"><h2>Diagnóstico da matéria</h2>
+  <div class="kpis"><div class="kpi"><div class="v">${f1(pn)}%</div><div class="l">Sua nota líquida (acertos − 0,25 × erros)</div></div>
+  <div class="kpi"><div class="v">${f1(pa)}%</div><div class="l">Acertos brutos (${ac}/${N})</div></div>
+  ${ref!=null?`<div class="kpi"><div class="v">${f1(ref)}%</div><div class="l">Média dos aprovados (2024–2026)</div></div><div class="kpi"><div class="v ${gap>=0?'up':'dn'}">${pp(gap)}</div><div class="l">Sua distância da média</div></div>`:''}</div>
+  ${R?`<h3>Você × aprovados de cada edital</h3><div class="lg"><span><i style="background:#5b6bd6"></i>Média dos aprovados</span><span><i style="background:#b8962e;width:3px"></i>Sua nota (${f1(pn)}%)</span></div>
+  ${R.ys.map(y=>bar('Edital '+y.ano,y.p,`Edital ${y.ano}: média ${f1(y.p)}% (${y.n} aprovados) · você ${f1(pn)}%`,pn,'ref')).join('')}
+  ${bar('Ponderada',ref,`Média ponderada 2024–2026: ${f1(ref)}% · você ${f1(pn)}%`,pn,'ref')}`:''}
+  <h3>Acerto por tópico</h3><div class="lg"><span><i style="background:#b8962e"></i>Seu % de acerto</span>${ref!=null?`<span><i style="background:var(--ink);width:2px"></i>Média dos aprovados na matéria (${f1(ref)}%)</span>`:''}</div>
+  ${tp.map(t=>bar(`${esc(tname(s,t.t))} <span class="mut sm">${t.a}/${t.n}</span>`,t.p,`${tname(s,t.t)}: ${t.a} acertos, ${t.e} erros, ${t.n-t.a-t.e} em branco de ${t.n}${t.inc?` · ${Math.round(t.inc*100)}% dos itens da matéria`:''}`,ref)).join('')}
+  <p class="sm mut">Passe o mouse sobre a barra para ver acertos, erros e brancos. A referência é a média geral da matéria; os aprovados não têm média por tópico publicada.</p>
+  <h3>Acerto por grau de certeza</h3><p class="sm mut">Quanto mais confiante, mais perto de 100% deveria estar.</p>
+  ${cal.map(c=>bar(`${c.l} <span class="mut sm">${c.a}/${c.n}</span>`,c.p,`${c.l}: ${c.a} certos de ${c.n} respondidos`,null)).join('')}
+  <h3>O que isso quer dizer</h3><ul class="ex">${ex.map(x=>`<li>${x}</li>`).join('')}</ul>
+  <p class="sm mut">Referência: médias de nota dos convocados para a 2ª fase (ampla concorrência) nos editais do IRBr de 2024, 2025 e 2026, as mesmas usadas em Análise por edital. Itens anulados ficam de fora.</p></section>`;
 }
 
 function results(){
@@ -216,7 +277,7 @@ function plan(pri){
   <h3>Quando refazer o diagnóstico</h3><p class="sm">Refaça este teste no fim da fase 1 (por volta de ${wk(w1)}) e no fim da fase 2 (${wk(w2)}). Antes de refazer, apague o progresso. Faça uma prova completa e cronometrada (7 h) que não esteja neste teste — por exemplo, a de 2026 — como simulado na semana ${Math.max(1,weeks-3)} (${wk(Math.max(1,weeks-3))}).</p>`;
 }
 
-Promise.resolve(JSON.parse(document.getElementById('data').textContent)).then(async j=>{D=j;await DB.requireAuth();S=await ProgressSync.load('cacd-diag','__diag_cacd__')||{blocks:{}};S.blocks=S.blocks||{};home()}).catch(()=>{app.innerHTML='<h1>Teste de nivelamento CACD</h1><p class="res-bad">Não foi possível carregar as questões. Recarregue a página.</p>'});
+Promise.resolve(JSON.parse(document.getElementById('data').textContent)).then(async j=>{D=j;await DB.requireAuth();await refP;S=await ProgressSync.load('cacd-diag','__diag_cacd__')||{blocks:{}};S.blocks=S.blocks||{};home()}).catch(()=>{app.innerHTML='<h1>Teste de nivelamento CACD</h1><p class="res-bad">Não foi possível carregar as questões. Recarregue a página.</p>'});
 }
 </script>
 <script>
