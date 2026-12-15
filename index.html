@@ -871,14 +871,11 @@
       const todayH = computeTodayHours(_sessions);
       setEl('mcStreak', streak);
       {
-        const fz = [..._frozenDays].sort();
-        const fmt = k => k.slice(8,10) + '/' + k.slice(5,7);
+        const fz = [..._frozenDays];
         const sub = document.getElementById('mcStreakSub');
         if (sub) {
           if (fz.length) {
-            const yest = new Date(); yest.setDate(yest.getDate()-1);
-            const quando = fz.length === 1 && fz[0] === localDateStr(yest) ? 'ontem' : fz.map(fmt).join(', ');
-            sub.innerHTML = `🔥 · <span style="color:#7dd3fc">❄️ ${fz.length} congelado${fz.length>1?'s':''} (${quando})</span>`;
+            sub.innerHTML = `🔥 · <span style="color:#7dd3fc">❄️ ${fz.length} congelado${fz.length>1?'s':''}</span>`;
             sub.title = 'Dia sem estudo fica congelado. A sequência só zera com mais de 3 dias seguidos sem estudar.';
           } else sub.textContent = 'dias seguidos 🔥';
         }
