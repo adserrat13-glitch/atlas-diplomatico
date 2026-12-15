@@ -6,6 +6,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
 <script src="js/progress-sync.js"></script>
+<script src="js/tts-panel.js"></script>
 
 
 <style>
@@ -107,11 +108,14 @@ const order=['LP','ING','HB','HM','PI','GEO','ECO','DIR'];
 const qsOf=s=>[...new Set(D.sel.filter(x=>x.subj===s).map(x=>x.id))].map(id=>({id,...D.q[id]}));
 const itemsOf=s=>{const o=D.order[s];return D.sel.filter(x=>x.subj===s).map(x=>({q:{id:x.id,...D.q[x.id]},i:x.i,t:D.q[x.id].items[x.i],topic:x.topic,proxy:x.proxy})).sort((a,b)=>o.indexOf(a.topic)-o.indexOf(b.topic)||a.q.year-b.q.year||a.q.q-b.q.q||a.i-b.i)};
 const tname=(s,t)=>t+' '+(D.topicnames[s][t]||'');
+const ttsB=(kind,id,i)=>window.AtlasTTS?.supported?`<button type="button" class="tts-btn" data-tts="${kind}" data-id="${esc(id)}"${i!=null?` data-i="${i}"`:''} title="Ouvir">🔊</button>`:'';
+app.addEventListener('click',e=>{const b=e.target.closest('[data-tts]');if(!b)return;e.preventDefault();const q=D.q[b.dataset.id];if(!q)return;
+  if(b.dataset.tts==='sup')AtlasTTS.speak(q.support,b);else AtlasTTS.speak(q.items[+b.dataset.i],b,q.subj==='ING'?'en-US':null)});
 const nItems=s=>D.sel.filter(x=>x.subj===s).length;
 const fmt=t=>{t=Math.max(0,Math.round(t));return `${Math.floor(t/3600)?Math.floor(t/3600)+':':''}${String(Math.floor(t%3600/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`};
 
 function home(){
-  clearInterval(tick);bar.hidden=true;
+  window.AtlasTTS?.stop();clearInterval(tick);bar.hidden=true;
   const done=order.filter(s=>S.blocks[s]?.done);
   app.innerHTML=`<div class="eyebrow">Diagnóstico CACD</div><h1>Teste de nivelamento CACD</h1>
   <p>Itens reais da 1ª fase do CACD (2014–2019 e 2021–2025), com gabarito oficial definitivo, até 10 itens por tópico do edital 2026, na ordem do edital. Itens mais recentes têm preferência. Alguns tópicos têm menos de 10 porque caíram pouco.</p>
@@ -133,6 +137,7 @@ function home(){
 }
 
 function block(s){
+  window.AtlasTTS?.stop();
   const b=S.blocks[s]||(S.blocks[s]={ans:{},left:nItems(s)*SEC});save();
   const qs=qsOf(s);
   let lastT=null;
@@ -140,8 +145,8 @@ function block(s){
   itemsOf(s).map((x,n)=>{const q=x.q,i=x.i,k=q.id+'.'+i,a=b.ans[k]||{},xx=q.gab[i]==='X';
    const h=x.topic!==lastT?`<h2 class="q">${esc(tname(s,x.topic))}</h2>`:'';lastT=x.topic;
    return h+`<div class="it"${xx?' style="opacity:.5"':''}><div class="sm mut">Item ${n+1} · CACD ${q.year}, Q${q.q}.${i+1}${x.proxy?' · <span class="tag">item aproximado</span>':''}</div>
-   ${q.support?`<details><summary class="sm">Texto de apoio</summary><div class="sup">${esc(q.support)}</div></details>`:''}
-   <div class="sm"><i>${esc(q.comando)}</i></div><div>${xx?'<s>':''}${esc(x.t)}${xx?'</s> <span class="tag">anulado</span>':''}</div>
+   ${q.support?`<details><summary class="sm">Texto de apoio</summary><div style="margin:6px 0">${ttsB('sup',q.id)} <span class="sm mut">ouvir o texto</span></div><div class="sup">${esc(q.support)}</div></details>`:''}
+   <div class="sm"><i>${esc(q.comando)}</i></div><div>${ttsB('it',q.id,i)} ${xx?'<s>':''}${esc(x.t)}${xx?'</s> <span class="tag">anulado</span>':''}</div>
    ${xx?'':`<div class="opts">${['C','E','B'].map(v=>`<label><input type="radio" name="r${k}" value="${v}" ${a.r===v?'checked':''}>${v==='B'?'Em branco':v}</label>`).join('')}
    <span style="width:12px"></span>${['certeza','duvida','chute'].map(v=>`<label><input type="radio" name="c${k}" value="${v}" ${a.c===v?'checked':''}>${v==='duvida'?'dúvida':v}</label>`).join('')}</div>`}</div>`}).join('')+
   `<p style="margin-top:28px"><button class="pri" id="fin">Encerrar bloco e ver gabarito</button> <button id="pause">Pausar e voltar</button></p><p id="msg" class="sm"></p>`;
@@ -168,7 +173,7 @@ function stats(rows){const N=rows.length,ac=rows.filter(x=>x.ok).length,er=rows.
 function finish(s){clearInterval(tick);const b=S.blocks[s];b.done=true;b.level=stats(score(s)).lvl;save();ProgressSync.flush('__diag_cacd__');review(s)}
 
 function review(s){
-  bar.hidden=true;const rows=score(s),st=stats(rows);const by={};rows.forEach(x=>(by[x.topic]||(by[x.topic]=[])).push(x));
+  window.AtlasTTS?.stop();bar.hidden=true;const rows=score(s),st=stats(rows);const by={};rows.forEach(x=>(by[x.topic]||(by[x.topic]=[])).push(x));
   app.innerHTML=`<p><button id="back">← Matérias</button></p><h1>${esc(D.subjects[s])}: nível ${st.lvl}</h1>
   <p>${LVL[st.lvl]}. Nota Cebraspe ${st.nota.toFixed(2)} de ${st.N} (${st.ac} acertos, ${st.er} erros, ${st.bl} em branco). ${st.ch} acerto(s) no chute foram descontados do nível; ${st.ce} erro(s) com certeza.</p>
   ${diag(s,rows)}<h2>Por tópico</h2><table class="stack"><thead><tr><th>Tópico do edital</th><th>Itens</th><th>Acertos</th><th>Nível</th></tr></thead><tbody>
@@ -177,7 +182,7 @@ function review(s){
   <h2>Gabarito comentado</h2><p class="sm mut">Comentário = gabarito oficial definitivo, com a anulação ou alteração da banca quando houve. Peça a explicação detalhada dos itens que errou.</p>
   ${(()=>{let lt=null;return itemsOf(s).map(x=>{const q=x.q,i=x.i,a=S.blocks[s].ans[q.id+'.'+i]||{},xx=q.gab[i]==='X',r=a.r&&a.r!=='B'?a.r:null;
    const h=x.topic!==lt?`<h3>${esc(tname(s,x.topic))}</h3>`:'';lt=x.topic;
-   return h+`<div class="it"><div class="sm mut">CACD ${q.year}, Q${q.q}.${i+1}</div><div>${esc(x.t)}</div><div class="sm">${xx?'<span class="tag">Item anulado pela banca — não pontua</span>':`Gabarito <b>${q.gab[i]}</b> · sua resposta ${r?`<b class="${r===q.gab[i]?'res-ok':'res-bad'}">${r}</b> (${a.c||'dúvida'})`:'em branco'}`}</div></div>`}).join('')})()}
+   return h+`<div class="it"><div class="sm mut">CACD ${q.year}, Q${q.q}.${i+1}</div><div>${ttsB('it',q.id,i)} ${esc(x.t)}</div><div class="sm">${xx?'<span class="tag">Item anulado pela banca — não pontua</span>':`Gabarito <b>${q.gab[i]}</b> · sua resposta ${r?`<b class="${r===q.gab[i]?'res-ok':'res-bad'}">${r}</b> (${a.c||'dúvida'})`:'em branco'}`}</div></div>`}).join('')})()}
   <p><button id="redo">Refazer esta matéria</button></p>`;
   document.getElementById('back').onclick=home;
   document.getElementById('redo').onclick=e=>{if(e.target.dataset.c){delete S.blocks[s];save();block(s)}else{e.target.dataset.c=1;e.target.textContent='Clique de novo para apagar e refazer'}};
