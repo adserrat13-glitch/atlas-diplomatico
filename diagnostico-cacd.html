@@ -169,7 +169,7 @@ function home(){
   app.innerHTML=`<div class="eyebrow">Diagnóstico CACD</div><h1>Teste de nivelamento CACD</h1>
   <p>Itens reais da 1ª fase do CACD (2014–2019 e 2021–2025), com gabarito oficial definitivo, até 10 itens por tópico do edital 2026, na ordem do edital. Itens mais recentes têm preferência. Alguns tópicos têm menos de 10 porque caíram pouco.</p>
   <p class="mut sm">Uma matéria por vez, com cronômetro no ritmo da prova (cerca de 1 min 45 s por item). Para cada item: C, E ou em branco, e seu grau de certeza. Pontuação Cebraspe: +1 acerto, −0,25 erro, 0 em branco. Alguns tópicos novos no edital quase não caíram; neles entram os itens mais próximos de outras matérias, marcados como “item aproximado”. Gabarito e justificativas só aparecem quando você encerra o bloco. O progresso fica salvo na sua conta do Atlas e aparece em qualquer aparelho.</p>
-  <p class="sm">Para completar o diagnóstico, use também o <a href="#tps" style="color:var(--hi)">banco TPS por tópico do edital</a>, mais abaixo: rodadas curtas de itens dos TPS, que entram no nível de cada tópico.</p>
+  <p class="sm">Para completar o diagnóstico, use também o <a href="#tps" style="color:var(--hi)">banco TPS por tópico do edital</a>, mais abaixo: todos os itens dos TPS de cada tópico, que entram no nível de cada tópico.</p>
   <div class="grid">${order.map(s=>{const b=S.blocks[s],n=nItems(s);return `<div class="card"><b>${esc(D.subjects[s])}</b>
    <span class="mut sm">${n} itens · ${fmt(n*SEC)}</span>
    ${b?.done?`<span class="tag">Feito · nível ${b.level}</span><button data-r="${s}">Ver correção</button>`:`<button class="pri" data-s="${s}">${b?'Continuar':'Começar'}</button>`}</div>`}).join('')}</div>
@@ -216,7 +216,7 @@ function block(s){
 function tpsHome(){
   const tot=TPS_ORDER.reduce((a,s)=>a+tpsN(s),0),cur=S.tps.cur;
   return `<h2 id="tps">Banco TPS por tópico do edital</h2>
-  <p class="sm">${tot.toLocaleString('pt-BR')} itens C/E dos TPS (2013–2026), separados nos tópicos do edital 2026. Treine um tópico por vez, em rodadas de até ${RN} itens que você ainda não viu. Quando um tópico acaba, a rodada passa a trazer os itens que você errou ou deixou em branco. O que você responde aqui entra no nível de cada tópico no resultado geral, junto com o bloco de provas reais.</p>
+  <p class="sm">${tot.toLocaleString('pt-BR')} itens C/E dos TPS (2013–2026), separados nos tópicos do edital 2026. Treine um tópico por vez: cada tópico abre de uma só vez todos os itens que você ainda não respondeu. Quando um tópico acaba, ele passa a trazer os itens que você errou ou deixou em branco. O que você responde aqui entra no nível de cada tópico no resultado geral, junto com o bloco de provas reais.</p>
   <p class="sm mut">Os TPS não cobram Português e Inglês, por isso essas matérias não aparecem aqui. A separação por tópico foi feita automaticamente pelo assunto do item; alguns podem ter caído num tópico vizinho.</p>
   ${cur&&T.items[cur.ids?.[0]]?`<p class="warn">Rodada TPS em andamento: ${esc(D.subjects[cur.s])} · ${esc(cur.t?tname(cur.s,cur.t):'rodada mista')}. <button class="pri" id="tcur">Continuar rodada</button></p>`:''}
   ${TPS_ORDER.map(s=>{const n=tpsN(s);if(!n)return'';const rs=tpsRows(s),st=rs.length?stats(rs):null;
@@ -233,6 +233,7 @@ function pickTps(s,t){
   let un=pool.filter(o=>!a[o.id]);
   if(!t){const acc={};const w=tp=>{if(acc[tp]==null){const r=tpsRows(s,tp);acc[tp]=r.length?r.filter(x=>x.ok).length/r.length:0.5}return Math.max(1e-3,(D.incidence[s]?.[tp]||0.02)*(1.5-acc[tp]))};
     un=un.map(o=>[Math.random()**(1/w(o.t)),o]).sort((x,y)=>y[0]-x[0]).map(v=>v[1])}else un=sh(un);
+  if(t){const ids=un.length?un:sh(pool.filter(o=>a[o.id]&&a[o.id][0]!==o.g));return (ids.length?ids:sh(pool)).map(o=>o.id)}
   let ids=un.slice(0,RN);
   if(ids.length<RN)ids=ids.concat(sh(pool.filter(o=>a[o.id]&&a[o.id][0]!==o.g)).slice(0,RN-ids.length));
   if(!ids.length)ids=sh(pool).slice(0,RN);
@@ -241,7 +242,10 @@ function pickTps(s,t){
 function tpsRound(s,t){
   window.AtlasTTS?.stop();clearInterval(tick);curBlock=null;t=t||'';
   let R=S.tps.cur;if(!R||R.s!==s||R.t!==t||!R.ids.every(id=>T.items[id]))R=S.tps.cur={s,t,ids:pickTps(s,t),ans:{},left:0};
-  if(!R.left)R.left=R.ids.length*SEC;save();
+  if(!R.left)R.left=R.ids.length*SEC;
+  if(t){const has=new Set(R.ids),add=tpsPool(s,t).filter(o=>!S.tps.a[o.id]&&!has.has(o.id)).map(o=>o.id);
+    if(add.length){R.ids=R.ids.concat(add);R.left+=add.length*SEC}}
+  save();
   app.innerHTML=`<p><button id="back">← Matérias</button></p><div class="eyebrow">Banco TPS · ${esc(D.subjects[s])}</div><h1>${esc(t?tname(s,t):'Rodada mista')}</h1>
   <p class="mut sm">${R.ids.length} itens dos TPS. Para cada um: C, E ou em branco, e seu grau de certeza. Gabarito e justificativa aparecem quando você encerrar a rodada.</p><p>${autoBtn()}</p>`+
   R.ids.map((id,n)=>{const o=T.items[id],a=R.ans[id]||{},k='T'+id;
