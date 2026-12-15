@@ -77,6 +77,7 @@ nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;paddi
 .hb:hover{background:rgba(255,255,255,.04)}.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:6px 0 8px}
 .lg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
 .ex li{margin:6px 0}.up{color:var(--ok)}.dn{color:var(--bad)}
+.tps{border:1px solid var(--ln);border-radius:10px;padding:10px 14px;margin:8px 0;background:rgba(255,255,255,0.03)}.tps summary{padding:4px 0}.tps table{margin:8px 0}.tps tr.mut td{color:var(--mut)}
 .eyebrow{font:700 11px/1 Inter,system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#d4af37;margin-bottom:10px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <nav>
@@ -99,7 +100,11 @@ nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;paddi
 const SEC=105; // ritmo da 1ª fase: 240 itens em 7h ≈ 105 s/item
 const W={certeza:1,duvida:0.6,chute:0};
 const LVL=['','não domina o básico','noções soltas','acerta o padrão, erra pegadinhas','consistente','nível de aprovação'];
-let D,S,tick,REF=null;
+let D,S,tick,REF=null,T=null;
+const tpsP=fetch('diagnostico-tps.json').then(r=>r.ok?r.json():null).then(j=>{if(!j?.items)return;T={items:{},by:{}};
+  for(const [id,s,t,x,g,jj,f] of j.items){const o={id,s,t,x,g,j:jj,f};T.items[id]=o;((T.by[s]||(T.by[s]={}))[t]||(T.by[s][t]=[])).push(o)}}).catch(()=>{});
+const TPS_ORDER=['HB','HM','PI','GEO','ECO','DIR'],RN=15;
+const CK={certeza:'c',duvida:'d',chute:'h'},CV={c:'certeza',d:'duvida',h:'chute'};
 const refP=fetch('editais-aprovados.json').then(r=>r.json()).then(j=>{REF=j}).catch(()=>{});
 const app=document.getElementById('app'),bar=document.getElementById('bar');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -130,6 +135,15 @@ async function recoverSess(){let p=null;try{p=JSON.parse(localStorage.getItem(PE
 let curBlock=null;
 addEventListener('pagehide',()=>{if(curBlock)stashSess(curBlock)});
 const nItems=s=>D.sel.filter(x=>x.subj===s).length;
+// ─── Banco TPS: itens dos TPS classificados por tópico do edital ───
+const tpsPool=(s,t)=>!T?[]:t?(T.by[s]?.[t]||[]):Object.values(T.by[s]||{}).flat();
+const tpsN=s=>tpsPool(s).length;
+const tpsRows=(s,t)=>{if(!T||!S.tps)return[];const out=[];for(const o of tpsPool(s,t)){const v=S.tps.a[o.id];if(!v)continue;const r=v[0]==='B'?null:v[0];
+  out.push({tps:1,o,q:{year:o.f,q:''},i:0,t:o.x,g:o.g,r,c:r?(CV[v[1]]||'duvida'):null,ok:r===o.g,topic:o.t})}return out};
+const examRows=s=>S.blocks[s]?.done?score(s):[];
+const allRows=s=>[...examRows(s),...tpsRows(s)];
+const hasData=s=>!!(S.blocks[s]?.done||tpsRows(s).length);
+const cname=c=>c==='duvida'?'dúvida':c;
 const fmt=t=>{t=Math.max(0,Math.round(t));return `${Math.floor(t/3600)?Math.floor(t/3600)+':':''}${String(Math.floor(t%3600/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`};
 
 function home(){
@@ -138,10 +152,12 @@ function home(){
   app.innerHTML=`<div class="eyebrow">Diagnóstico CACD</div><h1>Teste de nivelamento CACD</h1>
   <p>Itens reais da 1ª fase do CACD (2014–2019 e 2021–2025), com gabarito oficial definitivo, até 10 itens por tópico do edital 2026, na ordem do edital. Itens mais recentes têm preferência. Alguns tópicos têm menos de 10 porque caíram pouco.</p>
   <p class="mut sm">Uma matéria por vez, com cronômetro no ritmo da prova (cerca de 1 min 45 s por item). Para cada item: C, E ou em branco, e seu grau de certeza. Pontuação Cebraspe: +1 acerto, −0,25 erro, 0 em branco. Alguns tópicos novos no edital quase não caíram; neles entram os itens mais próximos de outras matérias, marcados como “item aproximado”. Gabarito e justificativas só aparecem quando você encerra o bloco. O progresso fica salvo na sua conta do Atlas e aparece em qualquer aparelho.</p>
+  <p class="sm">Para completar o diagnóstico, use também o <a href="#tps" style="color:var(--hi)">banco TPS por tópico do edital</a>, mais abaixo: rodadas curtas de itens dos TPS, que entram no nível de cada tópico.</p>
   <div class="grid">${order.map(s=>{const b=S.blocks[s],n=nItems(s);return `<div class="card"><b>${esc(D.subjects[s])}</b>
    <span class="mut sm">${n} itens · ${fmt(n*SEC)}</span>
    ${b?.done?`<span class="tag">Feito · nível ${b.level}</span><button data-r="${s}">Ver correção</button>`:`<button class="pri" data-s="${s}">${b?'Continuar':'Começar'}</button>`}</div>`}).join('')}</div>
-  ${done.length?`<button class="pri" id="res">Ver resultado geral (${done.length}/8 matérias)</button>`:''}
+  ${(()=>{const any=order.filter(hasData);return any.length?`<button class="pri" id="res">Ver resultado geral (${any.length}/8 matérias)</button>`:''})()}
+  ${T?tpsHome():''}
   <h2>Onde caem mais itens</h2><p class="sm mut">Itens classificados por tópico do edital 2026 nas provas de 2014 a 2019 e de 2021 a 2025. Quanto mais escuro, mais cobrado. Passe o mouse para ver o nome do tópico.</p>
   <div class="scroll"><table class="hm">${order.map(s=>{const c=D.counts[s]||{};const v=D.order[s].map(t=>Object.values(c[t]||{}).reduce((a,b)=>a+b,0));const mx=Math.max(...v,1);
    return `<tr><th style="white-space:nowrap">${esc(D.subjects[s])}</th>${D.order[s].map((t,i)=>{const n=v[i],r=n/mx;return `<td class="${n?'hc'+Math.min(5,1+Math.floor(r*4.999)):'lv0'}" title="${esc(tname(s,t))}: ${n} itens">${esc(t)}<br>${n}</td>`}).join('')}</tr>`}).join('')}</table></div>
@@ -149,8 +165,11 @@ function home(){
   <p class="sm mut" style="margin-top:24px"><button id="reset">Apagar progresso</button></p>`;
   app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>block(b.dataset.s));
   app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>review(b.dataset.r));
+  app.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>tpsRound(b.dataset.ts,b.dataset.tt));
+  app.querySelectorAll('details[data-o]').forEach(d=>d.ontoggle=()=>{if(d.open)S.tps.open=d.dataset.o;else if(S.tps.open===d.dataset.o)S.tps.open=null});
+  document.getElementById('tcur')?.addEventListener('click',()=>tpsRound(S.tps.cur.s,S.tps.cur.t));
   document.getElementById('res')?.addEventListener('click',results);
-  document.getElementById('reset').onclick=e=>{if(e.target.dataset.c){S={blocks:{}};save();home()}else{e.target.dataset.c=1;e.target.textContent='Clique de novo para confirmar'}};
+  document.getElementById('reset').onclick=e=>{if(e.target.dataset.c){S={blocks:{},tps:{a:{}}};save();home()}else{e.target.dataset.c=1;e.target.textContent='Clique de novo para confirmar'}};
   scrollTo(0,0);
 }
 
@@ -177,6 +196,76 @@ function block(s){
   scrollTo(0,0);
 }
 
+function tpsHome(){
+  const tot=TPS_ORDER.reduce((a,s)=>a+tpsN(s),0),cur=S.tps.cur;
+  return `<h2 id="tps">Banco TPS por tópico do edital</h2>
+  <p class="sm">${tot.toLocaleString('pt-BR')} itens C/E dos TPS (2013–2026), separados nos tópicos do edital 2026. Treine um tópico por vez, em rodadas de até ${RN} itens que você ainda não viu. Quando um tópico acaba, a rodada passa a trazer os itens que você errou ou deixou em branco. O que você responde aqui entra no nível de cada tópico no resultado geral, junto com o bloco de provas reais.</p>
+  <p class="sm mut">Os TPS não cobram Português e Inglês, por isso essas matérias não aparecem aqui. A separação por tópico foi feita automaticamente pelo assunto do item; alguns podem ter caído num tópico vizinho.</p>
+  ${cur&&T.items[cur.ids?.[0]]?`<p class="warn">Rodada TPS em andamento: ${esc(D.subjects[cur.s])} · ${esc(cur.t?tname(cur.s,cur.t):'rodada mista')}. <button class="pri" id="tcur">Continuar rodada</button></p>`:''}
+  ${TPS_ORDER.map(s=>{const n=tpsN(s);if(!n)return'';const rs=tpsRows(s),st=rs.length?stats(rs):null;
+   return `<details class="tps" data-o="${s}"${S.tps.open===s?' open':''}><summary><b>${esc(D.subjects[s])}</b> <span class="mut sm">· ${n} itens · ${rs.length} respondidos${st?` · ${Math.round(st.ac/st.N*100)}% de acerto`:''}</span></summary>
+   <div class="scroll"><table class="stack"><thead><tr><th>Tópico do edital</th><th>Itens</th><th>Feitos</th><th>Acerto</th><th>Nível</th><th></th></tr></thead><tbody>
+   ${D.order[s].map(t=>{const l=tpsPool(s,t);if(!l.length)return `<tr class="mut"><td>${esc(tname(s,t))}</td><td class="n">0</td><td></td><td></td><td></td><td class="sm">sem itens TPS</td></tr>`;
+     const r=tpsRows(s,t),x=r.length?stats(r):null,wr=r.filter(z=>!z.ok).length;
+     return `<tr><td>${esc(tname(s,t))}</td><td class="n">${l.length}</td><td class="n">${r.length}</td><td class="n">${x?Math.round(x.ac/x.N*100)+'%':'–'}</td><td>${x?`<span class="tag lv${x.lvl}">${x.lvl}</span>`:''}</td>
+     <td><button data-ts="${s}" data-tt="${esc(t)}">${r.length<l.length?(r.length?'Continuar':'Treinar'):wr?'Refazer erros':'Revisar'}</button></td></tr>`}).join('')}</tbody></table></div>
+   <p><button data-ts="${s}" data-tt="">Rodada mista</button> <span class="sm mut">${RN} itens de vários tópicos, com mais peso para os que mais caem na prova e onde seu acerto está menor.</span></p></details>`}).join('')}`;
+}
+function pickTps(s,t){
+  const pool=tpsPool(s,t),a=S.tps.a,sh=l=>l.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+  let un=pool.filter(o=>!a[o.id]);
+  if(!t){const acc={};const w=tp=>{if(acc[tp]==null){const r=tpsRows(s,tp);acc[tp]=r.length?r.filter(x=>x.ok).length/r.length:0.5}return Math.max(1e-3,(D.incidence[s]?.[tp]||0.02)*(1.5-acc[tp]))};
+    un=un.map(o=>[Math.random()**(1/w(o.t)),o]).sort((x,y)=>y[0]-x[0]).map(v=>v[1])}else un=sh(un);
+  let ids=un.slice(0,RN);
+  if(ids.length<RN)ids=ids.concat(sh(pool.filter(o=>a[o.id]&&a[o.id][0]!==o.g)).slice(0,RN-ids.length));
+  if(!ids.length)ids=sh(pool).slice(0,RN);
+  return ids.map(o=>o.id);
+}
+function tpsRound(s,t){
+  window.AtlasTTS?.stop();clearInterval(tick);curBlock=null;t=t||'';
+  let R=S.tps.cur;if(!R||R.s!==s||R.t!==t||!R.ids.every(id=>T.items[id]))R=S.tps.cur={s,t,ids:pickTps(s,t),ans:{},left:0};
+  if(!R.left)R.left=R.ids.length*SEC;save();
+  app.innerHTML=`<p><button id="back">← Matérias</button></p><div class="eyebrow">Banco TPS · ${esc(D.subjects[s])}</div><h1>${esc(t?tname(s,t):'Rodada mista')}</h1>
+  <p class="mut sm">${R.ids.length} itens dos TPS. Para cada um: C, E ou em branco, e seu grau de certeza. Gabarito e justificativa aparecem quando você encerrar a rodada.</p>`+
+  R.ids.map((id,n)=>{const o=T.items[id],a=R.ans[id]||{},k='T'+id;
+   return `<div class="it"><div class="sm mut">Item ${n+1} · ${esc(o.f)}${t?'':' · '+esc(tname(s,o.t))}</div><div>${esc(o.x)}</div>
+   <div class="opts">${['C','E','B'].map(v=>`<label><input type="radio" name="r${k}" value="${v}" ${a.r===v?'checked':''}>${v==='B'?'Em branco':v}</label>`).join('')}
+   <span style="width:12px"></span>${['certeza','duvida','chute'].map(v=>`<label><input type="radio" name="c${k}" value="${v}" ${a.c===v?'checked':''}>${cname(v)}</label>`).join('')}</div></div>`}).join('')+
+  `<p style="margin-top:28px"><button class="pri" id="fin">Encerrar e ver gabarito</button> <button id="pause">Pausar e voltar</button></p><p id="msg" class="sm"></p>`;
+  app.oninput=e=>{const m=e.target.name.match(/^([rc])T(.+)$/);if(!m)return;const a=R.ans[m[2]]||(R.ans[m[2]]={});a[m[1]]=e.target.value;save()};
+  const leave=()=>{clearInterval(tick);bar.hidden=true;S.tps.open=s;save();ProgressSync.flush('__diag_cacd__');home()};
+  document.getElementById('back').onclick=leave;document.getElementById('pause').onclick=leave;
+  document.getElementById('fin').onclick=()=>{const miss=Object.values(R.ans).filter(a=>a.r&&a.r!=='B'&&!a.c).length;
+    const m=document.getElementById('msg');if(miss&&!m.dataset.c){m.dataset.c=1;m.innerHTML=`<span class="res-bad">${miss} resposta(s) sem grau de certeza — serão tratadas como “dúvida”. Clique de novo para encerrar.</span>`;return}tpsFinish()};
+  bar.hidden=false;const paint=()=>{bar.innerHTML=`<span>TPS · ${esc(D.subjects[s])}</span><span class="timer">${fmt(R.left)}</span><span class="sm mut">${Object.values(R.ans).filter(a=>a.r&&a.r!=='B').length}/${R.ids.length} respondidos</span>`};
+  paint();tick=setInterval(()=>{R.left-=1;if(R.left%5===0)save();paint();if(R.left<=0)tpsFinish()},1000);
+  scrollTo(0,0);
+}
+function tpsFinish(){
+  clearInterval(tick);bar.hidden=true;const R=S.tps.cur;if(!R)return home();
+  const rows=R.ids.map(id=>{const o=T.items[id],a=R.ans[id]||{},r=a.r&&a.r!=='B'?a.r:null,c=r?(a.c||'duvida'):null;
+    S.tps.a[id]=r?r+CK[c]:'B';return {o,t:o.x,g:o.g,r,c,ok:r===o.g,topic:o.t}});
+  S.tps.cur=null;S.tps.open=R.s;save();ProgressSync.flush('__diag_cacd__');
+  const ans=rows.filter(x=>x.r),ok=ans.filter(x=>x.ok);
+  if(ans.length)Promise.resolve().then(()=>DB.addSession({type:'diagnostico',deck:'DIAGNOSTICO CACD - TPS - '+R.s,subject:R.s,total:ans.length,correct:ok.length,wrong:ans.length-ok.length,
+    time_seconds:Math.max(0,R.ids.length*SEC-R.left),subjects_breakdown:{[R.s]:{total:ans.length,correct:ok.length}},
+    wrong_items:ans.filter(x=>!x.ok).map(x=>({q:x.t,answer:x.g,userAns:x.r,subjectCode:R.s}))})).catch(e=>console.warn('diagnóstico TPS: gravar sessão falhou',e));
+  tpsReview(R.s,R.t,rows);
+}
+function tpsReview(s,t,rows){
+  const st=stats(rows);
+  app.innerHTML=`<p><button id="back">← Matérias</button></p><div class="eyebrow">Banco TPS · ${esc(D.subjects[s])}</div><h1>${esc(t?tname(s,t):'Rodada mista')}: nível ${st.lvl}</h1>
+  <p>${LVL[st.lvl]}. Nota Cebraspe ${st.nota.toFixed(2)} de ${st.N} (${st.ac} acertos, ${st.er} erros, ${st.bl} em branco). ${st.ce} erro(s) com certeza.</p>
+  <p class="sm mut">Essas respostas já entraram no nível do tópico no resultado geral.</p>
+  ${rows.map((x,n)=>`<div class="it"${x.r&&!x.ok&&x.c==='certeza'?' style="border-left:4px solid var(--bad);padding-left:10px"':''}><div class="sm mut">Item ${n+1} · ${esc(x.o.f)} · ${esc(tname(s,x.o.t))}</div><div>${esc(x.t)}</div>
+  <div class="sm">Gabarito <b>${x.g}</b> · sua resposta ${x.r?`<b class="${x.ok?'res-ok':'res-bad'}">${x.r}</b> (${cname(x.c)})`:'em branco'}</div>${x.o.j?`<div class="sm mut">${esc(x.o.j)}</div>`:''}</div>`).join('')}
+  <p style="margin-top:24px"><button class="pri" id="again">Próxima rodada</button> <button id="back2">Voltar às matérias</button></p>`;
+  const go=()=>{home();document.getElementById('tps')?.scrollIntoView()};
+  document.getElementById('back').onclick=go;document.getElementById('back2').onclick=go;
+  document.getElementById('again').onclick=()=>tpsRound(s,t);
+  scrollTo(0,0);
+}
+
 function score(s){
   const b=S.blocks[s];return itemsOf(s).map(x=>{const a=b.ans[x.q.id+'.'+x.i]||{};const r=a.r&&a.r!=='B'?a.r:null;const c=r?(a.c||'duvida'):null;
     return {q:x.q,i:x.i,t:x.t,g:x.q.gab[x.i],r,c,ok:r===x.q.gab[x.i],topic:x.topic}});
@@ -196,6 +285,11 @@ function review(s){
   <p>${LVL[st.lvl]}. Nota Cebraspe ${st.nota.toFixed(2)} de ${st.N} (${st.ac} acertos, ${st.er} erros, ${st.bl} em branco). ${st.ch} acerto(s) no chute foram descontados do nível; ${st.ce} erro(s) com certeza.</p>
   ${diag(s,rows)}<h2>Por tópico</h2><table class="stack"><thead><tr><th>Tópico do edital</th><th>Itens</th><th>Acertos</th><th>Nível</th></tr></thead><tbody>
   ${Object.entries(by).sort((a,b)=>D.order[s].indexOf(a[0])-D.order[s].indexOf(b[0])).map(([t,r])=>{const x=stats(r);return `<tr><td>${esc(t)} ${esc(D.topicnames[s][t]||'')}</td><td class="n">${x.N}</td><td class="n">${x.ac}</td><td><span class="tag lv${x.lvl}">${x.lvl}</span></td></tr>`}).join('')}</tbody></table>
+  ${(()=>{const tr=tpsRows(s);if(!tr.length)return T&&tpsN(s)?`<p class="sm mut">Você ainda não treinou itens TPS de ${esc(D.subjects[s])}. Eles completam o diagnóstico dos tópicos com poucos itens neste bloco: <button id="gotps">Ir para o banco TPS</button></p>`:'';
+   const bt={};tr.forEach(x=>(bt[x.topic]||(bt[x.topic]=[])).push(x));
+   return `<h2>Prova real + treinos TPS</h2><p class="sm mut">Nível de cada tópico juntando este bloco com os itens TPS que você já respondeu. É este nível combinado que entra no resultado geral.</p>
+   <table class="stack"><thead><tr><th>Tópico do edital</th><th>Prova real</th><th>TPS</th><th>Nível combinado</th></tr></thead><tbody>
+   ${D.order[s].filter(t=>by[t]||bt[t]).map(t=>{const e=by[t]||[],p=bt[t]||[],x=stats([...e,...p]);return `<tr><td>${esc(tname(s,t))}</td><td class="n">${e.length?e.filter(z=>z.ok).length+'/'+e.length:'–'}</td><td class="n">${p.length?p.filter(z=>z.ok).length+'/'+p.length:'–'}</td><td><span class="tag lv${x.lvl}">${x.lvl}</span></td></tr>`}).join('')}</tbody></table>`})()}
   ${st.ce?`<h2>Erros com certeza</h2><p class="sm mut">Conceitos que você aprendeu errado: revise estes primeiro.</p>${rows.filter(x=>x.r&&!x.ok&&x.c==='certeza').map(x=>`<div class="warn"><span class="tag">${x.q.year} · Q${x.q.q}.${x.i+1}</span> ${esc(x.t)}<br><b>Gabarito: ${x.g}</b> · você marcou ${x.r}</div>`).join('')}`:''}
   <h2>Gabarito comentado</h2><p class="sm mut">Comentário = gabarito oficial definitivo, com a anulação ou alteração da banca quando houve. Peça a explicação detalhada dos itens que errou.</p>
   ${(()=>{let lt=null;return itemsOf(s).map(x=>{const q=x.q,i=x.i,a=S.blocks[s].ans[q.id+'.'+i]||{},xx=q.gab[i]==='X',r=a.r&&a.r!=='B'?a.r:null;
@@ -203,6 +297,7 @@ function review(s){
    return h+`<div class="it"><div class="sm mut">CACD ${q.year}, Q${q.q}.${i+1}</div><div>${ttsB('it',q.id,i)} ${esc(x.t)}</div><div class="sm">${xx?'<span class="tag">Item anulado pela banca — não pontua</span>':`Gabarito <b>${q.gab[i]}</b> · sua resposta ${r?`<b class="${r===q.gab[i]?'res-ok':'res-bad'}">${r}</b> (${a.c||'dúvida'})`:'em branco'}`}</div></div>`}).join('')})()}
   <p><button id="redo">Refazer esta matéria</button></p>`;
   document.getElementById('back').onclick=home;
+  document.getElementById('gotps')?.addEventListener('click',()=>{S.tps.open=s;home();document.getElementById('tps')?.scrollIntoView()});
   document.getElementById('redo').onclick=e=>{if(e.target.dataset.c){delete S.blocks[s];save();block(s)}else{e.target.dataset.c=1;e.target.textContent='Clique de novo para apagar e refazer'}};
   scrollTo(0,0);
 }
@@ -259,17 +354,17 @@ function diag(s,all){
 
 function results(){
   bar.hidden=true;
-  const done=order.filter(s=>S.blocks[s]?.done);
+  const done=order.filter(hasData);
   const pri=[];
-  const hm=done.map(s=>{const rows=score(s),by={};rows.forEach(x=>(by[x.topic]||(by[x.topic]=[])).push(x));
+  const hm=done.map(s=>{const rows=allRows(s),by={};rows.forEach(x=>(by[x.topic]||(by[x.topic]=[])).push(x));
     const cells=D.order[s].filter(t=>D.incidence[s][t]!==undefined||by[t]).map(t=>{const l=by[t]?stats(by[t]).lvl:0;
       if(l)pri.push({s,t,l,inc:D.incidence[s][t]||0,p:(5-l)*(D.incidence[s][t]||0)});return {t,l}});
     return {s,lvl:stats(rows).lvl,cells}});
   pri.sort((a,b)=>b.p-a.p||a.l-b.l);
   app.innerHTML=`<p><button id="back">← Matérias</button></p><h1>Resultado do nivelamento</h1>
-  <p>${done.length} de 8 matérias feitas. Nível por matéria: ${hm.map(h=>`${esc(D.subjects[h.s])} <b>${h.lvl}</b>`).join(' · ')}.</p>
+  <p>${done.length} de 8 matérias com dados (bloco de provas reais e/ou treinos TPS). Nível por matéria: ${hm.map(h=>`${esc(D.subjects[h.s])} <b>${h.lvl}</b>`).join(' · ')}.</p>
   <h2>Como o nível é calculado</h2><p class="sm">Para cada item: acerto com certeza vale 1; acerto com dúvida, 0,6; acerto no chute, 0 (descontado); erro ou branco, 0. Isso dá a taxa de domínio <i>H</i>. Erros marcados com certeza contam como penalidade <i>P</i> (fração dos itens). Índice = H − 0,5·P. Faixas: abaixo de 0,30 → 1; até 0,50 → 2; até 0,65 → 3; até 0,80 → 4; acima → 5. A nota Cebraspe (+1/−0,25) aparece separada em cada matéria. Tópicos com 4 itens dão uma leitura grosseira: trate o nível do tópico como indício, não veredito.</p>
-  <h2>Mapa de calor: matéria × tópico</h2><p class="sm mut">Tópicos na ordem do edital. Cinza = não testado.</p>
+  <h2>Mapa de calor: matéria × tópico</h2><p class="sm mut">Tópicos na ordem do edital. O nível de cada tópico junta os itens do bloco de provas reais e os itens TPS que você respondeu. Cinza = não testado.</p>
   <div class="scroll"><table class="hm">${hm.map(h=>`<tr><th style="white-space:nowrap">${esc(D.subjects[h.s])}</th>${h.cells.map(c=>`<td class="lv${c.l}" title="${esc(c.t+' '+(D.topicnames[h.s][c.t]||''))}">${esc(c.t)}<br>${c.l||'–'}</td>`).join('')}</tr>`).join('')}</table></div>
   <p class="sm"><span class="tag lv1">1</span> <span class="tag lv2">2</span> <span class="tag lv3">3</span> <span class="tag lv4">4</span> <span class="tag lv5">5</span> — passe o mouse para ver o nome do tópico.</p>
   <h2>Prioridades</h2><p class="sm mut">Prioridade = (5 − nível) × peso do tópico na matéria (incidência nas provas Cebraspe 2016–2024). Fraco + cai muito = topo.</p>
@@ -300,7 +395,7 @@ function plan(pri){
   <h3>Quando refazer o diagnóstico</h3><p class="sm">Refaça este teste no fim da fase 1 (por volta de ${wk(w1)}) e no fim da fase 2 (${wk(w2)}). Antes de refazer, apague o progresso. Faça uma prova completa e cronometrada (7 h) que não esteja neste teste — por exemplo, a de 2026 — como simulado na semana ${Math.max(1,weeks-3)} (${wk(Math.max(1,weeks-3))}).</p>`;
 }
 
-Promise.resolve(JSON.parse(document.getElementById('data').textContent)).then(async j=>{D=j;await DB.requireAuth();await refP;S=await ProgressSync.load('cacd-diag','__diag_cacd__')||{blocks:{}};S.blocks=S.blocks||{};for(const b of Object.values(S.blocks))if(!b.logged){b.logged=Object.entries(b.ans||{}).filter(([,v])=>v.r&&v.r!=='B').map(([k])=>k);b.tl=b.left}await recoverSess();home()}).catch(()=>{app.innerHTML='<h1>Teste de nivelamento CACD</h1><p class="res-bad">Não foi possível carregar as questões. Recarregue a página.</p>'});
+Promise.resolve(JSON.parse(document.getElementById('data').textContent)).then(async j=>{D=j;await DB.requireAuth();await refP;await tpsP;S=await ProgressSync.load('cacd-diag','__diag_cacd__')||{blocks:{}};S.blocks=S.blocks||{};S.tps=S.tps||{a:{}};S.tps.a=S.tps.a||{};for(const b of Object.values(S.blocks))if(!b.logged){b.logged=Object.entries(b.ans||{}).filter(([,v])=>v.r&&v.r!=='B').map(([k])=>k);b.tl=b.left}await recoverSess();home()}).catch(()=>{app.innerHTML='<h1>Teste de nivelamento CACD</h1><p class="res-bad">Não foi possível carregar as questões. Recarregue a página.</p>'});
 }
 </script>
 <script>
