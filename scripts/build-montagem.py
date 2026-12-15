@@ -20,7 +20,7 @@ nav_css = diag[diag.index('/* ── Atlas nav ── */'):diag.index('.sb-close
 nav_css += '.sb-close{border:0 !important;min-height:auto !important;background:none !important}\n'
 
 rep(re.search(r'<title>[^<]*</title>', h).group(0),
-    f'<title>Montagem de respostas — {nome} — Atlas Diplomático</title>')
+    f'<title>Discursivas — {nome} — Atlas Diplomático</title>')
 rep('<meta name="viewport" content="width=device-width,initial-scale=1">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
     '<link rel="stylesheet" href="theme.css"/>\n<script src="icons.js"></script>\n'
@@ -36,14 +36,14 @@ dark = (':root,:root[data-theme]{color-scheme:dark;--bg:#0f1115;--ink:#e5e7eb;--
 rep('</style>\n<script>new MutationObserver', dark + nav_css + '</style>\n<script>new MutationObserver')
 rep('<body>', '<body>\n<nav>\n  <button class="nav-ham" onclick="openSidebar()" aria-label="Menu">☰</button>\n'
     '  <span class="nav-logo">ATLAS <span>DIPL.</span></span>\n  <a href="/simulados.html">Simulados</a>\n'
-    '  <a href="/diagnostico-cacd.html">Diagnóstico CACD</a>\n  <a href="/montagem-respostas.html" class="active">Montagem de respostas</a>\n'
+    '  <a href="/diagnostico-cacd.html">Diagnóstico CACD</a>\n  <a href="/montagem-respostas.html" class="active">Discursivas</a>\n'
     '  <div class="nav-spacer"></div>\n  <span class="sync-status" id="syncStatus"></span>\n  <div class="nav-user" id="navUser">?</div>\n'
     '</nav>\n<aside id="sidebar"></aside>\n<script src="_sidebar.js"></script>')
 rep('.bar{position:sticky;top:0;', '.bar{position:sticky;top:52px;')
 rep("const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};",
     f"const save=()=>ProgressSync.save(K,'{deck}',S,4000);")
 rep("app.innerHTML=`<h1>Montagem de respostas — Direito CACD</h1>",
-    "app.innerHTML=`<p><a class=\"back\" href=\"/montagem-respostas.html\">← Todas as matérias</a></p><h1>Montagem de respostas — Direito CACD</h1>")
+    "app.innerHTML=`<p><a class=\"back\" href=\"/montagem-respostas.html\">← Todas as matérias</a></p><h1>Discursivas — Direito CACD</h1>")
 rep(".then(j=>{D=j;S=load()||",
     f".then(async j=>{{D=j;await DB.requireAuth();S=await ProgressSync.load(K,'{deck}')||")
 
