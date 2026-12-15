@@ -111,11 +111,29 @@ const tname=(s,t)=>t+' '+(D.topicnames[s][t]||'');
 const ttsB=(kind,id,i)=>window.AtlasTTS?.supported?`<button type="button" class="tts-btn" data-tts="${kind}" data-id="${esc(id)}"${i!=null?` data-i="${i}"`:''} title="Ouvir">🔊</button>`:'';
 app.addEventListener('click',e=>{const b=e.target.closest('[data-tts]');if(!b)return;e.preventDefault();const q=D.q[b.dataset.id];if(!q)return;
   if(b.dataset.tts==='sup')AtlasTTS.speak(q.support,b);else AtlasTTS.speak(q.items[+b.dataset.i],b,q.subj==='ING'?'en-US':null)});
+// ─── Sessões: itens respondidos entram na tabela sessions (contam em "Sessões hoje") ───
+const PEND='diag_pending_session';
+const sessDelta=s=>{const b=S.blocks[s];if(!b)return null;b.logged=b.logged||[];const lg=new Set(b.logged);
+  const rows=itemsOf(s).map(x=>({x,k:x.q.id+'.'+x.i,a:b.ans[x.q.id+'.'+x.i]||{}})).filter(o=>o.a.r&&o.a.r!=='B'&&!lg.has(o.k)&&o.x.q.gab[o.x.i]!=='X');
+  if(!rows.length)return null;const ok=rows.filter(o=>o.a.r===o.x.q.gab[o.x.i]);
+  const tl=b.tl??nItems(s)*SEC;
+  return {keys:rows.map(o=>o.k),left:b.left,session:{type:'diagnostico',deck:'DIAGNOSTICO CACD - '+s,subject:s,total:rows.length,correct:ok.length,wrong:rows.length-ok.length,
+    time_seconds:Math.max(0,tl-b.left),subjects_breakdown:{[s]:{total:rows.length,correct:ok.length}},
+    wrong_items:rows.filter(o=>o.a.r!==o.x.q.gab[o.x.i]).map(o=>({q:o.x.t,answer:o.x.q.gab[o.x.i],userAns:o.a.r,subjectCode:s}))}}};
+const stashSess=s=>{const d=sessDelta(s);try{d?localStorage.setItem(PEND,JSON.stringify({date:localDateStr(),s,session:d.session})):localStorage.removeItem(PEND)}catch{}};
+async function logSess(s){const d=sessDelta(s);try{localStorage.removeItem(PEND)}catch{};if(!d)return;const b=S.blocks[s];
+  b.logged=[...(b.logged||[]),...d.keys];b.tl=d.left;save();ProgressSync.flush('__diag_cacd__');
+  try{await DB.addSession(d.session)}catch(e){console.warn('diagnóstico: gravar sessão falhou',e)}}
+async function recoverSess(){let p=null;try{p=JSON.parse(localStorage.getItem(PEND))}catch{};if(!p?.session)return;
+  try{localStorage.removeItem(PEND)}catch{};if(p.date!==localDateStr()||!S.blocks[p.s])return;
+  const d=sessDelta(p.s);if(d)await logSess(p.s)}
+let curBlock=null;
+addEventListener('pagehide',()=>{if(curBlock)stashSess(curBlock)});
 const nItems=s=>D.sel.filter(x=>x.subj===s).length;
 const fmt=t=>{t=Math.max(0,Math.round(t));return `${Math.floor(t/3600)?Math.floor(t/3600)+':':''}${String(Math.floor(t%3600/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`};
 
 function home(){
-  window.AtlasTTS?.stop();clearInterval(tick);bar.hidden=true;
+  window.AtlasTTS?.stop();clearInterval(tick);curBlock=null;bar.hidden=true;
   const done=order.filter(s=>S.blocks[s]?.done);
   app.innerHTML=`<div class="eyebrow">Diagnóstico CACD</div><h1>Teste de nivelamento CACD</h1>
   <p>Itens reais da 1ª fase do CACD (2014–2019 e 2021–2025), com gabarito oficial definitivo, até 10 itens por tópico do edital 2026, na ordem do edital. Itens mais recentes têm preferência. Alguns tópicos têm menos de 10 porque caíram pouco.</p>
@@ -137,7 +155,7 @@ function home(){
 }
 
 function block(s){
-  window.AtlasTTS?.stop();
+  window.AtlasTTS?.stop();curBlock=s;
   const b=S.blocks[s]||(S.blocks[s]={ans:{},left:nItems(s)*SEC});save();
   const qs=qsOf(s);
   let lastT=null;
@@ -150,8 +168,8 @@ function block(s){
    ${xx?'':`<div class="opts">${['C','E','B'].map(v=>`<label><input type="radio" name="r${k}" value="${v}" ${a.r===v?'checked':''}>${v==='B'?'Em branco':v}</label>`).join('')}
    <span style="width:12px"></span>${['certeza','duvida','chute'].map(v=>`<label><input type="radio" name="c${k}" value="${v}" ${a.c===v?'checked':''}>${v==='duvida'?'dúvida':v}</label>`).join('')}</div>`}</div>`}).join('')+
   `<p style="margin-top:28px"><button class="pri" id="fin">Encerrar bloco e ver gabarito</button> <button id="pause">Pausar e voltar</button></p><p id="msg" class="sm"></p>`;
-  app.oninput=e=>{const m=e.target.name.match(/^([rc])(.+)$/);if(!m)return;const a=b.ans[m[2]]||(b.ans[m[2]]={});a[m[1]]=e.target.value;save()};
-  document.getElementById('pause').onclick=()=>{ProgressSync.flush('__diag_cacd__');home()};
+  app.oninput=e=>{const m=e.target.name.match(/^([rc])(.+)$/);if(!m)return;const a=b.ans[m[2]]||(b.ans[m[2]]={});a[m[1]]=e.target.value;save();stashSess(s)};
+  document.getElementById('pause').onclick=()=>{logSess(s);ProgressSync.flush('__diag_cacd__');home()};
   document.getElementById('fin').onclick=()=>{const miss=Object.values(b.ans).filter(a=>a.r&&a.r!=='B'&&!a.c).length;
     const m=document.getElementById('msg');if(miss&&!m.dataset.c){m.dataset.c=1;m.innerHTML=`<span class="res-bad">${miss} resposta(s) sem grau de certeza — serão tratadas como “dúvida”. Clique de novo para encerrar.</span>`;return}finish(s)};
   bar.hidden=false;const paint=()=>{bar.innerHTML=`<span>${esc(D.subjects[s])}</span><span class="timer">${fmt(b.left)}</span><span class="sm mut">${Object.values(b.ans).filter(a=>a.r&&a.r!=='B').length}/${nItems(s)} respondidos</span>`};
@@ -170,7 +188,7 @@ function level(rows){
 }
 function stats(rows){const N=rows.length,ac=rows.filter(x=>x.ok).length,er=rows.filter(x=>x.r&&!x.ok).length;return{N,ac,er,bl:N-ac-er,nota:ac-0.25*er,lvl:level(rows),ch:rows.filter(x=>x.ok&&x.c==='chute').length,ce:rows.filter(x=>x.r&&!x.ok&&x.c==='certeza').length}}
 
-function finish(s){clearInterval(tick);const b=S.blocks[s];b.done=true;b.level=stats(score(s)).lvl;save();ProgressSync.flush('__diag_cacd__');review(s)}
+function finish(s){clearInterval(tick);curBlock=null;const b=S.blocks[s];b.done=true;b.level=stats(score(s)).lvl;logSess(s);save();ProgressSync.flush('__diag_cacd__');review(s)}
 
 function review(s){
   window.AtlasTTS?.stop();bar.hidden=true;const rows=score(s),st=stats(rows);const by={};rows.forEach(x=>(by[x.topic]||(by[x.topic]=[])).push(x));
@@ -282,7 +300,7 @@ function plan(pri){
   <h3>Quando refazer o diagnóstico</h3><p class="sm">Refaça este teste no fim da fase 1 (por volta de ${wk(w1)}) e no fim da fase 2 (${wk(w2)}). Antes de refazer, apague o progresso. Faça uma prova completa e cronometrada (7 h) que não esteja neste teste — por exemplo, a de 2026 — como simulado na semana ${Math.max(1,weeks-3)} (${wk(Math.max(1,weeks-3))}).</p>`;
 }
 
-Promise.resolve(JSON.parse(document.getElementById('data').textContent)).then(async j=>{D=j;await DB.requireAuth();await refP;S=await ProgressSync.load('cacd-diag','__diag_cacd__')||{blocks:{}};S.blocks=S.blocks||{};home()}).catch(()=>{app.innerHTML='<h1>Teste de nivelamento CACD</h1><p class="res-bad">Não foi possível carregar as questões. Recarregue a página.</p>'});
+Promise.resolve(JSON.parse(document.getElementById('data').textContent)).then(async j=>{D=j;await DB.requireAuth();await refP;S=await ProgressSync.load('cacd-diag','__diag_cacd__')||{blocks:{}};S.blocks=S.blocks||{};for(const b of Object.values(S.blocks))if(!b.logged){b.logged=Object.entries(b.ans||{}).filter(([,v])=>v.r&&v.r!=='B').map(([k])=>k);b.tl=b.left}await recoverSess();home()}).catch(()=>{app.innerHTML='<h1>Teste de nivelamento CACD</h1><p class="res-bad">Não foi possível carregar as questões. Recarregue a página.</p>'});
 }
 </script>
 <script>
