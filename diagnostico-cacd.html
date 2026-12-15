@@ -77,7 +77,7 @@ nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;paddi
 .hb:hover{background:rgba(255,255,255,.04)}.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:6px 0 8px}
 .lg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
 .ex li{margin:6px 0}.up{color:var(--ok)}.dn{color:var(--bad)}
-.autor{font-size:13px}.autor.on{border-color:var(--hi);color:var(--hi)}
+.autor{font-size:13px}.zr{font-size:13px;margin-top:4px}.zr.warnb{border-color:var(--bad);color:var(--bad)}.autor.on{border-color:var(--hi);color:var(--hi)}
 .tps{border:1px solid var(--ln);border-radius:10px;padding:10px 14px;margin:8px 0;background:rgba(255,255,255,0.03)}.tps summary{padding:4px 0}.tps table{margin:8px 0}.tps tr.mut td{color:var(--mut)}
 .eyebrow{font:700 11px/1 Inter,system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#d4af37;margin-bottom:10px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
@@ -183,6 +183,10 @@ function home(){
   app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>block(b.dataset.s));
   app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>review(b.dataset.r));
   app.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>tpsRound(b.dataset.ts,b.dataset.tt));
+  app.querySelectorAll('[data-zs]').forEach(b=>b.onclick=()=>{const s=b.dataset.zs,t=b.dataset.zt;
+    if(!b.dataset.c){b.dataset.c=1;b.textContent='Confirmar: apagar respostas';b.classList.add('warnb');return}
+    for(const o of tpsPool(s,t))delete S.tps.a[o.id];if(S.tps.cur&&S.tps.cur.s===s&&S.tps.cur.t===t)S.tps.cur=null;
+    save();ProgressSync.flush('__diag_cacd__');tpsRound(s,t)});
   app.querySelectorAll('details[data-o]').forEach(d=>d.ontoggle=()=>{if(d.open)S.tps.open=d.dataset.o;else if(S.tps.open===d.dataset.o)S.tps.open=null});
   document.getElementById('tcur')?.addEventListener('click',()=>tpsRound(S.tps.cur.s,S.tps.cur.t));
   document.getElementById('res')?.addEventListener('click',results);
@@ -225,7 +229,7 @@ function tpsHome(){
    ${D.order[s].map(t=>{const l=tpsPool(s,t);if(!l.length)return `<tr class="mut"><td>${esc(tname(s,t))}</td><td class="n">0</td><td></td><td></td><td></td><td class="sm">sem itens TPS</td></tr>`;
      const r=tpsRows(s,t),x=r.length?stats(r):null,wr=r.filter(z=>!z.ok).length;
      return `<tr><td>${esc(tname(s,t))}</td><td class="n">${l.length}</td><td class="n">${r.length}</td><td class="n">${x?Math.round(x.ac/x.N*100)+'%':'–'}</td><td>${x?`<span class="tag lv${x.lvl}">${x.lvl}</span>`:''}</td>
-     <td><button data-ts="${s}" data-tt="${esc(t)}">${r.length<l.length?(r.length?'Continuar':'Treinar'):wr?'Refazer erros':'Revisar'}</button></td></tr>`}).join('')}</tbody></table></div>
+     <td><button data-ts="${s}" data-tt="${esc(t)}">${r.length<l.length?(r.length?'Continuar':'Treinar'):wr?'Refazer erros':'Revisar'}</button>${r.length?` <button class="zr" data-zs="${s}" data-zt="${esc(t)}" title="Apaga suas respostas deste tópico e começa de novo com todos os itens">Zerar e refazer</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
    <p><button data-ts="${s}" data-tt="">Rodada mista</button> <span class="sm mut">${RN} itens de vários tópicos, com mais peso para os que mais caem na prova e onde seu acerto está menor.</span></p></details>`}).join('')}`;
 }
 function pickTps(s,t){
