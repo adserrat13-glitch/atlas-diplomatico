@@ -77,6 +77,7 @@ nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;paddi
 .hb:hover{background:rgba(255,255,255,.04)}.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:6px 0 8px}
 .lg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
 .ex li{margin:6px 0}.up{color:var(--ok)}.dn{color:var(--bad)}
+.autor{font-size:13px}.autor.on{border-color:var(--hi);color:var(--hi)}
 .tps{border:1px solid var(--ln);border-radius:10px;padding:10px 14px;margin:8px 0;background:rgba(255,255,255,0.03)}.tps summary{padding:4px 0}.tps table{margin:8px 0}.tps tr.mut td{color:var(--mut)}
 .eyebrow{font:700 11px/1 Inter,system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#d4af37;margin-bottom:10px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
@@ -113,9 +114,25 @@ const order=['LP','ING','HB','HM','PI','GEO','ECO','DIR'];
 const qsOf=s=>[...new Set(D.sel.filter(x=>x.subj===s).map(x=>x.id))].map(id=>({id,...D.q[id]}));
 const itemsOf=s=>{const o=D.order[s];return D.sel.filter(x=>x.subj===s).map(x=>({q:{id:x.id,...D.q[x.id]},i:x.i,t:D.q[x.id].items[x.i],topic:x.topic,proxy:x.proxy})).sort((a,b)=>o.indexOf(a.topic)-o.indexOf(b.topic)||a.q.year-b.q.year||a.q.q-b.q.q||a.i-b.i)};
 const tname=(s,t)=>t+' '+(D.topicnames[s][t]||'');
+const ttsT=(kind,id)=>window.AtlasTTS?.supported?`<button type="button" class="tts-btn" data-tts="${kind}" data-id="${esc(id)}" title="Ouvir">🔊</button>`:'';
 const ttsB=(kind,id,i)=>window.AtlasTTS?.supported?`<button type="button" class="tts-btn" data-tts="${kind}" data-id="${esc(id)}"${i!=null?` data-i="${i}"`:''} title="Ouvir">🔊</button>`:'';
-app.addEventListener('click',e=>{const b=e.target.closest('[data-tts]');if(!b)return;e.preventDefault();const q=D.q[b.dataset.id];if(!q)return;
-  if(b.dataset.tts==='sup')AtlasTTS.speak(q.support,b);else AtlasTTS.speak(q.items[+b.dataset.i],b,q.subj==='ING'?'en-US':null)});
+function speakB(b){const k=b.dataset.tts;
+  if(k==='tps'||k==='tpsj'){const o=T?.items[b.dataset.id];if(o)AtlasTTS.speak(k==='tps'?o.x:o.j,b);return}
+  const q=D.q[b.dataset.id];if(!q)return;
+  if(k==='sup')AtlasTTS.speak(q.support,b);else AtlasTTS.speak(q.items[+b.dataset.i],b,q.subj==='ING'?'en-US':null)}
+app.addEventListener('click',e=>{const b=e.target.closest('[data-tts]');if(!b)return;e.preventDefault();speakB(b)});
+// Leitura automática (como em Simulados): lê o item atual e, ao marcar C/E/branco, passa ao próximo
+const AR_KEY='diag_autoread';let autoR=localStorage.getItem(AR_KEY)==='1';
+const autoBtn=()=>window.AtlasTTS?.supported?`<button type="button" class="autor${autoR?' on':''}" data-autor title="Lê cada item em voz alta e passa ao próximo quando você responde">🔊 Leitura automática: ${autoR?'ligada':'desligada'}</button>`:'';
+const itBtn=el=>el.querySelector('[data-tts="it"],[data-tts="tps"]');
+const answered=el=>!el.querySelector('input[name^="r"]')||!!el.querySelector('input[name^="r"]:checked');
+function readFrom(el){while(el&&!(el.classList?.contains('it')&&itBtn(el)&&!answered(el)))el=el.nextElementSibling;
+  if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});const b=itBtn(el);AtlasTTS.stop();speakB(b)}
+const firstOpen=()=>readFrom(app.querySelector('.it'));
+app.addEventListener('click',e=>{const b=e.target.closest('[data-autor]');if(!b)return;autoR=!autoR;localStorage.setItem(AR_KEY,autoR?'1':'0');
+  app.querySelectorAll('[data-autor]').forEach(x=>{x.classList.toggle('on',autoR);x.textContent='🔊 Leitura automática: '+(autoR?'ligada':'desligada')});
+  if(autoR)firstOpen();else AtlasTTS.stop()});
+app.addEventListener('change',e=>{if(!autoR||!/^r/.test(e.target.name||''))return;const it=e.target.closest('.it');if(it)setTimeout(()=>readFrom(it.nextElementSibling),250)});
 // ─── Sessões: itens respondidos entram na tabela sessions (contam em "Sessões hoje") ───
 const PEND='diag_pending_session';
 const sessDelta=s=>{const b=S.blocks[s];if(!b)return null;b.logged=b.logged||[];const lg=new Set(b.logged);
@@ -178,7 +195,7 @@ function block(s){
   const b=S.blocks[s]||(S.blocks[s]={ans:{},left:nItems(s)*SEC});save();
   const qs=qsOf(s);
   let lastT=null;
-  app.innerHTML=`<h1>${esc(D.subjects[s])}</h1><p class="mut sm">Itens na ordem do edital, agrupados por tópico. Abra “texto de apoio” quando o item depender dele. Item sem resposta conta como em branco; itens anulados aparecem riscados e não contam.</p>`+
+  app.innerHTML=`<h1>${esc(D.subjects[s])}</h1><p class="mut sm">Itens na ordem do edital, agrupados por tópico. Abra “texto de apoio” quando o item depender dele. Item sem resposta conta como em branco; itens anulados aparecem riscados e não contam.</p><p>${autoBtn()}</p>`+
   itemsOf(s).map((x,n)=>{const q=x.q,i=x.i,k=q.id+'.'+i,a=b.ans[k]||{},xx=q.gab[i]==='X';
    const h=x.topic!==lastT?`<h2 class="q">${esc(tname(s,x.topic))}</h2>`:'';lastT=x.topic;
    return h+`<div class="it"${xx?' style="opacity:.5"':''}><div class="sm mut">Item ${n+1} · CACD ${q.year}, Q${q.q}.${i+1}${x.proxy?' · <span class="tag">item aproximado</span>':''}</div>
@@ -193,7 +210,7 @@ function block(s){
     const m=document.getElementById('msg');if(miss&&!m.dataset.c){m.dataset.c=1;m.innerHTML=`<span class="res-bad">${miss} resposta(s) sem grau de certeza — serão tratadas como “dúvida”. Clique de novo para encerrar.</span>`;return}finish(s)};
   bar.hidden=false;const paint=()=>{bar.innerHTML=`<span>${esc(D.subjects[s])}</span><span class="timer">${fmt(b.left)}</span><span class="sm mut">${Object.values(b.ans).filter(a=>a.r&&a.r!=='B').length}/${nItems(s)} respondidos</span>`};
   paint();clearInterval(tick);tick=setInterval(()=>{b.left-=1;if(b.left%5===0)save();paint();if(b.left<=0){finish(s)}},1000);
-  scrollTo(0,0);
+  scrollTo(0,0);if(autoR)firstOpen();
 }
 
 function tpsHome(){
@@ -226,9 +243,9 @@ function tpsRound(s,t){
   let R=S.tps.cur;if(!R||R.s!==s||R.t!==t||!R.ids.every(id=>T.items[id]))R=S.tps.cur={s,t,ids:pickTps(s,t),ans:{},left:0};
   if(!R.left)R.left=R.ids.length*SEC;save();
   app.innerHTML=`<p><button id="back">← Matérias</button></p><div class="eyebrow">Banco TPS · ${esc(D.subjects[s])}</div><h1>${esc(t?tname(s,t):'Rodada mista')}</h1>
-  <p class="mut sm">${R.ids.length} itens dos TPS. Para cada um: C, E ou em branco, e seu grau de certeza. Gabarito e justificativa aparecem quando você encerrar a rodada.</p>`+
+  <p class="mut sm">${R.ids.length} itens dos TPS. Para cada um: C, E ou em branco, e seu grau de certeza. Gabarito e justificativa aparecem quando você encerrar a rodada.</p><p>${autoBtn()}</p>`+
   R.ids.map((id,n)=>{const o=T.items[id],a=R.ans[id]||{},k='T'+id;
-   return `<div class="it"><div class="sm mut">Item ${n+1} · ${esc(o.f)}${t?'':' · '+esc(tname(s,o.t))}</div><div>${esc(o.x)}</div>
+   return `<div class="it"><div class="sm mut">Item ${n+1} · ${esc(o.f)}${t?'':' · '+esc(tname(s,o.t))}</div><div>${ttsT('tps',id)} ${esc(o.x)}</div>
    <div class="opts">${['C','E','B'].map(v=>`<label><input type="radio" name="r${k}" value="${v}" ${a.r===v?'checked':''}>${v==='B'?'Em branco':v}</label>`).join('')}
    <span style="width:12px"></span>${['certeza','duvida','chute'].map(v=>`<label><input type="radio" name="c${k}" value="${v}" ${a.c===v?'checked':''}>${cname(v)}</label>`).join('')}</div></div>`}).join('')+
   `<p style="margin-top:28px"><button class="pri" id="fin">Encerrar e ver gabarito</button> <button id="pause">Pausar e voltar</button></p><p id="msg" class="sm"></p>`;
@@ -239,7 +256,7 @@ function tpsRound(s,t){
     const m=document.getElementById('msg');if(miss&&!m.dataset.c){m.dataset.c=1;m.innerHTML=`<span class="res-bad">${miss} resposta(s) sem grau de certeza — serão tratadas como “dúvida”. Clique de novo para encerrar.</span>`;return}tpsFinish()};
   bar.hidden=false;const paint=()=>{bar.innerHTML=`<span>TPS · ${esc(D.subjects[s])}</span><span class="timer">${fmt(R.left)}</span><span class="sm mut">${Object.values(R.ans).filter(a=>a.r&&a.r!=='B').length}/${R.ids.length} respondidos</span>`};
   paint();tick=setInterval(()=>{R.left-=1;if(R.left%5===0)save();paint();if(R.left<=0)tpsFinish()},1000);
-  scrollTo(0,0);
+  scrollTo(0,0);if(autoR)firstOpen();
 }
 function tpsFinish(){
   clearInterval(tick);bar.hidden=true;const R=S.tps.cur;if(!R)return home();
@@ -257,8 +274,8 @@ function tpsReview(s,t,rows){
   app.innerHTML=`<p><button id="back">← Matérias</button></p><div class="eyebrow">Banco TPS · ${esc(D.subjects[s])}</div><h1>${esc(t?tname(s,t):'Rodada mista')}: nível ${st.lvl}</h1>
   <p>${LVL[st.lvl]}. Nota Cebraspe ${st.nota.toFixed(2)} de ${st.N} (${st.ac} acertos, ${st.er} erros, ${st.bl} em branco). ${st.ce} erro(s) com certeza.</p>
   <p class="sm mut">Essas respostas já entraram no nível do tópico no resultado geral.</p>
-  ${rows.map((x,n)=>`<div class="it"${x.r&&!x.ok&&x.c==='certeza'?' style="border-left:4px solid var(--bad);padding-left:10px"':''}><div class="sm mut">Item ${n+1} · ${esc(x.o.f)} · ${esc(tname(s,x.o.t))}</div><div>${esc(x.t)}</div>
-  <div class="sm">Gabarito <b>${x.g}</b> · sua resposta ${x.r?`<b class="${x.ok?'res-ok':'res-bad'}">${x.r}</b> (${cname(x.c)})`:'em branco'}</div>${x.o.j?`<div class="sm mut">${esc(x.o.j)}</div>`:''}</div>`).join('')}
+  ${rows.map((x,n)=>`<div class="it"${x.r&&!x.ok&&x.c==='certeza'?' style="border-left:4px solid var(--bad);padding-left:10px"':''}><div class="sm mut">Item ${n+1} · ${esc(x.o.f)} · ${esc(tname(s,x.o.t))}</div><div>${ttsT('tps',x.o.id)} ${esc(x.t)}</div>
+  <div class="sm">Gabarito <b>${x.g}</b> · sua resposta ${x.r?`<b class="${x.ok?'res-ok':'res-bad'}">${x.r}</b> (${cname(x.c)})`:'em branco'}</div>${x.o.j?`<div class="sm mut">${ttsT('tpsj',x.o.id)} ${esc(x.o.j)}</div>`:''}</div>`).join('')}
   <p style="margin-top:24px"><button class="pri" id="again">Próxima rodada</button> <button id="back2">Voltar às matérias</button></p>`;
   const go=()=>{home();document.getElementById('tps')?.scrollIntoView()};
   document.getElementById('back').onclick=go;document.getElementById('back2').onclick=go;
