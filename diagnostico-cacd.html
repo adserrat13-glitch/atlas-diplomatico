@@ -333,7 +333,7 @@ function refOf(s){
   if(!ys.length)return null;
   const tot=ys.reduce((a,y)=>a+y.n,0);return {ys,avg:ys.reduce((a,y)=>a+y.p*y.n,0)/tot,tot};
 }
-function diag(s,all){
+function diag(s,all,title='Diagnóstico da matéria',src=''){
   const rows=all.filter(x=>x.g!=='X'),N=rows.length;if(!N)return'';
   const ac=rows.filter(x=>x.ok).length,er=rows.filter(x=>x.r&&!x.ok).length,bl=N-ac-er,nota=ac-0.25*er;
   const pa=ac/N*100,pn=Math.max(0,nota/N*100),R=refOf(s),ref=R?R.avg:null,gap=ref==null?null:pn-ref;
@@ -361,7 +361,7 @@ function diag(s,all){
   const cd=cal[1];if(cd.n>=3)ex.push(cd.p>=60?`Na dúvida você acertou ${Math.round(cd.p)}%: seu “acho que é” vale muito. Com −0,25 por erro, compensa responder sempre que a chance de acerto passa de 20%.`:`Na dúvida o acerto foi de ${Math.round(cd.p)}%. Ainda compensa marcar (o empate fica em 20% de acerto com −0,25 por erro), mas esses tópicos precisam de teoria.`);
   if(cal[2].n)ex.push(`Chutes: ${cal[2].a}/${cal[2].n} certos. Eles entram na nota, mas não contam como domínio no nível.`);
   if(bl/N>0.15)ex.push(`Você deixou ${bl} item(ns) em branco (${Math.round(bl/N*100)}%). Os aprovados raramente deixam mais de 10% em branco: em itens de dúvida, marque.`);
-  return `<section class="dg"><h2>Diagnóstico da matéria</h2>
+  return `<section class="dg"><h2>${esc(title)}</h2>${src?`<p class="sm mut">${src}</p>`:''}
   <div class="kpis"><div class="kpi"><div class="v">${f1(pn)}%</div><div class="l">Sua nota líquida (acertos − 0,25 × erros)</div></div>
   <div class="kpi"><div class="v">${f1(pa)}%</div><div class="l">Acertos brutos (${ac}/${N})</div></div>
   ${ref!=null?`<div class="kpi"><div class="v">${f1(ref)}%</div><div class="l">Média dos aprovados (2024–2026)</div></div><div class="kpi"><div class="v ${gap>=0?'up':'dn'}">${pp(gap)}</div><div class="l">Sua distância da média</div></div>`:''}</div>
@@ -375,6 +375,36 @@ function diag(s,all){
   ${cal.map(c=>bar(`${c.l} <span class="mut sm">${c.a}/${c.n}</span>`,c.p,`${c.l}: ${c.a} certos de ${c.n} respondidos`,null)).join('')}
   <h3>O que isso quer dizer</h3><ul class="ex">${ex.map(x=>`<li>${x}</li>`).join('')}</ul>
   <p class="sm mut">Referência: médias de nota dos convocados para a 2ª fase (ampla concorrência) nos editais do IRBr de 2024, 2025 e 2026, as mesmas usadas em Análise por edital. Itens anulados ficam de fora.</p></section>`;
+}
+
+function overview(done){
+  const f1=v=>v.toFixed(1).replace('.',','),pp=v=>(v>=0?'+':'−')+f1(Math.abs(v))+' p.p.';
+  const L=done.map(s=>{const rows=allRows(s).filter(x=>x.g!=='X'),N=rows.length;if(!N)return null;
+    const ac=rows.filter(x=>x.ok).length,er=rows.filter(x=>x.r&&!x.ok).length,nota=ac-0.25*er,pn=Math.max(0,nota/N*100),R=refOf(s);
+    const ex=examRows(s).filter(x=>x.g!=='X').length;
+    return {s,N,ac,er,bl:N-ac-er,pn,pa:ac/N*100,ref:R?R.avg:null,gap:R?pn-R.avg:null,ex,tp:N-ex}}).filter(Boolean);
+  if(!L.length)return'';
+  const bar=(lab,v,tip,mark)=>`<div class="hb" title="${esc(tip)}"><span>${lab}</span><span class="tr"><span class="fl" style="width:${Math.max(0,Math.min(100,v))}%"></span>${mark!=null?`<span class="rl" style="left:calc(${Math.min(100,mark)}% - 1px)"></span>`:''}</span><span class="n">${Math.round(v)}%</span></div>`;
+  const wr=L.filter(x=>x.ref!=null),Nt=L.reduce((a,x)=>a+x.N,0),pnT=L.reduce((a,x)=>a+x.pn*x.N,0)/Nt,paT=L.reduce((a,x)=>a+x.ac,0)/Nt*100;
+  const refT=wr.length?wr.reduce((a,x)=>a+x.ref,0)/wr.length:null,youT=wr.length?wr.reduce((a,x)=>a+x.pn,0)/wr.length:null;
+  const ex=[];
+  if(refT!=null){const g=youT-refT;ex.push(`${g>=0?`<span class="up">Na média das matérias com referência você está ${pp(g)} acima</span>`:`<span class="dn">Na média das matérias com referência você está ${pp(g)} abaixo</span>`} dos aprovados (${f1(youT)}% contra ${f1(refT)}%, média simples das ${wr.length} matéria(s), como na 1ª fase em que todas pesam).`)}
+  const up=wr.filter(x=>x.gap>=0).sort((a,b)=>b.gap-a.gap),dn=wr.filter(x=>x.gap<0).sort((a,b)=>a.gap-b.gap);
+  if(up.length)ex.push(`Já no nível dos aprovados: ${up.map(x=>`<b>${esc(D.subjects[x.s])}</b> (${pp(x.gap)})`).join(', ')}. Aqui basta manter com revisões espaçadas.`);
+  if(dn.length)ex.push(`Maiores distâncias: ${dn.slice(0,3).map(x=>`<b>${esc(D.subjects[x.s])}</b> (${pp(x.gap)})`).join(', ')}. ${dn.length>1?'Fechar a maior distância primeiro rende mais nota do que polir uma matéria já forte.':'É onde está a nota que falta.'}`);
+  const bl=L.reduce((a,x)=>a+x.bl,0);if(bl/Nt>0.15)ex.push(`No conjunto, ${Math.round(bl/Nt*100)}% dos itens ficaram em branco. Em quase todos os casos de dúvida compensa marcar (o empate é 20% de chance de acerto com −0,25 por erro).`);
+  const few=L.filter(x=>x.N<30);if(few.length)ex.push(`Pouca amostra em ${few.map(x=>esc(D.subjects[x.s])).join(', ')} (menos de 30 itens): leia esses números como indício.`);
+  const miss=order.filter(s=>!done.includes(s));if(miss.length)ex.push(`Ainda sem dados: ${miss.map(s=>esc(D.subjects[s])).join(', ')}. O retrato geral fica completo quando todas as matérias tiverem bloco feito.`);
+  return `<section class="dg"><h2>Você × aprovados, todas as matérias</h2>
+  <div class="kpis"><div class="kpi"><div class="v">${f1(youT??pnT)}%</div><div class="l">Sua nota líquida média por matéria (${Nt} itens)</div></div>
+  <div class="kpi"><div class="v">${f1(paT)}%</div><div class="l">Acertos brutos gerais</div></div>
+  ${refT!=null?`<div class="kpi"><div class="v">${f1(refT)}%</div><div class="l">Média dos aprovados nas suas matérias</div></div><div class="kpi"><div class="v ${youT-refT>=0?'up':'dn'}">${pp(youT-refT)}</div><div class="l">Sua distância média</div></div>`:''}</div>
+  <h3>Nota líquida por matéria</h3><div class="lg"><span><i style="background:#b8962e"></i>Sua nota líquida</span><span><i style="background:var(--ink);width:2px"></i>Média dos aprovados (2024–2026)</span></div>
+  ${L.map(x=>bar(`${esc(D.subjects[x.s])} <span class="mut sm">${x.ac}/${x.N}</span>`,x.pn,`${D.subjects[x.s]}: nota líquida ${f1(x.pn)}% · ${x.ac} acertos, ${x.er} erros, ${x.bl} em branco${x.ref!=null?` · aprovados ${f1(x.ref)}% (${pp(x.gap)})`:''}${x.tp?` · ${x.ex} da prova real + ${x.tp} TPS`:''}`,x.ref)).join('')}
+  <p class="sm mut">Passe o mouse sobre a barra para ver os números. Cada matéria junta o bloco de provas reais e os itens TPS que você respondeu.</p>
+  <h3>O que isso quer dizer</h3><ul class="ex">${ex.map(x=>`<li>${x}</li>`).join('')}</ul></section>
+  <h2>Diagnóstico de cada matéria</h2><p class="sm mut">O mesmo painel da correção de cada matéria, agora com prova real + TPS. Clique para abrir.</p>
+  ${L.map(x=>`<details class="tps"><summary><b>${esc(D.subjects[x.s])}</b> <span class="mut sm">· nota líquida ${f1(x.pn)}%${x.gap!=null?` · ${pp(x.gap)} da média dos aprovados`:''}</span></summary>${diag(x.s,allRows(x.s),'Diagnóstico: '+D.subjects[x.s],x.tp?`${x.ex} itens da prova real + ${x.tp} itens TPS.`:'')}</details>`).join('')}`;
 }
 
 function results(){
@@ -395,7 +425,8 @@ function results(){
   <h2>Prioridades</h2><p class="sm mut">Prioridade = (5 − nível) × peso do tópico na matéria (incidência nas provas Cebraspe 2016–2024). Fraco + cai muito = topo.</p>
   <table class="stack"><thead><tr><th>#</th><th>Matéria</th><th>Tópico</th><th>Nível</th><th>Incidência</th></tr></thead><tbody>
   ${pri.slice(0,20).map((p,i)=>`<tr><td class="n">${i+1}</td><td>${esc(D.subjects[p.s])}</td><td>${esc(p.t)} ${esc(D.topicnames[p.s][p.t]||'')}</td><td><span class="tag lv${p.l}">${p.l}</span></td><td class="n">${Math.round(p.inc*100)}%</td></tr>`).join('')}</tbody></table>
-  <h2>Plano de estudos</h2><div class="row"><label>Horas por semana<input id="hw" type="number" min="3" max="80" value="${S.hw||20}"></label><label>Data da prova<input id="dt" type="date" value="${S.dt||''}"></label><button class="pri" id="gen">Gerar plano</button></div><div id="plan"></div>`;
+  <h2>Plano de estudos</h2><div class="row"><label>Horas por semana<input id="hw" type="number" min="3" max="80" value="${S.hw||20}"></label><label>Data da prova<input id="dt" type="date" value="${S.dt||''}"></label><button class="pri" id="gen">Gerar plano</button></div><div id="plan"></div>
+  ${overview(done)}`;
   document.getElementById('back').onclick=home;
   const gen=()=>{S.hw=+document.getElementById('hw').value||20;S.dt=document.getElementById('dt').value;save();plan(pri)};
   document.getElementById('gen').onclick=gen;if(S.dt)plan(pri);
