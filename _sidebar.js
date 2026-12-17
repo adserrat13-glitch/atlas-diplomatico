@@ -25,7 +25,7 @@
       label: 'IDIOMAS',
       links: [
         { href: '/gramatica.html',         icon: 'gramC2', name: 'Gramática C2' },
-        { href: '/rumo-c2.html',           icon: 'gramC2', name: 'Rumo ao C2 (30 dias)' },
+        { href: '/rumo-c2.html',           icon: 'gramC2', name: 'Rumo ao C2' },
         { href: '/ingles.html',            icon: 'lang',  name: 'Inglês' },
         { href: '/espanhol.html',          icon: 'flag',  name: 'Espanhol' },
         { href: '/speed-read.html',        icon: 'speed', name: 'Speed Read' },
