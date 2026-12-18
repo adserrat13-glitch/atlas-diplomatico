@@ -76,6 +76,11 @@ nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;paddi
 .hb .rl.you{background:#b8962e;opacity:1;width:3px}.hb .n{text-align:right;font-variant-numeric:tabular-nums}
 .hb:hover{background:rgba(255,255,255,.04)}.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:6px 0 8px}
 .lg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+.sb{display:grid;grid-template-columns:minmax(90px,34%) 1fr 64px 78px;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.sb>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sb .tr{position:relative;height:18px;display:flex;background:var(--bg);border:1px solid var(--ln);border-radius:4px}
+.sb .tr i{display:block;height:100%}.sb .tr i.a{background:#2f9e6b}.sb .tr i.e{background:#d9534f}.sb .tr i.b{background:#4b5160}
+.sb .rl{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--hi)}.sb .n{text-align:right;font-variant-numeric:tabular-nums}.sb:hover{background:rgba(255,255,255,.04)}
+.sb.off{color:var(--mut)}td.ok{color:var(--ok)}td.bd{color:var(--bad)}
 .ex li{margin:6px 0}.up{color:var(--ok)}.dn{color:var(--bad)}
 .autor{font-size:13px}.zr{font-size:13px;margin-top:4px}.zr.warnb{border-color:var(--bad);color:var(--bad)}.autor.on{border-color:var(--hi);color:var(--hi)}
 .tps{border:1px solid var(--ln);border-radius:10px;padding:10px 14px;margin:8px 0;background:rgba(255,255,255,0.03)}.tps summary{padding:4px 0}.tps table{margin:8px 0}.tps tr.mut td{color:var(--mut)}
@@ -235,16 +240,64 @@ function tpsHome(){
   return `<h2 id="tps">Banco TPS por tópico do edital</h2>
   <p class="sm">${tot.toLocaleString('pt-BR')} itens C/E dos TPS (2013–2026), separados nos tópicos do edital 2026. Treine um tópico por vez: cada tópico abre de uma só vez todos os itens que você ainda não respondeu. Quando um tópico acaba, ele passa a trazer os itens que você errou ou deixou em branco. <b>Acerto real</b> e nível contam só a 1ª vez que você respondeu cada item: refazer erros serve para corrigir (coluna “A corrigir”), não sobe a nota. Para medir de novo, use “Zerar e refazer”. O que você responde aqui entra no nível de cada tópico no resultado geral, junto com o bloco de provas reais.</p>
   <p class="sm mut">Os TPS não cobram Português e Inglês, por isso essas matérias não aparecem aqui. A separação por tópico foi feita automaticamente pelo assunto do item; alguns podem ter caído num tópico vizinho.</p>
+  ${tpsAnalysis()}
   ${cur&&T.items[cur.ids?.[0]]?`<p class="warn">Rodada TPS em andamento: ${esc(D.subjects[cur.s])} · ${esc(cur.t?tname(cur.s,cur.t):'rodada mista')}. <button class="pri" id="tcur">Continuar rodada</button></p>`:''}
   ${TPS_ORDER.map(s=>{const n=tpsN(s);if(!n)return'';const rs=tpsRows(s),st=rs.length?stats(rs):null;
    return `<details class="tps" data-o="${s}"${S.tps.open===s?' open':''}><summary><b>${esc(D.subjects[s])}</b> <span class="mut sm">· ${n} itens · ${rs.length} respondidos${st?` · ${Math.round(st.ac/st.N*100)}% de acerto`:''}</span></summary>
-   <div class="scroll"><table class="stack"><thead><tr><th>Tópico do edital</th><th>Itens</th><th>Feitos</th><th title="Acerto na 1ª vez que você respondeu cada item. Refazer erros não muda este número.">Acerto real</th><th>Nível</th><th title="Itens que você errou ou deixou em branco e ainda não acertou ao refazer">A corrigir</th><th></th></tr></thead><tbody>
-   ${D.order[s].map(t=>{const l=tpsPool(s,t);if(!l.length)return `<tr class="mut"><td>${esc(tname(s,t))}</td><td class="n">0</td><td></td><td></td><td></td><td></td><td class="sm">sem itens TPS</td></tr>`;
+   ${tpsTopicChart(s)}
+   <div class="scroll"><table class="stack"><thead><tr><th>Tópico do edital</th><th>Itens</th><th>Feitos</th><th title="Acertos na 1ª tentativa">Acertos</th><th title="Erros na 1ª tentativa (em branco não conta como erro)">Erros</th><th title="Acerto na 1ª vez que você respondeu cada item. Refazer erros não muda este número.">Acerto real</th><th>Nível</th><th title="Itens que você errou ou deixou em branco e ainda não acertou ao refazer">A corrigir</th><th></th></tr></thead><tbody>
+   ${D.order[s].map(t=>{const l=tpsPool(s,t);if(!l.length)return `<tr class="mut"><td>${esc(tname(s,t))}</td><td class="n">0</td><td></td><td></td><td></td><td></td><td></td><td></td><td class="sm">sem itens TPS</td></tr>`;
      const r=tpsRows(s,t),x=r.length?stats(r):null,wr=tpsRows(s,t,1).filter(z=>!z.ok).length,er=r.filter(z=>!z.ok).length;
-     return `<tr><td>${esc(tname(s,t))}</td><td class="n">${l.length}</td><td class="n">${r.length}</td><td class="n">${x?Math.round(x.ac/x.N*100)+'%':'–'}</td><td>${x?`<span class="tag lv${x.lvl}">${x.lvl}</span>`:''}</td>
+     return `<tr><td>${esc(tname(s,t))}</td><td class="n">${l.length}</td><td class="n">${r.length}</td><td class="n ok">${x?x.ac:''}</td><td class="n${x&&x.er?' bd':''}">${x?x.er+(x.bl?` <span class="mut sm" title="em branco">+${x.bl} br.</span>`:''):''}</td><td class="n">${x?Math.round(x.ac/x.N*100)+'%':'–'}</td><td>${x?`<span class="tag lv${x.lvl}">${x.lvl}</span>`:''}</td>
      <td class="n">${r.length?(er?`<span class="${wr?'res-bad':'res-ok'}" title="${er-wr} de ${er} erros já corrigidos">${wr?wr+' de '+er:'✓ '+er+' corrigidos'}</span>`:'0'):''}</td>
      <td><button data-ts="${s}" data-tt="${esc(t)}">${r.length<l.length?(r.length?'Continuar':'Treinar'):wr?'Refazer erros':'Revisar'}</button>${r.length?` <button class="zr" data-zs="${s}" data-zt="${esc(t)}" title="Nova medição: apaga suas respostas e a nota real deste tópico e começa de novo com todos os itens">Zerar e refazer</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
    <p><button data-ts="${s}" data-tt="">Rodada mista</button> <span class="sm mut">${RN} itens de vários tópicos, com mais peso para os que mais caem na prova e onde seu acerto está menor.</span></p></details>`}).join('')}`;
+}
+// ─── Análise do banco TPS × média dos aprovados (mesma referência da Análise Edital: editais 2024–2026 ponderados pelo nº de aprovados) ───
+const f1=v=>v.toFixed(1).replace('.',','),ppS=v=>(v>=0?'+':'−')+f1(Math.abs(v))+' p.p.';
+const qOf=s=>{const e=REF?.editais?.slice().sort((a,b)=>b.ano-a.ano).find(e=>e.por_disciplina?.[s]?.total_questoes);return e?e.por_disciplina[s].total_questoes:null};
+const sbar=(lab,ac,er,bl,N,ref,tip,gap)=>{const w=v=>N?v/N*100:0;return `<div class="sb${N?'':' off'}" title="${esc(tip)}"><span>${lab}</span><span class="tr">${N?`<i class="a" style="width:${w(ac)}%"></i><i class="e" style="width:${w(er)}%"></i><i class="b" style="width:${w(bl)}%"></i>`:''}${ref!=null?`<span class="rl" style="left:calc(${Math.min(100,ref)}% - 1px)"></span>`:''}</span><span class="n">${N?Math.round(ac/N*100)+'%':'–'}</span><span class="n sm ${gap==null?'mut':gap>=0?'up':'dn'}">${gap==null?(N?'':'sem dados'):ppS(gap)}</span></div>`};
+const sbLegend=`<div class="lg"><span><i style="background:#2f9e6b"></i>Acertos</span><span><i style="background:#d9534f"></i>Erros</span><span><i style="background:#4b5160"></i>Em branco</span><span><i style="background:var(--hi);width:2px"></i>Média dos aprovados (2024–2026)</span></div>`;
+function tpsTopic(s){const R=refOf(s),Q=qOf(s);return D.order[s].map(t=>{const l=tpsPool(s,t);if(!l.length)return null;const r=tpsRows(s,t),x=r.length?stats(r):null,inc=D.incidence[s]?.[t]||0;
+  const acc=x?x.ac/x.N*100:null;return {t,pool:l.length,n:r.length,x,acc,inc,gap:R&&x?acc-R.avg:null,pts:R&&x&&Q?Math.max(0,(R.avg-acc)/100)*inc*Q:null}}).filter(Boolean)}
+function tpsTopicChart(s){const L=tpsTopic(s).filter(z=>z.n);if(!L.length)return'';const R=refOf(s);
+  return `<h3>Acertos e erros por tópico</h3>${sbLegend}${L.map(z=>sbar(`${esc(z.t)} <span class="mut sm">${esc(D.topicnames[s][z.t]||'')}</span>`,z.x.ac,z.x.er,z.x.bl,z.x.N,R?R.avg:null,
+   `${tname(s,z.t)}: ${z.x.ac} acertos, ${z.x.er} erros, ${z.x.bl} em branco de ${z.x.N} feitos (${z.pool} no banco)${R?` · aprovados ${f1(R.avg)}%`:''}${z.inc?` · ${Math.round(z.inc*100)}% dos itens da matéria na prova`:''}`,z.gap)).join('')}
+   <p class="sm mut">A linha dourada é a média dos aprovados na matéria inteira; o edital não divulga média por tópico.</p>`}
+function tpsAnalysis(){
+  if(!REF?.editais)return'';
+  const M=TPS_ORDER.filter(s=>tpsN(s)).map(s=>{const rs=tpsRows(s),x=rs.length?stats(rs):null,R=refOf(s);return {s,x,R,acc:x?x.ac/x.N*100:null,gap:x&&R?x.ac/x.N*100-R.avg:null}});
+  const on=M.filter(m=>m.x),tot=on.reduce((a,m)=>({N:a.N+m.x.N,ac:a.ac+m.x.ac,er:a.er+m.x.er,bl:a.bl+m.x.bl}),{N:0,ac:0,er:0,bl:0});
+  const head=`<section class="dg"><h2>Você × aprovados no banco TPS</h2><p class="sm mut">Referência: média de acerto dos convocados para a 2ª fase nos editais de 2024, 2025 e 2026 (${REF.media_combinada?.num_aprovados_amostra||404} candidatos), ponderada pelo número de aprovados, a mesma da Análise Edital. Conta só a 1ª tentativa de cada item.</p>`;
+  if(!on.length)return head+`<p class="sm">Responda itens de qualquer matéria abaixo para ver aqui a comparação com os aprovados.</p>${sbLegend}${M.map(m=>sbar(esc(D.subjects[m.s]),0,0,0,0,m.R?m.R.avg:null,`${D.subjects[m.s]}: aprovados ${m.R?f1(m.R.avg)+'%':'—'}`,null)).join('')}</section>`;
+  const wr=on.filter(m=>m.gap!=null),youT=wr.reduce((a,m)=>a+m.acc,0)/wr.length,refT=wr.reduce((a,m)=>a+m.R.avg,0)/wr.length;
+  const ex=[];
+  ex.push(`${youT-refT>=0?`<span class="up">Nas matérias que você já treinou está ${f1(youT-refT)} p.p. acima</span>`:`<span class="dn">Nas matérias que você já treinou está ${f1(refT-youT)} p.p. abaixo</span>`} da média dos aprovados (${f1(youT)}% contra ${f1(refT)}%, média simples por matéria).`);
+  const dn=wr.filter(m=>m.gap<0).sort((a,b)=>a.gap-b.gap),up=wr.filter(m=>m.gap>=0).sort((a,b)=>b.gap-a.gap);
+  if(dn.length)ex.push(`Abaixo dos aprovados: ${dn.map(m=>{const Q=qOf(m.s);return `<b>${esc(D.subjects[m.s])}</b> (${ppS(m.gap)}${Q?`, ≈ ${f1(-m.gap/100*Q)} acertos a menos nas ${Q} questões da prova`:''})`}).join(', ')}.`);
+  if(up.length)ex.push(`No nível dos aprovados: ${up.map(m=>`<b>${esc(D.subjects[m.s])}</b> (${ppS(m.gap)})`).join(', ')}. Aqui basta manter.`);
+  const few=on.filter(m=>m.x.N<30);if(few.length)ex.push(`Pouca amostra em ${few.map(m=>`${esc(D.subjects[m.s])} (${m.x.N} itens)`).join(', ')}: com menos de 30 itens o número ainda oscila muito; leia como indício.`);
+  const miss=M.filter(m=>!m.x);if(miss.length)ex.push(`Ainda sem nenhum item: ${miss.map(m=>esc(D.subjects[m.s])).join(', ')}. Sem isso não dá para saber onde você está nelas.`);
+  if(tot.er)ex.push(`Seus erros: ${tot.er} de ${tot.N} itens (${f1(tot.er/tot.N*100)}%). Na prova, cada erro ainda tira 0,25 ponto: reduzir erros (estudando o tópico ou deixando em branco o que é chute puro) sobe a nota líquida.`);
+  // onde avançar: tópicos treinados abaixo da média, pesados pelo quanto caem; e tópicos que caem muito e você não treinou
+  const T2=on.flatMap(m=>tpsTopic(m.s).map(z=>({...z,s:m.s})));
+  const weak=T2.filter(z=>z.n>=5&&z.pts>0).sort((a,b)=>b.pts-a.pts).slice(0,6);
+  const fresh=M.flatMap(m=>tpsTopic(m.s).filter(z=>!z.n).map(z=>({...z,s:m.s,q:(qOf(m.s)||0)*z.inc}))).sort((a,b)=>b.q-a.q).slice(0,6);
+  const row=(z,txt)=>`<li><b>${esc(D.subjects[z.s])} · ${esc(tname(z.s,z.t))}</b> — ${txt} <button class="sm" data-ts="${z.s}" data-tt="${esc(z.t)}" style="min-height:32px;padding:2px 10px">Treinar</button></li>`;
+  return head+`<div class="kpis"><div class="kpi"><div class="v">${tot.N}</div><div class="l">Itens respondidos</div></div>
+  <div class="kpi"><div class="v up">${tot.ac}</div><div class="l">Acertos (${f1(tot.ac/tot.N*100)}%)</div></div>
+  <div class="kpi"><div class="v dn">${tot.er}</div><div class="l">Erros (${f1(tot.er/tot.N*100)}%)</div></div>
+  ${tot.bl?`<div class="kpi"><div class="v">${tot.bl}</div><div class="l">Em branco</div></div>`:''}
+  <div class="kpi"><div class="v ${youT-refT>=0?'up':'dn'}">${ppS(youT-refT)}</div><div class="l">Distância média dos aprovados</div></div></div>
+  <h3>Acertos e erros por matéria</h3>${sbLegend}
+  ${M.map(m=>m.x?sbar(`${esc(D.subjects[m.s])} <span class="mut sm">${m.x.N} itens</span>`,m.x.ac,m.x.er,m.x.bl,m.x.N,m.R?m.R.avg:null,`${D.subjects[m.s]}: ${m.x.ac} acertos, ${m.x.er} erros, ${m.x.bl} em branco de ${m.x.N}${m.R?` · aprovados ${f1(m.R.avg)}% (${ppS(m.gap)})`:''}`,m.gap)
+    :sbar(`${esc(D.subjects[m.s])} <span class="mut sm">0 itens</span>`,0,0,0,0,m.R?m.R.avg:null,`${D.subjects[m.s]}: aprovados ${m.R?f1(m.R.avg)+'%':'—'}`,null)).join('')}
+  <p class="sm mut">Verde = acertos, vermelho = erros, cinza = em branco, sobre os itens que você fez. À direita, seu acerto e a distância para a média dos aprovados. Passe o mouse para ver os números.</p>
+  <h3>O que isso quer dizer</h3><ul class="ex">${ex.map(x=>`<li>${x}</li>`).join('')}</ul>
+  <h3>Onde avançar</h3>
+  ${weak.length?`<p class="sm mut">Tópicos com 5+ itens feitos e acerto abaixo da média dos aprovados, ordenados pelos acertos que valem na prova (distância × quanto o tópico cai).</p><ol class="ex">${weak.map(z=>row(z,`${f1(z.acc)}% (${z.x.ac} acertos, ${z.x.er} erros em ${z.n}) · ${ppS(z.gap)} · vale ≈ ${f1(z.pts)} acerto(s) na prova`)).join('')}</ol>`:`<p class="sm">Nenhum tópico treinado (5+ itens) está abaixo da média dos aprovados.</p>`}
+  ${fresh.length?`<p class="sm mut">Tópicos que mais caem e que você ainda não treinou:</p><ol class="ex">${fresh.map(z=>row(z,`≈ ${f1(z.q)} questão(ões) por prova · ${z.pool} itens no banco`)).join('')}</ol>`:''}
+  </section>`;
 }
 function pickTps(s,t){
   const pool=tpsPool(s,t),a=S.tps.a,sh=l=>l.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
