@@ -153,9 +153,22 @@ let curBlock=null;
 addEventListener('pagehide',()=>{if(curBlock)stashSess(curBlock)});
 const nItems=s=>D.sel.filter(x=>x.subj===s).length;
 // ─── Banco TPS: itens dos TPS classificados por tópico do edital ───
+// Uma vez: antes de existir S.tps.f, refazer erros sobrescrevia a resposta. Reconstrói a 1ª tentativa
+// pelas sessões gravadas: item que aparece como erro em alguma sessão TPS foi errado na 1ª vez
+// (só erros voltam ao refazer); os demais ficam com a resposta atual.
+async function tpsMigrateFirst(){
+  if(S.tps.fv||!T)return;const ids=Object.keys(S.tps.a);
+  if(ids.length){let ses;try{const u=await DB.getUser();ses=u?await DB.getSessions(u.id):null}catch(e){ses=null}
+    if(!ses)return;const wrong={};
+    for(const x of ses.slice().reverse())if(x.type==='diagnostico'&&String(x.deck||'').startsWith('DIAGNOSTICO CACD - TPS - '))
+      for(const w of x.wrong_items||[])if(!(w.q in wrong))wrong[w.q]=w.userAns;
+    for(const id of ids){if(S.tps.f[id])continue;const o=T.items[id],u=o&&wrong[o.x];S.tps.f[id]=u?u+'d':S.tps.a[id]}}
+  S.tps.fv=1;save();
+}
 const tpsPool=(s,t)=>!T?[]:t?(T.by[s]?.[t]||[]):Object.values(T.by[s]||{}).flat();
 const tpsN=s=>tpsPool(s).length;
-const tpsRows=(s,t)=>{if(!T||!S.tps)return[];const out=[];for(const o of tpsPool(s,t)){const v=S.tps.a[o.id];if(!v)continue;const r=v[0]==='B'?null:v[0];
+// S.tps.f = 1ª tentativa de cada item (nota real, nunca sobrescrita ao refazer erros); S.tps.a = resposta mais recente (o que ainda falta corrigir)
+const tpsRows=(s,t,now)=>{if(!T||!S.tps)return[];const out=[];for(const o of tpsPool(s,t)){const v=now?S.tps.a[o.id]:(S.tps.f[o.id]||S.tps.a[o.id]);if(!v)continue;const r=v[0]==='B'?null:v[0];
   out.push({tps:1,o,q:{year:o.f,q:''},i:0,t:o.x,g:o.g,r,c:r?(CV[v[1]]||'duvida'):null,ok:r===o.g,topic:o.t})}return out};
 const examRows=s=>S.blocks[s]?.done?score(s):[];
 const allRows=s=>[...examRows(s),...tpsRows(s)];
@@ -185,12 +198,12 @@ function home(){
   app.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>tpsRound(b.dataset.ts,b.dataset.tt));
   app.querySelectorAll('[data-zs]').forEach(b=>b.onclick=()=>{const s=b.dataset.zs,t=b.dataset.zt;
     if(!b.dataset.c){b.dataset.c=1;b.textContent='Confirmar: apagar respostas';b.classList.add('warnb');return}
-    for(const o of tpsPool(s,t))delete S.tps.a[o.id];if(S.tps.cur&&S.tps.cur.s===s&&S.tps.cur.t===t)S.tps.cur=null;
+    for(const o of tpsPool(s,t)){delete S.tps.a[o.id];delete S.tps.f[o.id]}if(S.tps.cur&&S.tps.cur.s===s&&S.tps.cur.t===t)S.tps.cur=null;
     save();ProgressSync.flush('__diag_cacd__');tpsRound(s,t)});
   app.querySelectorAll('details[data-o]').forEach(d=>d.ontoggle=()=>{if(d.open)S.tps.open=d.dataset.o;else if(S.tps.open===d.dataset.o)S.tps.open=null});
   document.getElementById('tcur')?.addEventListener('click',()=>tpsRound(S.tps.cur.s,S.tps.cur.t));
   document.getElementById('res')?.addEventListener('click',results);
-  document.getElementById('reset').onclick=e=>{if(e.target.dataset.c){S={blocks:{},tps:{a:{}}};save();home()}else{e.target.dataset.c=1;e.target.textContent='Clique de novo para confirmar'}};
+  document.getElementById('reset').onclick=e=>{if(e.target.dataset.c){S={blocks:{},tps:{a:{},f:{},fv:1}};save();home()}else{e.target.dataset.c=1;e.target.textContent='Clique de novo para confirmar'}};
   scrollTo(0,0);
 }
 
@@ -220,16 +233,17 @@ function block(s){
 function tpsHome(){
   const tot=TPS_ORDER.reduce((a,s)=>a+tpsN(s),0),cur=S.tps.cur;
   return `<h2 id="tps">Banco TPS por tópico do edital</h2>
-  <p class="sm">${tot.toLocaleString('pt-BR')} itens C/E dos TPS (2013–2026), separados nos tópicos do edital 2026. Treine um tópico por vez: cada tópico abre de uma só vez todos os itens que você ainda não respondeu. Quando um tópico acaba, ele passa a trazer os itens que você errou ou deixou em branco. O que você responde aqui entra no nível de cada tópico no resultado geral, junto com o bloco de provas reais.</p>
+  <p class="sm">${tot.toLocaleString('pt-BR')} itens C/E dos TPS (2013–2026), separados nos tópicos do edital 2026. Treine um tópico por vez: cada tópico abre de uma só vez todos os itens que você ainda não respondeu. Quando um tópico acaba, ele passa a trazer os itens que você errou ou deixou em branco. <b>Acerto real</b> e nível contam só a 1ª vez que você respondeu cada item: refazer erros serve para corrigir (coluna “A corrigir”), não sobe a nota. Para medir de novo, use “Zerar e refazer”. O que você responde aqui entra no nível de cada tópico no resultado geral, junto com o bloco de provas reais.</p>
   <p class="sm mut">Os TPS não cobram Português e Inglês, por isso essas matérias não aparecem aqui. A separação por tópico foi feita automaticamente pelo assunto do item; alguns podem ter caído num tópico vizinho.</p>
   ${cur&&T.items[cur.ids?.[0]]?`<p class="warn">Rodada TPS em andamento: ${esc(D.subjects[cur.s])} · ${esc(cur.t?tname(cur.s,cur.t):'rodada mista')}. <button class="pri" id="tcur">Continuar rodada</button></p>`:''}
   ${TPS_ORDER.map(s=>{const n=tpsN(s);if(!n)return'';const rs=tpsRows(s),st=rs.length?stats(rs):null;
    return `<details class="tps" data-o="${s}"${S.tps.open===s?' open':''}><summary><b>${esc(D.subjects[s])}</b> <span class="mut sm">· ${n} itens · ${rs.length} respondidos${st?` · ${Math.round(st.ac/st.N*100)}% de acerto`:''}</span></summary>
-   <div class="scroll"><table class="stack"><thead><tr><th>Tópico do edital</th><th>Itens</th><th>Feitos</th><th>Acerto</th><th>Nível</th><th></th></tr></thead><tbody>
-   ${D.order[s].map(t=>{const l=tpsPool(s,t);if(!l.length)return `<tr class="mut"><td>${esc(tname(s,t))}</td><td class="n">0</td><td></td><td></td><td></td><td class="sm">sem itens TPS</td></tr>`;
-     const r=tpsRows(s,t),x=r.length?stats(r):null,wr=r.filter(z=>!z.ok).length;
+   <div class="scroll"><table class="stack"><thead><tr><th>Tópico do edital</th><th>Itens</th><th>Feitos</th><th title="Acerto na 1ª vez que você respondeu cada item. Refazer erros não muda este número.">Acerto real</th><th>Nível</th><th title="Itens que você errou ou deixou em branco e ainda não acertou ao refazer">A corrigir</th><th></th></tr></thead><tbody>
+   ${D.order[s].map(t=>{const l=tpsPool(s,t);if(!l.length)return `<tr class="mut"><td>${esc(tname(s,t))}</td><td class="n">0</td><td></td><td></td><td></td><td></td><td class="sm">sem itens TPS</td></tr>`;
+     const r=tpsRows(s,t),x=r.length?stats(r):null,wr=tpsRows(s,t,1).filter(z=>!z.ok).length,er=r.filter(z=>!z.ok).length;
      return `<tr><td>${esc(tname(s,t))}</td><td class="n">${l.length}</td><td class="n">${r.length}</td><td class="n">${x?Math.round(x.ac/x.N*100)+'%':'–'}</td><td>${x?`<span class="tag lv${x.lvl}">${x.lvl}</span>`:''}</td>
-     <td><button data-ts="${s}" data-tt="${esc(t)}">${r.length<l.length?(r.length?'Continuar':'Treinar'):wr?'Refazer erros':'Revisar'}</button>${r.length?` <button class="zr" data-zs="${s}" data-zt="${esc(t)}" title="Apaga suas respostas deste tópico e começa de novo com todos os itens">Zerar e refazer</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
+     <td class="n">${r.length?(er?`<span class="${wr?'res-bad':'res-ok'}" title="${er-wr} de ${er} erros já corrigidos">${wr?wr+' de '+er:'✓ '+er+' corrigidos'}</span>`:'0'):''}</td>
+     <td><button data-ts="${s}" data-tt="${esc(t)}">${r.length<l.length?(r.length?'Continuar':'Treinar'):wr?'Refazer erros':'Revisar'}</button>${r.length?` <button class="zr" data-zs="${s}" data-zt="${esc(t)}" title="Nova medição: apaga suas respostas e a nota real deste tópico e começa de novo com todos os itens">Zerar e refazer</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
    <p><button data-ts="${s}" data-tt="">Rodada mista</button> <span class="sm mut">${RN} itens de vários tópicos, com mais peso para os que mais caem na prova e onde seu acerto está menor.</span></p></details>`}).join('')}`;
 }
 function pickTps(s,t){
@@ -269,7 +283,7 @@ function tpsRound(s,t){
 function tpsFinish(){
   clearInterval(tick);bar.hidden=true;const R=S.tps.cur;if(!R)return home();
   const rows=R.ids.map(id=>{const o=T.items[id],a=R.ans[id]||{},r=a.r&&a.r!=='B'?a.r:null,c=r?(a.c||'duvida'):null;
-    S.tps.a[id]=r?r+CK[c]:'B';return {o,t:o.x,g:o.g,r,c,ok:r===o.g,topic:o.t}});
+    const first=!S.tps.f[id];S.tps.a[id]=r?r+CK[c]:'B';if(first)S.tps.f[id]=S.tps.a[id];return {first,o,t:o.x,g:o.g,r,c,ok:r===o.g,topic:o.t}});
   S.tps.cur=null;S.tps.open=R.s;save();ProgressSync.flush('__diag_cacd__');
   const ans=rows.filter(x=>x.r),ok=ans.filter(x=>x.ok);
   if(ans.length)Promise.resolve().then(()=>DB.addSession({type:'diagnostico',deck:'DIAGNOSTICO CACD - TPS - '+R.s,subject:R.s,total:ans.length,correct:ok.length,wrong:ans.length-ok.length,
@@ -281,7 +295,7 @@ function tpsReview(s,t,rows){
   const st=stats(rows);
   app.innerHTML=`<p><button id="back">← Matérias</button></p><div class="eyebrow">Banco TPS · ${esc(D.subjects[s])}</div><h1>${esc(t?tname(s,t):'Rodada mista')}: nível ${st.lvl}</h1>
   <p>${LVL[st.lvl]}. Nota Cebraspe ${st.nota.toFixed(2)} de ${st.N} (${st.ac} acertos, ${st.er} erros, ${st.bl} em branco). ${st.ce} erro(s) com certeza.</p>
-  <p class="sm mut">Essas respostas já entraram no nível do tópico no resultado geral.</p>
+  <p class="sm mut">${rows.some(x=>x.first)?'Itens respondidos pela 1ª vez entram no acerto real e no nível do tópico.':''}${rows.some(x=>!x.first)?` ${rows.filter(x=>!x.first).length} item(ns) eram erros sendo refeitos: contam só para a coluna “A corrigir”, não mudam a nota real.`:''}</p>
   ${rows.map((x,n)=>`<div class="it"${x.r&&!x.ok&&x.c==='certeza'?' style="border-left:4px solid var(--bad);padding-left:10px"':''}><div class="sm mut">Item ${n+1} · ${esc(x.o.f)} · ${esc(tname(s,x.o.t))}</div><div>${ttsT('tps',x.o.id)} ${esc(x.t)}</div>
   <div class="sm">Gabarito <b>${x.g}</b> · sua resposta ${x.r?`<b class="${x.ok?'res-ok':'res-bad'}">${x.r}</b> (${cname(x.c)})`:'em branco'}</div>${x.o.j?`<div class="sm mut">${ttsT('tpsj',x.o.id)} ${esc(x.o.j)}</div>`:''}</div>`).join('')}
   <p style="margin-top:24px"><button class="pri" id="again">Próxima rodada</button> <button id="back2">Voltar às matérias</button></p>`;
@@ -451,7 +465,7 @@ function plan(pri){
   <h3>Quando refazer o diagnóstico</h3><p class="sm">Refaça este teste no fim da fase 1 (por volta de ${wk(w1)}) e no fim da fase 2 (${wk(w2)}). Antes de refazer, apague o progresso. Faça uma prova completa e cronometrada (7 h) que não esteja neste teste — por exemplo, a de 2026 — como simulado na semana ${Math.max(1,weeks-3)} (${wk(Math.max(1,weeks-3))}).</p>`;
 }
 
-Promise.resolve(JSON.parse(document.getElementById('data').textContent)).then(async j=>{D=j;await DB.requireAuth();await refP;await tpsP;S=await ProgressSync.load('cacd-diag','__diag_cacd__')||{blocks:{}};S.blocks=S.blocks||{};S.tps=S.tps||{a:{}};S.tps.a=S.tps.a||{};for(const b of Object.values(S.blocks))if(!b.logged){b.logged=Object.entries(b.ans||{}).filter(([,v])=>v.r&&v.r!=='B').map(([k])=>k);b.tl=b.left}await recoverSess();home()}).catch(()=>{app.innerHTML='<h1>Teste de nivelamento CACD</h1><p class="res-bad">Não foi possível carregar as questões. Recarregue a página.</p>'});
+Promise.resolve(JSON.parse(document.getElementById('data').textContent)).then(async j=>{D=j;await DB.requireAuth();await refP;await tpsP;S=await ProgressSync.load('cacd-diag','__diag_cacd__')||{blocks:{}};S.blocks=S.blocks||{};S.tps=S.tps||{a:{}};S.tps.a=S.tps.a||{};S.tps.f=S.tps.f||{};await tpsMigrateFirst();for(const b of Object.values(S.blocks))if(!b.logged){b.logged=Object.entries(b.ans||{}).filter(([,v])=>v.r&&v.r!=='B').map(([k])=>k);b.tl=b.left}await recoverSess();home()}).catch(()=>{app.innerHTML='<h1>Teste de nivelamento CACD</h1><p class="res-bad">Não foi possível carregar as questões. Recarregue a página.</p>'});
 }
 </script>
 <script>
