@@ -6,33 +6,27 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
 <script src="js/progress-sync.js"></script>
+
+<meta name="claude:search" content="Página de estudo de gramática inglesa avançada, com explicações em português. Tem 37 tópicos com flashcards, aula regra por regra, exercícios em cartões com correção na hora (montar a frase na ordem certa, escolher, achar o erro e escrever), quiz cronometrado, simulado, revisão de erros e tabelas de referência pesquisáveis.">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 
-:root{color-scheme:light dark;--bg:light-dark(#fff,#10151c);--ink:light-dark(#151a22,#e8ecf2);--mut:light-dark(#5b6472,#9aa4b2);--line:light-dark(#e3e6ea,#2a323d);--hd:#0f2a4a;--pen:#d6402f;--ok:#1f7a4d;--card:light-dark(#f7f8fa,#171e27)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10151c);--ink:light-dark(#151a22,#e8ecf2);--mut:light-dark(#5b6472,#9aa4b2);--line:light-dark(#e3e6ea,#2a323d);--hd:#0f2a4a;--pen:light-dark(#c93a2a,#ff6f5e);--ok:#1f7a4d;--okt:light-dark(#17603b,#5fcf95);--card:light-dark(#f7f8fa,#171e27)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Literata,Georgia,serif;line-height:1.1;text-wrap:balance;margin:0 0 .4em}
 .band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
-.wrap{max-width:880px;margin:auto}
+.wrap{max-width:960px;margin:auto}
 header{background:var(--hd);color:#fff}
 header h1{font-size:clamp(32px,5vw,48px)}
 header p{color:#c9d6e6;max-width:62ch}
-.q{border-bottom:1px solid var(--line);padding:22px 0}
 .tag{font-size:13px;color:var(--mut)}
 .tag b{color:var(--pen);font-weight:600}
 .st{font-family:Literata,Georgia,serif;font-size:19px;margin:6px 0 12px}
-.opts{display:grid;gap:8px}
-.opts label{display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--card)}
-.opts input{width:18px;height:18px;flex:none;accent-color:var(--hd)}
-.opts label.right{border-color:var(--ok);background:light-dark(#e8f5ee,#13281e)}
-.opts label.wrong{border-color:var(--pen);background:light-dark(#fdecea,#2e1715)}
-.ex{display:none;margin-top:10px;padding:10px 14px;border-left:3px solid var(--pen);background:var(--card);font-size:15px}
-.done .ex{display:block}
-.act{font:600 16px Inter,sans-serif;min-height:48px;padding:0 26px;border:0;border-radius:8px;background:var(--pen);color:#fff;cursor:pointer;margin:24px 10px 0 0}
+.act{font:600 16px Inter,sans-serif;min-height:48px;padding:0 26px;border:0;border-radius:8px;background:#c93a2a;color:#fff;cursor:pointer;margin:24px 10px 0 0}
 .act.alt{background:var(--hd)}
-button:focus-visible,.opts label:focus-within{outline:3px solid #6aa0ff;outline-offset:2px}
+button:focus-visible{outline:3px solid #6aa0ff;outline-offset:2px}
 #res{display:none;margin-top:28px}
 .score{font-family:Literata,serif;font-size:clamp(44px,8vw,72px);font-weight:700;color:var(--pen)}
 .err{padding:12px 0;border-bottom:1px solid var(--line)}
@@ -48,6 +42,34 @@ button:focus-visible,.opts label:focus-within{outline:3px solid #6aa0ff;outline-
 .stats b{display:block;font-family:Literata,Georgia,serif;font-size:28px;color:var(--pen);line-height:1.1}
 .stats span{font-size:13px;color:var(--mut)}
 .lvbars{display:grid;gap:6px;margin-top:16px}.lvbars>div{display:grid;grid-template-columns:32px 1fr 44px;align-items:center;gap:10px;font-size:13px;font-weight:600}.lvbars .bar{margin:0}.lvbars small{color:var(--mut);font-weight:400}
+/* exercícios em cartões */
+.extop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.kf:not([hidden]){display:flex;flex-wrap:wrap;gap:6px}
+.kf button,.snd{min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}
+.kf button span{color:var(--mut);font-weight:400}
+.kf button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.kf button[aria-pressed=true] span{color:inherit}
+.snd{border-color:transparent;color:var(--mut);padding:0 6px}
+.exs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:14px;margin-top:8px}
+.ex{border:1.5px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.ex.ok{border-color:var(--ok)}.ex.bad{border-color:var(--pen)}
+.ex .k{font-size:13px;color:var(--mut)}.ex .k b{color:var(--pen);font-weight:600}.was{color:var(--okt)}
+.ex .qq{font-size:19px;font-weight:600;line-height:1.4}.ex .qq small{font-size:14px;font-weight:400;color:var(--mut)}
+.ex .opts{display:flex;flex-wrap:wrap;gap:8px}
+.ex .opts>button,.tok{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:44px;font:17px/1.3 Inter,sans-serif;text-align:left;cursor:pointer}
+.ex .opts>button:hover:not(:disabled),.tok:hover:not(:disabled){border-color:var(--mut)}
+.ex .opts>button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.ex .opts>button.bad{background:#c93a2a;border-color:#c93a2a;color:#fff}
+.ex button:disabled{cursor:default}
+.built{min-height:60px;border:1.5px dashed var(--mut);border-radius:8px;padding:6px;display:flex;flex-wrap:wrap;gap:6px}
+.built .tok{background:var(--bg)}.built .tok.y{border-color:var(--ok)}.built .tok.x{border-color:var(--pen);color:var(--pen)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 16px;min-height:44px;font:600 16px Inter,sans-serif;cursor:pointer}
+.btn.alt{background:var(--card);color:var(--ink);border-color:var(--line)}.btn:disabled{opacity:.4}
+.fb{font-size:15px}.fb:empty{display:none}.fb.ok{color:var(--okt)}.fb.bad{color:var(--pen)}
+.fb .why{display:block;color:var(--ink);margin-top:4px}
+.say{border:0;background:none;color:var(--hdt);font:600 14px Inter,sans-serif;min-height:36px;padding:0 6px;cursor:pointer}
+.ex .ty{max-width:none}.rt{display:inline!important;color:var(--okt)}
+.ex button:focus-visible,.kf button:focus-visible,.snd:focus-visible{outline:3px solid #6aa0ff;outline-offset:2px}
 .act:disabled{opacity:.45;cursor:default}
 .lnk{display:inline-flex;align-items:center;text-decoration:none}
 .kind{font-size:12px;font-weight:600;color:var(--hd);background:light-dark(#e6edf6,#1c2a3c);padding:1px 7px;border-radius:10px}
@@ -76,7 +98,7 @@ tbody tr:nth-child(even){background:var(--card)}
 #grid button .tt{flex:1}
 #grid button .pc{flex:none;font-size:12px;color:#cfe0f3;font-weight:600}
 #grid button.done{background:#ffffff33}
-#grid button.cur{background:#fff;color:var(--hd)}#grid button.cur .n,#grid button.cur .pc{color:var(--pen)}
+#grid button.cur{background:#fff;color:var(--hd)}#grid button.cur .n,#grid button.cur .pc{color:#c93a2a}
 .dbtn{display:flex;flex-wrap:wrap;gap:0 4px}
 .act.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
 .wk{background:none;border:0;padding:0;font:600 16px Inter,sans-serif;color:var(--ink);cursor:pointer;text-align:left;display:block;min-height:32px}
@@ -86,7 +108,7 @@ tbody tr:nth-child(even){background:var(--card)}
 .modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 22px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px}
 .modes button{min-height:46px;border:0;border-radius:8px;background:none;color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
 .modes button span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line);font-size:12px}
-.modes button[aria-selected=true]{background:var(--hd);color:#fff}.modes button[aria-selected=true] span{background:var(--pen);color:#fff}
+.modes button[aria-selected=true]{background:var(--hd);color:#fff}.modes button[aria-selected=true] span{background:#c93a2a;color:#fff}
 .modes button[data-m=kh][aria-selected=true]{background:#46178f}
 .pbar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
 .center{text-align:center}
@@ -94,7 +116,7 @@ tbody tr:nth-child(even){background:var(--card)}
 .fctop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:20px;overflow:hidden}
 .seg button{min-height:38px;padding:0 16px;border:0;background:var(--card);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--pen);color:#fff}
+.seg button[aria-pressed=true]{background:#c93a2a;color:#fff}
 .fcwrap{perspective:1400px;margin:18px 0}
 .card{position:relative;min-height:300px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,.7,.3,1);border-radius:16px}
 .card.on{transform:rotateY(180deg)}
@@ -126,8 +148,8 @@ tbody tr:nth-child(even){background:var(--card)}
 .slide h3{font-size:24px;margin-bottom:10px}.slide.warn h3{color:var(--pen)}
 .slide p{font-size:17px;line-height:1.75;margin:0}
 .sn{font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
-.bad{background:light-dark(#fdecea,#3a1a17);color:light-dark(#a3271b,#ffb3a8);padding:1px 6px;border-radius:5px;text-decoration:line-through;text-decoration-thickness:1px;white-space:nowrap}
-.good{background:light-dark(#e3f4ea,#13281e);color:light-dark(#17603b,#8fe0b3);padding:1px 6px;border-radius:5px;font-weight:600}
+span.bad{background:light-dark(#fdecea,#3a1a17);color:light-dark(#a3271b,#ffb3a8);padding:1px 6px;border-radius:5px;text-decoration:line-through;text-decoration-thickness:1px;white-space:nowrap}
+span.good{background:light-dark(#e3f4ea,#13281e);color:light-dark(#17603b,#8fe0b3);padding:1px 6px;border-radius:5px;font-weight:600}
 .actrow{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px}.actrow .act{margin-top:10px}
 .lnkbtn{background:none;border:0;color:var(--pen);font:600 14px Inter,sans-serif;text-decoration:underline;cursor:pointer;min-height:44px;margin-top:10px}
 /* exercícios */
@@ -171,14 +193,15 @@ tbody tr:nth-child(even){background:var(--card)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 p{margin-block:1em}
+
 /* ── Atlas nav ── */
-nav{position:sticky;top:0;z-index:200;height:52px;background:#000;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;padding:0 16px;gap:2px;overflow-x:auto;scrollbar-width:none;font-family:Inter,system-ui,sans-serif}
-nav::-webkit-scrollbar{display:none}
+nav.atlas-nav{position:sticky;top:0;z-index:200;height:52px;background:#000;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;padding:0 16px;gap:2px;overflow-x:auto;scrollbar-width:none;font-family:Inter,system-ui,sans-serif}
+nav.atlas-nav::-webkit-scrollbar{display:none}
 .nav-logo{font-size:13px;font-weight:900;letter-spacing:2.5px;margin-right:14px;white-space:nowrap;flex-shrink:0;color:#fff}
 .nav-logo span{text-decoration:underline}
-nav a{color:#888;text-decoration:none;font-size:11px;font-weight:600;padding:5px 9px;border-radius:6px;transition:.15s;white-space:nowrap;flex-shrink:0;letter-spacing:.3px}
-nav a:hover{color:#fff;background:rgba(255,255,255,0.06)}
-nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;padding-bottom:3px}
+nav.atlas-nav a{color:#888;text-decoration:none;font-size:11px;font-weight:600;padding:5px 9px;border-radius:6px;transition:.15s;white-space:nowrap;flex-shrink:0;letter-spacing:.3px}
+nav.atlas-nav a:hover{color:#fff;background:rgba(255,255,255,0.06)}
+nav.atlas-nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;padding-bottom:3px}
 .nav-ham{background:none;border:none;color:#888;font-size:16px;cursor:pointer;padding:4px 8px;border-radius:6px;flex-shrink:0;margin-right:4px;min-height:auto}
 .nav-ham:hover{color:#fff;background:rgba(255,255,255,.07)}
 .nav-spacer{flex:1;min-width:8px}
@@ -189,15 +212,15 @@ nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;paddi
 .sync-status.err{color:#f87171;border-color:rgba(248,113,113,.35)}
 .sync-status:empty{display:none}
 .sb-close{border:0 !important;min-height:auto !important;background:none !important}
-.eyebrow{font:700 11px/1 Inter,system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#d4af37;margin-bottom:10px}
 </style></head>
 <body>
-<nav>
+<nav class="atlas-nav">
   <button class="nav-ham" onclick="openSidebar()" aria-label="Menu">☰</button>
   <span class="nav-logo">ATLAS <span>DIPL.</span></span>
   <a href="/simulados.html">Simulados</a>
-  <a href="/diagnostico-cacd.html">Diagnóstico CACD</a>
   <a href="/rumo-c2.html" class="active">Rumo ao C2</a>
+  <a href="/alemao-a1b1.html">Alemão A1–B1</a>
+  <a href="/russo-a1.html">Russo A1</a>
   <div class="nav-spacer"></div>
   <span class="sync-status" id="syncStatus"></span>
   <div class="nav-user" id="navUser">?</div>
@@ -206,7 +229,7 @@ nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;paddi
 <script src="_sidebar.js"></script>
 <header class="band"><div class="wrap">
 <h1>Rumo ao C2</h1>
-<p>Gramática inglesa em nível difícil, tópico por tópico, na ordem da sua lista. Em cada tópico: aprenda com <b>flashcards</b>, veja a <b>aula</b> regra por regra, treine nos <b>exercícios</b> e teste a velocidade no <b>Kahoot</b>.</p>
+<p>Gramática inglesa em nível difícil, tópico por tópico, na ordem da sua lista. Em cada tópico: aprenda com <b>flashcards</b>, veja a <b>aula</b> regra por regra, <b>monte frases</b> e treine nos exercícios, com correção na hora, e teste a velocidade no <b>Kahoot</b>.</p>
 <div id="grid"></div>
 </div></header>
 <main class="band"><div class="wrap">
@@ -232,16 +255,16 @@ nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;paddi
 <div class="actrow"><button class="act ghost" type="button" id="aprev">← Anterior</button><button class="act" type="button" id="anext">Próxima regra →</button><button class="lnkbtn" type="button" id="aall">Ver todas de uma vez</button></div>
 </section>
 <section id="v-ex" class="view" hidden>
-<div class="sticky" id="prog"><div class="pbar"><i id="pbar"></i></div><span class="small" id="pnum"></span></div>
-<form id="f"></form>
-<button class="act" id="go" type="button">Corrigir</button>
+<div class="extop"><div class="kf" id="kf" role="group" aria-label="Tipo de exercício"></div><button type="button" class="snd" id="snd"></button></div>
+<div class="sticky" id="prog"><div class="pbar"><i id="pbar"></i></div><span class="small" id="pnum" aria-live="polite"></span></div>
+<form id="f" class="exs"></form>
 <section id="res">
 <h2>Resultado</h2>
 <div class="score" id="sc"></div>
 <p id="verdict"></p>
-<h3>O que você errou</h3>
+<h3>O que você errou de primeira</h3>
 <div id="errs"></div>
-<button class="act kh" id="nx" type="button">▶ Jogar o Kahoot deste tópico</button>
+<button class="act" id="redo" type="button">Refazer</button><button class="act kh" id="nx" type="button"></button>
 </section>
 </section>
 <section id="v-kh" class="view" hidden><div id="kh" class="khbox"></div></section>
@@ -264,7 +287,8 @@ nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;paddi
 <script>{
 /* Tópicos: [título, unidade, aula [[subtítulo, html]], questões]
    Múltipla escolha: [enunciado, "CORRETA", "errada|errada|errada", explicação]
-   Digitar: [enunciado, "=resposta|alternativa", explicação] */
+   Digitar: [enunciado, "=resposta|alternativa", explicação]
+   Montar a frase: ver o bloco "Monte a frase" depois da lista */
 const E="Encontre a correção: ";
 const TP=[
 ["Ordem da frase e imperativos","Unid. 2–3",[
@@ -1032,6 +1056,306 @@ TP.push(
 ["Particípio de withdraw:","=withdrawn","<i>withdraw – withdrew – withdrawn</i>."]]]
 );
 
+/* Monte a frase: 8 por tópico, na ordem de TP (cada "@" abre um tópico).
+   português # inglês|outra ordem aceita # explicação.  "//" = as duas partes também valem trocadas.
+   Entram no fim de cada lista para não mudar o número das questões já salvas no progresso. */
+`@Ela sempre falou inglês fluentemente no trabalho. # she has always spoken English fluently at work. # Frequência depois do 1º auxiliar; depois objeto + modo + lugar.
+Gosto muito de viajar de trem. # I like travelling by train very much.|I very much like travelling by train. # <i>Very much</i> nunca separa o verbo do objeto.
+Ele nos explicou o problema em detalhes. # he explained the problem to us in detail.|he explained the problem in detail to us. # <i>Explain something <b>to</b> somebody</i>.
+Ainda não entendo por que ela foi embora. # I still don't understand why she left. # <i>Still</i> vem antes do auxiliar negativo.
+Ele não tem idade suficiente para dirigir. # he is not old enough to drive. # <i>Enough</i> depois do adjetivo.
+Não ouse falar comigo assim de novo! # don't you dare speak to me like that again! # <i>Don't you dare</i> + verbo base.
+Não vamos discutir sobre isso agora. # let's not argue about it now.|let's not argue now about it. # <i>Let's not</i> + verbo base.
+Alguém pode ter te mandado a carta por engano. # somebody may have sent you the letter by mistake.|somebody may by mistake have sent you the letter. # Dois objetos: pessoa + coisa, sem <i>to</i>.
+@Você poderia me dizer onde fica a farmácia? # could you tell me where the pharmacy is? # Pergunta indireta: ordem de afirmação, verbo no fim.
+Você faz ideia de quanto isso custa? # do you have any idea how much it costs? # Sem <i>does</i> na pergunta indireta.
+O que aconteceu com o antigo cinema? # what has happened to the old cinema? # <i>What</i> é sujeito: sem auxiliar extra.
+Quem te contou sobre a festa surpresa? # who told you about the surprise party? # <i>Who</i> é sujeito: sem <i>did</i>.
+Eu me pergunto a que horas a loja fecha. # I wonder what time the shop closes. # Depois de <i>I wonder</i>, ordem de afirmação.
+Quase ninguém veio à reunião, não é? # hardly anyone came to the meeting, did they? # <i>Hardly anyone</i> é negativo: tag positiva com <i>they</i>.
+É melhor você se apressar, não é? # you had better hurry up, hadn't you? # <i>Had better</i> → <i>hadn't you?</i>
+Há quanto tempo vocês se conhecem? # how long have you known each other? # Estado até agora: present perfect simples.
+@Eu te ajudaria se pudesse, mas não posso. # I would help you if I could, but I can't.|if I could I would help you, but I can't. # Repita só o modal: <i>if I could</i>.
+Meu carro é mais velho que o da minha irmã. # my car is older than my sister's. # Compare carro com carro: <i>my sister's</i>.
+Ela não queria pedir desculpas, mas teve que pedir. # she didn't want to apologise, but she had to. # <i>To</i> sozinho no lugar do verbo.
+Ele prometeu terminar o relatório, e assim o fez. # he promised to finish the report, and he did so. # <i>Do so</i> substitui o predicado.
+Estes sapatos são pequenos demais; você tem uns maiores? # these shoes are too small; have you got any bigger ones? # Plural contável: <i>ones</i>.
+Ela ganha mais dinheiro do que o marido ganha. # she earns more money than her husband does. # <i>Does</i> substitui <i>earns</i>.
+Espero que não, mas temo que sim. # I hope not, but I'm afraid so.|I'm afraid so, but I hope not. # <i>I hope not</i>, nunca <i>I don't hope so</i>.
+Qual bolo você gostaria, o de morango? # which cake would you like, the one with strawberries? # <i>The one</i> evita repetir <i>cake</i>.
+@Nunca vi tamanho caos na minha vida. (comece com never) # never have I seen such chaos in my life.|never in my life have I seen such chaos. # Negativa no início: auxiliar + sujeito.
+Ela não só canta como também escreve suas próprias músicas. (comece com not) # not only does she sing, but she also writes her own songs. # <i>Not only</i> no início: <i>does she sing</i>.
+Mal o filme tinha começado, as luzes se apagaram. (no sooner) # no sooner had the film started than the lights went out. # <i>No sooner had… than…</i>
+Só quando cheguei em casa notei o erro. (comece com it) # it was only when I got home that I noticed the mistake. # Cleft: <i>it was… that…</i>
+Mal sabiam eles que a casa estava sendo vigiada. # little did they know that the house was being watched. # <i>Little</i> no início: <i>did they know</i>.
+Em hipótese alguma os visitantes podem sair do prédio. (comece com under) # under no circumstances are visitors allowed to leave the building. # Inversão com a passiva: <i>are visitors allowed</i>.
+O que eu preciso agora é de um bom café. (comece com what) # what I need now is a good coffee.|what I need is a good coffee now. # Cleft com <i>what… is…</i>
+O argumento dele era tão convincente que ninguém duvidou. (comece com so) # so convincing was his argument that nobody doubted him. # <i>So + adjetivo</i> no início: inversão com <i>be</i>.
+@Escrevo para expressar minha insatisfação com o serviço. # I am writing to express my dissatisfaction with the service. # Abertura formal de reclamação.
+Ficaria grato se o senhor pudesse responder o quanto antes. # I would be grateful if you could reply as soon as possible. # Pedido formal: <i>I would be grateful if you could…</i>
+O senhor teria a gentileza de me enviar o arquivo? # would you be so kind as to send me the file? # <i>Would you be so kind as to</i> + verbo base.
+Estes resultados parecem sugerir uma ligação entre os dois. # these findings would seem to suggest a link between the two. # Hedging acadêmico: <i>would seem to suggest</i>.
+Pode-se argumentar que a política fracassou completamente. # it could be argued that the policy has failed completely.|it could be argued that the policy has completely failed. # Hedging com passiva impessoal.
+Sugeriu-se que a lei fosse revista. # it has been suggested that the law be reviewed. # Passiva impessoal + subjuntivo.
+Acredita-se amplamente que a economia vai se recuperar. # it is widely believed that the economy will recover.|it is believed widely that the economy will recover. # <i>It is widely believed that…</i>
+É proibido fumar em todas as áreas do prédio. # smoking is prohibited in all areas of the building. # Passiva + vocabulário formal.
+@Você está sempre pegando minhas coisas sem pedir! # you are always borrowing my things without asking! # <i>Always</i> + contínuo = irritação.
+Eu a conheço desde que éramos crianças. # I have known her since we were children. # Estado até agora: present perfect, nunca <i>am knowing</i>.
+O chef está provando a sopa para ver se precisa de sal. # the chef is tasting the soup to see if it needs salt. # <i>Taste</i> = provar: aceita contínuo.
+Ele está sendo bobo porque está cansado. # he is being silly // because he is tired. # <i>Be</i> no contínuo = comportamento temporário.
+Não sei o que esta palavra significa. # I don't know what this word means. # <i>Mean</i> é estado; pergunta indireta sem <i>does</i>.
+Os preços estão subindo mais rápido do que os salários. # prices are rising faster than wages. # Mudança em andamento: contínuo.
+Vou ver meu advogado hoje à tarde. # I'm seeing my lawyer // this afternoon. # Compromisso marcado: presente contínuo.
+A casa de praia pertence aos meus avós. # the beach house belongs to my grandparents. # <i>Belong</i> é estado: sem contínuo.
+@Quando eu era criança, íamos pescar todo domingo. # when I was a child, // we would go fishing every Sunday.|when I was a child, every Sunday we would go fishing. # <i>Would</i> para ações repetidas no passado.
+Eu tinha cabelo comprido quando estava na escola. # I used to have long hair // when I was at school. # Estado no passado: só <i>used to</i>.
+Não estou acostumado a dirigir do lado esquerdo. # I'm not used to driving on the left. # <i>Be used to</i> + <i>-ing</i>.
+Eu caminhava pela praia quando ouvi um barulho estranho. # I was walking along the beach // when I heard a strange noise. # Ação longa (contínuo) interrompida (simples).
+O telefone tocou bem quando eu ia sair. # the phone rang // just as I was about to leave. # <i>Be about to</i> no passado.
+Você usava óculos na adolescência? # did you use to wear glasses as a teenager?|as a teenager did you use to wear glasses? # Com <i>did</i>, <i>use to</i> sem d.
+Enquanto ela cozinhava, o marido punha a mesa. # while she was cooking, // her husband was laying the table. # Duas ações longas paralelas.
+Eu ia te ligar, mas acabei esquecendo. # I was going to call you, but I forgot. # Futuro no passado: <i>was going to</i>.
+@É a terceira vez que ele perde o celular este ano. # this is the third time he has lost his phone this year. # <i>This is the third time</i> + present perfect.
+Há quanto tempo você aprende japonês? # how long have you been learning Japanese? # Duração até agora: contínuo.
+Não o vejo desde que ele se mudou para o Canadá. # I haven't seen him since he moved to Canada.|since he moved to Canada I haven't seen him. # <i>Since</i> + passado simples.
+O preço do petróleo subiu vinte por cento desde janeiro. # the price of oil has risen by twenty per cent since January.|since January the price of oil has risen by twenty per cent. # <i>Rise</i> é intransitivo: <i>has risen</i>.
+Passei a semana lendo e ainda estou na página cinquenta. # I've been reading all week and I'm still on page fifty. # Atividade incompleta: contínuo.
+Ela trabalha para a empresa desde que saiu da universidade. # she has worked for the company since she left university.|since she left university she has worked for the company. # Present perfect + <i>since</i> + passado.
+Você já esteve em algum lugar tão bonito assim? # have you ever been anywhere as beautiful as this? # <i>Ever</i> entre o sujeito e o particípio.
+É a melhor refeição que já comi. # it's the best meal I have ever eaten. # Superlativo + present perfect com <i>ever</i>.
+@Quando chegamos, o filme já tinha começado. # when we arrived, // the film had already started. # Ação anterior: past perfect.
+Ela estava exausta porque tinha trabalhado o dia todo. # she was exhausted // because she had been working all day.|she was exhausted because all day she had been working. # Duração até um ponto do passado.
+Quando a polícia chegou, os ladrões já tinham fugido. (by the time) # by the time the police arrived, // the thieves had escaped. # <i>By the time</i> + past perfect.
+Era a primeira vez que ela ia ao exterior. # it was the first time she had been abroad. # <i>It was the first time</i> + past perfect.
+Queria ter falado com ele antes de ele ir embora. # I wish I had spoken to him before he left. # Arrependimento: <i>wish</i> + past perfect.
+Há quanto tempo você procurava antes de achar emprego? # how long had you been looking before you found a job? # Contínuo: duração anterior a outro passado.
+Ela sabia o final porque já tinha lido o livro. # she knew the ending // because she had already read the book. # A leitura veio antes.
+Percebi que tinha deixado minhas chaves no escritório. # I realised that I had left my keys at the office. # Primeiro deixou, depois percebeu.
+@Semana que vem, a esta hora, estarei deitado numa praia. # this time next week // I will be lying on a beach. # Em andamento num momento futuro: <i>will be -ing</i>.
+Até o fim do ano, terei economizado dinheiro suficiente. # by the end of the year, // I will have saved enough money.|I will by the end of the year have saved enough money. # <i>By</i> + prazo: futuro perfeito.
+Eu te aviso assim que receber os resultados. # I'll let you know // as soon as I receive the results. # Sem <i>will</i> na oração de tempo.
+O trem está prestes a sair da estação. # the train is about to leave the station. # <i>Be about to</i> = estar prestes a.
+A reunião estava marcada para começar às nove. # the meeting was due to start at nine. # Futuro no passado: <i>was due to</i>.
+Em junho, fará dez anos que trabalho aqui. (by June) # by June, // I will have been working here for ten years.|I will by June have been working here for ten years. # Duração até um ponto futuro.
+Você vai usar o carro hoje à noite? (pergunta educada) # will you be using the car this evening? # Futuro contínuo: pergunta sobre planos, sem pressão.
+Não vou sair até você me dizer a verdade. # I won't leave // until you tell me the truth. # <i>Until</i> + presente.
+@Mandei consertar meu carro na semana passada. # I had my car repaired last week.|last week I had my car repaired. # <i>Have</i> + objeto + particípio = outra pessoa fez.
+Havia um cinema aqui anos atrás. # there used to be a cinema here years ago.|years ago there used to be a cinema here. # <i>There used to be</i>.
+Houve muitas reclamações recentemente. # there have been a lot of complaints recently.|recently there have been a lot of complaints.|there have recently been a lot of complaints. # Concorda com <i>complaints</i>.
+Eu realmente peço desculpas pelo atraso. (enfático) # I do apologise for the delay. # <i>Do</i> enfático + verbo base.
+Você deve se apresentar ao gerente imediatamente. # you are to report to the manager immediately.|you are to report immediately to the manager. # <i>Be to</i> = ordem.
+Ela estava tomando banho quando eu liguei. # she was having a shower // when I called. # <i>Have a shower</i> é ação: aceita contínuo.
+Você tem um minuto para conversar? (have got) # have you got a minute to talk? # Com <i>have got</i>, o auxiliar é <i>have</i>.
+Ele ainda não fez a lição de casa. # he hasn't done his homework yet.|he hasn't yet done his homework. # <i>Do homework</i>; <i>yet</i> no fim.
+@Você não precisa vir se não quiser. # you don't have to come // if you don't want to. # Ausência de obrigação, não proibição.
+Os bombeiros conseguiram resgatar todo mundo. # the firefighters were able to rescue everyone. # Conseguiu numa ocasião: <i>were able to</i>, não <i>could</i>.
+Ele não pode estar em casa; as luzes estão apagadas. # he can't be at home; the lights are off. # Certeza negativa: <i>can't</i>, não <i>mustn't</i>.
+É melhor você não contar a ninguém sobre isso. # you had better not tell anyone about this. # <i>Had better not</i> + verbo base.
+É bem possível que chova mais tarde. # it may well rain later. # <i>May well</i> = bem provável.
+Você deveria pedir desculpas a ela pelo que disse. (ought) # you ought to apologise to her for what you said.|you ought to apologise for what you said to her. # Só <i>ought</i> leva <i>to</i>.
+Ele deve ser rico para ter uma casa como essa. # he must be rich to own a house like that. # Dedução positiva: <i>must</i>.
+Posso lhe fazer uma pergunta pessoal? (bem formal) # might I ask you a personal question? # <i>Might I…?</i> = permissão bem formal.
+@Você poderia ter me avisado que vinha! # you could have told me you were coming! # Reclamação: <i>could have</i> + particípio.
+Ela devia estar dormindo quando você ligou. (certeza) # she must have been sleeping // when you called. # Dedução sobre o passado: <i>must have been -ing</i>.
+Ele não pode ter nos visto; teria dito oi. # he can't have seen us; he would have said hello. # Certeza negativa no passado.
+Não precisávamos ter pegado um táxi. (mas pegamos) # we needn't have taken a taxi. # <i>Needn't have</i>: fez sem necessidade.
+Não deveríamos ter vendido a casa tão rápido. # we shouldn't have sold the house so quickly. # Arrependimento: <i>shouldn't have</i>.
+Poderia ter sido muito pior. # it could have been much worse. # Possibilidade não realizada.
+A carta talvez tenha sido entregue no endereço errado. # the letter may have been delivered to the wrong address. # <i>May have been</i> + particípio.
+O voo dela já deve ter pousado a esta altura. (should) # her flight should have landed by now.|by now her flight should have landed.|her flight should by now have landed. # Expectativa: <i>should have</i>.
+@Acredita-se que o suspeito tenha deixado o país. # the suspect is believed to have left the country. # Ação anterior: infinitivo perfeito.
+A ponte estava sendo reformada quando desabou. # the bridge was being repaired // when it collapsed. # Passiva contínua: <i>was being</i> + particípio.
+Odeio que me digam o que fazer. # I hate being told what to do. # Gerúndio passivo: <i>being told</i>.
+Ele foi obrigado a devolver o dinheiro. # he was made to pay the money back.|he was made to pay back the money. # <i>Make</i> na passiva ganha <i>to</i>.
+Tive o celular roubado no aeroporto. # I had my phone stolen at the airport. # Causativa para algo ruim.
+Ela convenceu o irmão a ajudá-la com a mudança. # she got her brother to help her with the move. # <i>Get somebody <b>to</b> do</i>.
+Há rumores de que a reunião será cancelada. # it is rumoured that the meeting will be cancelled. # Passiva impessoal.
+Vou pedir para meu assistente te retornar a ligação. (have) # I'll have my assistant call you back. # <i>Have somebody do</i>, sem <i>to</i>.
+@Lamento informar que sua inscrição foi rejeitada. # I regret to inform you that your application has been rejected. # <i>Regret to</i> = lamentar comunicar.
+Estou ansioso para te conhecer pessoalmente. # I'm looking forward to meeting you in person. # <i>To</i> é preposição: <i>-ing</i>.
+Não adianta tentar convencê-lo. # there's no point in trying to persuade him. # <i>There's no point in</i> + <i>-ing</i>.
+Ele se opõe a ser tratado como criança. # he objects to being treated like a child. # <i>Object to</i> + gerúndio passivo.
+Ela negou ter visto os documentos. # she denied having seen the documents. # <i>Deny</i> + <i>having</i> + particípio.
+Sugeri que ele consultasse um médico. # I suggested that he see a doctor. # Nunca <i>suggest him to</i>.
+Ela é orgulhosa demais para pedir ajuda. # she is too proud to ask for help. # <i>Too</i> + adjetivo + <i>to</i>.
+Ser médico significa trabalhar longas horas. # being a doctor means working long hours. # <i>Mean -ing</i> = implicar.
+@Tendo perdido o mapa, tivemos que pedir informações. # having lost the map, // we had to ask for directions. # Particípio perfeito: ação anterior, mesmo sujeito.
+Sem saber o que dizer, ela ficou em silêncio. # not knowing what to say, // she remained silent. # Negativa: <i>not</i> + <i>-ing</i>.
+Vista de longe, a rocha parece um rosto. # seen from a distance, // the rock looks like a face.|the rock seen from a distance looks like a face. # A rocha é vista: particípio passado.
+O homem sentado ao meu lado roncou a noite toda. # the man sitting next to me snored all night.|all night the man sitting next to me snored. # Reduzida ativa: <i>sitting</i>.
+A maioria das pessoas convidadas para a festa não veio. # most of the people invited to the party didn't come. # Reduzida passiva: <i>invited</i>.
+Escrita às pressas, a carta tinha vários erros. # written in a hurry, // the letter contained several mistakes. # A carta foi escrita: passivo.
+Ouvi meu nome ser chamado na multidão. # I heard my name called in the crowd.|in the crowd I heard my name called. # <i>Hear</i> + objeto + particípio.
+Pensando bem, foi uma viagem maravilhosa. (all things) # all things considered, // it was a wonderful trip. # Expressão fixa.
+@Você pode me dar um conselho sobre meu currículo? # can you give me some advice on my CV? # <i>Advice</i> é incontável: <i>some advice</i>.
+As notícias são piores do que esperávamos. # the news is worse than we expected. # <i>News</i> é singular.
+Tivemos um tempo tão ruim nas férias. # we had such terrible weather on holiday.|on holiday we had such terrible weather. # <i>Such</i> sem <i>a</i> com incontável.
+Todo o equipamento chegou danificado. # all the equipment has arrived damaged. # Incontável: verbo no singular.
+Há poucas provas de que o remédio funcione. # there is little evidence that the drug works. # <i>Evidence</i> é incontável: <i>little</i>.
+Dois móveis foram danificados na mudança. # two pieces of furniture were damaged in the move.|in the move two pieces of furniture were damaged. # Conte com <i>pieces of</i>.
+Ela fez um grande progresso desde o ano passado. # she has made great progress since last year.|since last year she has made great progress. # <i>Make progress</i>, sem <i>a</i>.
+O cabelo dela é mais comprido do que era. # her hair is longer than it was. # <i>Hair</i> (cabelo) é singular.
+@Nem o professor nem os alunos sabiam da mudança. # neither the teacher nor the students were aware of the change. # Concorda com o mais próximo: <i>students</i>.
+O número de candidatos aumentou bastante este ano. # the number of applicants has risen sharply this year.|this year the number of applicants has risen sharply.|the number of applicants this year has risen sharply.|the number of applicants has sharply risen this year. # <i>The number of</i> → singular.
+Vários problemas foram relatados. (a number) # a number of problems have been reported. # <i>A number of</i> → plural.
+Cinquenta dólares é demais por uma camiseta. # fifty dollars is too much for a T-shirt. # Quantia → singular.
+A lista de itens está em cima da mesa. # the list of items is on the desk. # O núcleo é <i>list</i>.
+O gerente, assim como seus assistentes, vai participar. # the manager, as well as his assistants, is attending. # <i>As well as</i> não muda o sujeito.
+Cada um dos candidatos recebeu um número. # each of the candidates was given a number. # <i>Each</i> → singular.
+Os ricos estão ficando mais ricos a cada ano. # the rich are getting richer every year.|every year the rich are getting richer. # <i>The</i> + adjetivo = grupo → plural.
+@A vida é curta demais para ser desperdiçada. # life is too short to waste. # Abstrato em sentido geral: sem <i>the</i>.
+Ela foi eleita presidente do clube. # she was elected president of the club. # Cargo único: sem artigo.
+A Holanda é famosa por suas tulipas. # the Netherlands is famous for its tulips. # País de nome plural: <i>the</i>.
+Que dia horrível tivemos ontem! # what an awful day we had yesterday! # <i>What an</i> + contável singular.
+Fui à prisão para visitar meu primo. # I went to the prison to visit my cousin.|to visit my cousin I went to the prison. # Visitante: com <i>the</i>.
+O Everest é a montanha mais alta do mundo. # Mount Everest is the highest mountain in the world. # Montanha isolada sem artigo; superlativo com <i>the</i>.
+Foi uma honra conhecê-la na semana passada. # it was an honour to meet her last week.|last week it was an honour to meet her. # <i>Honour</i> tem h mudo: <i>an</i>.
+O desemprego está aumentando em muitos países. # unemployment is rising in many countries.|in many countries unemployment is rising. # Sentido geral: sem artigo.
+@Ele é um grande amigo do meu irmão. # he is a great friend of my brother's. # Duplo possessivo: <i>of my brother's</i>.
+Ficamos na casa do meu primo no fim de semana. # we stayed at my cousin's for the weekend.|for the weekend we stayed at my cousin's. # <i>At my cousin's</i> = na casa dele.
+A empresa mudou seu logotipo no ano passado. # the company changed its logo last year.|last year the company changed its logo. # <i>Its</i> possessivo, sem apóstrofo.
+De quem é a vez de lavar a louça? # whose turn is it to wash up? # <i>Whose</i> + substantivo.
+A casa dos meus pais é maior que a minha. # my parents' house is bigger than mine. # Plural com s: só o apóstrofo.
+Tiramos duas semanas de férias em Portugal. # we took two weeks' holiday in Portugal.|in Portugal we took two weeks' holiday. # Tempo no plural: <i>weeks'</i>.
+Este guarda-chuva é deles ou nosso? # is this umbrella theirs or ours? # Pronomes possessivos sem apóstrofo.
+O carro do João e da Maria quebrou de novo. # John and Mary's car has broken down again. # Posse conjunta: <i>'s</i> só no último.
+@Pouquíssimas pessoas entenderam a palestra. # very few people understood the lecture. # <i>Few</i> sem <i>a</i> = quase ninguém.
+Nenhuma das duas respostas está correta. # neither of the two answers is correct. # Dois: <i>neither</i>, verbo no singular.
+Havia menos pessoas do que esperávamos. # there were fewer people than we expected. # Contável: <i>fewer</i>.
+Nenhum dos cinco candidatos era adequado. # none of the five candidates was suitable. # Três ou mais: <i>none</i>.
+Tenho um pouco de dinheiro sobrando para um café. # I've got a little money left for a coffee. # <i>A little</i> = um pouco (positivo).
+Quase não há leite na geladeira. # there is hardly any milk in the fridge.|in the fridge there is hardly any milk. # <i>Hardly any</i>, nunca <i>hardly no</i>.
+Passei o dia inteiro limpando a casa. # I spent the whole day cleaning the house. # <i>The whole day</i>; <i>spend</i> + <i>-ing</i>.
+Cada um dos alunos tem que fazer a prova. # each of the students has to sit the exam. # <i>Each of</i>; <i>every</i> não aceita <i>of</i>.
+@Entre você e mim, acho que ela está mentindo. # between you and me, // I think she is lying. # Depois de preposição: <i>me</i>.
+Alguém esqueceu a bolsa no ônibus. # somebody has left their bag on the bus. # <i>Somebody… their</i>: they singular.
+Quem quiser participar é bem-vindo. # whoever wants to join is welcome. # <i>Whoever</i>, sem <i>who</i> depois.
+Os dois motoristas culparam um ao outro pelo acidente. # the two drivers blamed each other for the accident. # Recíproco: <i>each other</i>.
+Vou encontrar uma amiga minha hoje à noite. # I'm meeting a friend of mine tonight.|tonight I'm meeting a friend of mine. # <i>A friend of mine</i>.
+Teremos que fazer isso nós mesmos. # we will have to do it ourselves. # Reflexivo de ênfase no fim.
+Minha esposa e eu estamos muito felizes com a notícia. # my wife and I are delighted with the news. # Sujeito: <i>I</i>, nunca <i>myself</i>.
+Ela mora sozinha desde que se separou. (by) # she has lived by herself since she separated.|since she separated she has lived by herself. # <i>By herself</i> = sozinha.
+@Vários milhares de pessoas foram ao show. # several thousand people went to the concert. # Com número ou <i>several</i>: <i>thousand</i> sem s.
+Ela está com quarenta e poucos anos. # she is in her early forties. # <i>In her early forties</i>.
+Vamos fazer uma pausa de quinze minutos. # let's have a fifteen-minute break. # Adjetivo composto sem plural.
+Dois terços do dinheiro já foram gastos. # two-thirds of the money has already been spent. # Concorda com <i>money</i>.
+Eles têm um bebê de dois meses. # they have a two-month-old baby. # Composto: <i>month</i> no singular.
+Centenas de pessoas assinaram a petição. # hundreds of people have signed the petition. # Número indefinido: <i>hundreds of</i>.
+O projeto custou um milhão e meio de libras. # the project cost one and a half million pounds. # <i>One and a half million</i>.
+Um em cada três alunos falta às aulas. # one in three students misses classes. # <i>One in three</i> → singular.
+@Ela comprou uma linda mesinha antiga de madeira italiana. (opinião, tamanho, idade, origem, material) # she bought a lovely small old Italian wooden table. # Opinião → tamanho → idade → origem → material.
+Tem alguma coisa interessante na TV hoje à noite? # is there anything interesting on TV tonight?|is there anything interesting tonight on TV? # Adjetivo depois de <i>anything</i>.
+As pessoas envolvidas no escândalo renunciaram. # the people involved in the scandal resigned. # <i>Involved</i> depois do substantivo.
+A palestra foi tão entediante que eu dormi. # the lecture was so boring that I fell asleep. # O que causa tédio: <i>-ing</i>.
+Fiquei muito interessado no que ela disse. # I was very interested in what she said. # Como a pessoa se sente: <i>-ed</i>.
+Os feridos foram levados ao hospital de ambulância. # the injured were taken to hospital by ambulance.|the injured were taken by ambulance to hospital. # <i>The injured</i> = grupo, verbo plural.
+Comprar no atacado é mais econômico. # buying in bulk is more economical. # <i>Economical</i> = que economiza.
+Ele não é alto o bastante para jogar. # he isn't tall enough to play. # <i>Enough</i> depois do adjetivo.
+@Ele quase nunca fala comigo hoje em dia. # he hardly ever speaks to me these days.|these days he hardly ever speaks to me. # <i>Hardly ever</i> antes do verbo principal.
+Ela trabalha tanto que não tem tempo para os amigos. # she works so hard that she has no time for friends. # <i>So</i> + advérbio + <i>that</i>.
+Foi uma palestra tão interessante que tomei notas. # it was such an interesting talk that I took notes. # <i>Such an</i> + adjetivo + substantivo.
+Felizmente, ninguém se feriu gravemente. # fortunately, nobody was seriously injured.|nobody, fortunately, was seriously injured.|nobody was seriously injured, fortunately. # Advérbio de comentário no início.
+Não trabalho mais lá. # I don't work there any more. # <i>Not… any more</i>, no fim.
+Ela tem trabalhado muito ultimamente. # she has been working very hard lately.|lately she has been working very hard.|she has lately been working very hard. # <i>Hard</i> = com esforço; <i>hardly</i> = quase não.
+A estrada é estreita demais para caminhões. # the road is too narrow for lorries. # Excesso: <i>too</i> + adjetivo.
+Ainda não terminei de ler o livro. (yet) # I haven't finished reading the book yet.|I haven't yet finished reading the book. # <i>Yet</i> no fim da negativa.
+@Quanto mais você pratica, mais confiante fica. # the more you practise, the more confident you become. # <i>The more…, the more…</i>
+Ela é de longe a melhor jogadora do time. # she is by far the best player on the team. # <i>By far</i> + superlativo.
+Não é nem de longe tão difícil quanto eu pensava. # it's not nearly as difficult as I thought. # <i>Not nearly as… as</i>.
+Os preços estão duas vezes mais altos que no ano passado. # prices are twice as high as last year. # <i>Twice as… as</i>.
+Ele é um pouco mais alto que o irmão. # he is slightly taller than his brother. # <i>Slightly</i> + comparativo.
+Minha casa é parecida com a sua. # my house is similar to yours. # <i>Similar <b>to</b></i>, nunca <i>than</i>.
+O filme foi bem menos interessante do que eu esperava. # the film was far less interesting than I expected. # <i>Far less</i> + adjetivo.
+Das duas propostas, a primeira é a melhor. # of the two proposals, // the first is the better. # Entre dois: comparativo com <i>the</i>.
+@Teremos os resultados até sexta-feira, no máximo. # we will have the results by Friday at the latest.|by Friday at the latest we will have the results. # Prazo: <i>by</i>.
+Ele dormiu durante a palestra. # he fell asleep during the lecture.|during the lecture he fell asleep. # <i>During</i> + substantivo.
+No fim das contas, decidimos não ir. # in the end, // we decided not to go. # <i>In the end</i> = por fim.
+Vire à esquerda no fim da rua. # turn left at the end of the street.|at the end of the street turn left. # <i>At the end of</i>.
+Discutimos o problema por horas. # we discussed the problem for hours.|for hours we discussed the problem. # <i>Discuss</i> sem preposição.
+Ela conseguiu convencer todo mundo. (succeed) # she succeeded in convincing everybody. # <i>Succeed in</i> + <i>-ing</i>.
+Prefiro trabalhar em casa a ir ao escritório. # I prefer working from home to going to the office. # <i>Prefer X to Y</i>.
+Ele foi acusado de roubar dinheiro da empresa. # he was accused of stealing money from the company. # <i>Accuse of</i> + <i>-ing</i>.
+@Você pode me buscar na estação? # can you pick me up at the station? # Pronome no meio: <i>pick me up</i>.
+Não consigo entender como isso funciona. (figure) # I can't figure out how this works. # <i>Figure out</i> = entender.
+O jogo foi cancelado por causa da chuva forte. # the match was called off because of heavy rain.|because of heavy rain the match was called off. # <i>Call off</i> = cancelar.
+Não vou tolerar mais esse comportamento. # I won't put up with this behaviour any longer. # <i>Put up with</i> é inseparável.
+Precisamos reduzir o açúcar. # we need to cut down on sugar. # <i>Cut down on</i>.
+Ela teve uma ideia brilhante ontem. (come) # she came up with a brilliant idea yesterday.|yesterday she came up with a brilliant idea. # <i>Come up with</i>.
+O boato acabou se revelando falso. # the rumour turned out to be false. # <i>Turn out to be</i>.
+Eles ficaram sem dinheiro antes do fim da viagem. # they ran out of money before the end of the trip.|before the end of the trip they ran out of money. # <i>Run out of</i>.
+@Apesar de estar cansada, ela terminou o relatório. # in spite of being tired, // she finished the report. # <i>In spite of</i> + <i>-ing</i>.
+Por mais que tentasse, ele não conseguia abrir a porta. # however hard he tried, // he couldn't open the door. # <i>However</i> + advérbio + sujeito + verbo.
+Vou levar um guarda-chuva caso chova. # I'll take an umbrella // in case it rains. # <i>In case</i> + presente.
+Ela saiu cedo para não perder o ônibus. # she left early // so as not to miss the bus.|so as not to miss the bus she left early. # <i>So as <b>not to</b></i>.
+Ele falou baixo para não acordar o bebê. (so that) # he spoke quietly so that he wouldn't wake the baby. # <i>So that</i> + oração com <i>would</i>.
+Por mais estranho que pareça, é verdade. # strange as it may seem, // it's true. # Adjetivo + <i>as it may seem</i>.
+Eu te empresto o carro desde que dirija com cuidado. # I'll lend you the car // as long as you drive carefully. # <i>As long as</i> = desde que.
+Agora que você terminou, pode ir embora. # now that you have finished, // you can leave. # <i>Now that</i> = agora que.
+@Se ela não tivesse perdido o voo, estaria aqui agora. # if she hadn't missed the flight, // she would be here now.|if she hadn't missed the flight, she would now be here. # Misto: passado → presente.
+Se não fosse a sua ajuda, eu teria fracassado. (had) # had it not been for your help, // I would have failed. # Inversão: <i>had it not been for</i>.
+Caso precise de ajuda, é só me ligar. (should) # should you need any help, // just call me. # <i>Should you…</i> = se por acaso.
+Queria que você parasse de me interromper! # I wish you would stop interrupting me! # Irritação: <i>wish</i> + <i>would</i>.
+Queria não ter ido àquela festa ontem à noite. # I wish I hadn't gone to that party last night. # Arrependimento: past perfect.
+Já passou da hora de falarmos sobre isso. # it's high time we talked about this. # <i>It's high time</i> + passado.
+Se eu tivesse mais dinheiro, viajaria pelo mundo. # if I had more money, // I would travel around the world. # Sem <i>would</i> depois de <i>if</i>.
+Se ele fosse mais organizado, teria cumprido o prazo. # if he were more organised, // he would have met the deadline. # Misto: presente → passado.
+@É essencial que todo candidato preencha o formulário. # it is essential that every candidate complete the form. # Subjuntivo: verbo base, sem s.
+O conselho recomendou que o plano fosse adiado. # the board recommended that the plan be postponed. # Subjuntivo passivo: <i>be</i> + particípio.
+Se podemos pagar ou não, ainda não se sabe. (whether) # whether we can afford it remains to be seen. # Como sujeito, só <i>whether</i>.
+O que ele disse surpreendeu todo mundo. # what he said surprised everyone. # <i>What</i> = aquilo que.
+O fato de ele ter renunciado nos surpreendeu. # the fact that he resigned surprised us. # <i>The fact that</i>.
+Preferia que você não contasse isso a ninguém. # I would rather you didn't mention this to anyone. # <i>Would rather</i> + outra pessoa + passado.
+Ela age como se fosse a dona. # she behaves as though she were the owner. # Irreal: <i>were</i>.
+É vital que ela não se atrase. # it is vital that she not be late. # Subjuntivo negativo: <i>not be</i>.
+@Ela me perguntou onde eu tinha comprado aquilo. # she asked me where I had bought it. # Pergunta indireta: sem inversão.
+Ele nos disse para não tocar em nada. # he told us not to touch anything. # <i>Tell somebody <b>not to</b></i>.
+Ele quis saber se eu tinha terminado. # he wanted to know if I had finished. # Sim/não: <i>if</i> + ordem normal.
+Ela sugeriu irmos de trem em vez de avião. # she suggested going by train instead of flying. # <i>Suggest</i> + <i>-ing</i>.
+Ele negou ter quebrado a janela. # he denied breaking the window. # <i>Deny</i> + <i>-ing</i>.
+Ela me acusou de roubar a caneta dela. # she accused me of stealing her pen. # <i>Accuse somebody of -ing</i>.
+Ele pediu desculpas por chegar atrasado à reunião. # he apologised for being late for the meeting. # <i>Apologise for</i> + <i>-ing</i>.
+Ela disse que me ligaria no dia seguinte. # she said she would call me the next day.|she said the next day she would call me. # <i>Tomorrow</i> → <i>the next day</i>; <i>will</i> → <i>would</i>.
+@Os candidatos, a maioria dos quais tinha estudado, passaram. # the candidates, most of whom had studied, passed. # <i>Most of whom</i>.
+Ela se atrasou, o que irritou todo mundo. # she was late, which annoyed everyone. # <i>Which</i> retoma a oração inteira.
+O homem cujo carro foi roubado chamou a polícia. # the man whose car was stolen called the police. # <i>Whose</i> = cujo.
+A cidade onde cresci mudou muito. # the town where I grew up has changed a lot. # <i>Where</i>, sem preposição no fim.
+Esta é a mulher de quem eu estava te falando. (formal) # this is the woman about whom I was telling you. # Formal: preposição + <i>whom</i>.
+Ele é o tipo de pessoa em quem se pode confiar. (formal) # he is the kind of person on whom you can rely. # <i>Rely on</i> → <i>on whom</i>.
+Meu irmão, que mora no Recife, é médico. # my brother, who lives in Recife, is a doctor. # Entre vírgulas: nunca <i>that</i>.
+Tenho dois carros, e nenhum deles funciona. (which) # I have two cars, neither of which works. # <i>Neither of which</i>.
+@A recusa dele em ajudar foi decepcionante. # his refusal to help was disappointing. # <i>Refuse</i> → <i>refusal</i>.
+A introdução da nova lei causou protestos. # the introduction of the new law caused protests. # <i>Introduce</i> → <i>introduction</i>.
+Há uma escassez de enfermeiros neste hospital. # there is a shortage of nurses in this hospital.|in this hospital there is a shortage of nurses. # <i>Short</i> → <i>shortage</i>.
+A honestidade dela impressionou todo mundo. # her honesty impressed everyone. # <i>Honest</i> → <i>honesty</i>.
+Esta decisão é completamente irreversível. # this decision is completely irreversible. # <i>Ir-</i> antes de r.
+Receio que você tenha sido mal informado. # I'm afraid you have been misinformed. # <i>Mis-</i> = erradamente.
+Eles estão alargando a estrada perto da escola. # they are widening the road near the school.|near the school they are widening the road. # <i>Wide</i> → <i>widen</i>.
+Ele está desempregado desde que a fábrica fechou. # he has been unemployed since the factory closed.|since the factory closed he has been unemployed. # <i>Un-</i> + <i>employed</i>.
+@Fiquei envergonhado com o meu comportamento. # I was embarrassed by my behaviour. # <i>Embarrassed</i>: dois r, dois s.
+Eu definitivamente recomendo este restaurante. # I would definitely recommend this restaurant. # <i>Definitely</i> vem de <i>finite</i>; <i>recommend</i>: um c, dois m.
+Eles tiveram uma discussão desnecessária sobre dinheiro. # they had an unnecessary argument about money. # <i>Argument</i> perde o e.
+A acomodação não estava incluída no preço. # accommodation was not included in the price. # <i>Accommodation</i>: dois c, dois m.
+Ela estava deitada no sofá quando cheguei. # she was lying on the sofa // when I arrived. # <i>Lie</i> → <i>lying</i>.
+Foi um privilégio trabalhar com você. # it was a privilege to work with you. # <i>Privilege</i>, sem d.
+Houve uma diferença perceptível na voz dele. # there was a noticeable difference in his voice. # <i>Noticeable</i> mantém o e.
+Eles alcançaram o que se propuseram a fazer. # they have achieved what they set out to do. # <i>Achieve</i>: i antes de e.
+@Estes fenômenos ainda não foram explicados. # these phenomena have not yet been explained.|these phenomena have not been explained yet. # <i>Phenomenon</i> → <i>phenomena</i>, verbo plural.
+Quais são os critérios para escolher o vencedor? # what are the criteria for choosing the winner? # <i>Criterion</i> → <i>criteria</i>.
+Os ladrões foram pegos em cima dos telhados. # the thieves were caught on the roofs.|on the roofs the thieves were caught. # <i>Thieves</i>, mas <i>roofs</i>.
+Ambos os genros dela são médicos. # both her sons-in-law are doctors. # Plural no núcleo: <i>sons-in-law</i>.
+Várias espécies estão ameaçadas de extinção. # several species are in danger of extinction. # <i>Species</i> é igual no plural.
+A empresa sobreviveu a duas crises financeiras. # the company has survived two financial crises. # <i>Crisis</i> → <i>crises</i>.
+Os transeuntes pararam para ajudar a mulher. # the passers-by stopped to help the woman. # <i>Passers-by</i>.
+Nenhuma das hipóteses pôde ser comprovada. # none of the hypotheses could be proved. # <i>Hypothesis</i> → <i>hypotheses</i>.
+@Ela se deitou por uma hora depois do almoço. # she lay down for an hour after lunch.|after lunch she lay down for an hour. # <i>Lie – lay – lain</i> (deitar-se).
+Ele pôs o livro em cima da mesa com cuidado. # he laid the book carefully on the table.|he carefully laid the book on the table.|he laid the book on the table carefully.|carefully he laid the book on the table. # <i>Lay – laid – laid</i> (colocar).
+Os custos serão arcados pela empresa. # the costs will be borne by the company. # <i>Bear – bore – borne</i>.
+Meu suéter encolheu na máquina de lavar. # my sweater has shrunk in the washing machine. # <i>Shrink – shrank – shrunk</i>.
+Era proibido falar durante as refeições. (we) # we were forbidden to speak during meals.|during meals we were forbidden to speak. # <i>Forbid – forbade – forbidden</i>.
+Eles fugiram do país quando a guerra começou. # they fled the country // when the war broke out. # <i>Flee – fled – fled</i>.
+Ele pendurou o quadro na parede errada. # he hung the picture on the wrong wall. # Pendurar: <i>hung</i>; enforcar: <i>hanged</i>.
+Ela tinha jurado nunca mais voltar lá. # she had sworn never to go back there again. # <i>Swear – swore – sworn</i>.`.split('@').slice(1).forEach((b,i)=>b.trim().split('\n').forEach(l=>{const[p,e,x]=l.split(' # ');TP[i][3].push([p,'~'+e,x])}));
+
 /* Referência: cada tabela = [título, colunas, linhas "a;b;c"] */
 const REF=[
 ["Verbos irregulares",["Base","Passado","Particípio","Tradução"],`arise;arose;arisen;surgir
@@ -1389,39 +1713,46 @@ a troupe of dancers;uma trupe de dançarinos`]
 
 /* ===== Lógica ===== */
 const N=TP.length;
-const isT=q=>q[1][0]==='=';
+const QID=(t,k)=>t+'-'+k;
+const isT=q=>q[1][0]==='=',isO=q=>q[1][0]==='~',isM=q=>!isT(q)&&!isO(q);
 const OPTS=q=>[q[1]].concat(q[2].split('|'));
 const ACC=q=>q[1].slice(1).split('|');
-const EXP=q=>isT(q)?q[2]:q[3];
-const ANS=q=>isT(q)?ACC(q)[0]:q[1];
+const EXP=q=>isM(q)?q[3]:q[2];
+const ANS=q=>isM(q)?q[1]:ACC(q)[0];
+/* ordens aceitas de uma frase: n = comparação, d = como mostrar */
+const ordN=s=>s.toLowerCase().replace(/[.,;?!]/g,'').replace(/\s+/g,' ').trim();
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const SOL=q=>{const end=(ACC(q)[0].match(/[.?!]$/)||['.'])[0];return ACC(q).flatMap(s=>{const p=s.replace(/[.?!]$/,'').split(' // ');const a=[p.join(' ')];if(p[1])a.push(p[1]+' '+p[0].replace(/,$/,''));return a}).map(s=>({n:ordN(s),d:cap(s)+end}))};
 const TOTAL=TP.reduce((a,t)=>a+t[3].length,0);
 const $=id=>document.getElementById(id);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let S={},M={},K={};
-const save=()=>ProgressSync.save('c2-gram','__rumo_c2_gram__',{S,M,K});
+let S={},M={},K={},D=null;
+/* progresso da versão antiga (nota por tópico) vira progresso por questão */
+const migD=()=>{if(!D){D={};Object.keys(S).forEach(t=>{if(TP[t]&&S[t].ok!==undefined)TP[t][3].forEach((q,k)=>{if(!isO(q))D[QID(t,k)]=M[QID(t,k)]?0:1})})}};migD();
+const prg=t=>{let ok=0,n=0;TP[t][3].forEach((q,k)=>{const d=D[QID(t,k)];if(d!==undefined){n++;ok+=d}});return{ok,n,all:TP[t][3].length}};
+const save=()=>ProgressSync.save('c2-gram','__rumo_c2_gram__',{S,M,K,D});
 const norm=s=>String(s).toLowerCase().replace(/[’‘`´]/g,"'").replace(/\s+/g,' ').trim().replace(/[.!?]+$/,'').trim();
 const fold=s=>norm(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function shuf(a){return a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1])}
-const QID=(t,k)=>t+'-'+k;
 const getQ=id=>{const[t,k]=id.split('-').map(Number);return TP[t]&&TP[t][3][k]?{t,k}:null};
 /* realça ✗ errado e ✓ certo nas regras */
 const hl=s=>s.replace(/✗\s*(<i>.*?<\/i>)/g,'<span class="bad">✗ $1</span>').replace(/✓\s*(<i>.*?<\/i>)/g,'<span class="good">✓ $1</span>');
 const scrollTop=()=>$('meta').scrollIntoView({behavior:RM?'auto':'smooth'});
 
-let cur=0,mode='topic',view='fc',set=[],order=[];
+let cur=0,mode='topic',view='fc',set=[];
 
 /* ---------- Lista de tópicos ---------- */
 const g=$('grid');
-function grid(){g.innerHTML=TP.map((t,i)=>`<button type="button" data-i="${i}" class="${S[i]?'done':''} ${mode==='topic'&&i===cur?'cur':''}"><span class="n">${i+1}</span><span class="tt">${t[0]}</span>${S[i]?`<span class="pc">${Math.round(S[i].ok/S[i].n*100)}%</span>`:''}</button>`).join('')}
+function grid(){g.innerHTML=TP.map((t,i)=>{const p=prg(i);return `<button type="button" data-i="${i}" class="${p.n?'done':''} ${mode==='topic'&&i===cur?'cur':''}"><span class="n">${i+1}</span><span class="tt">${t[0]}</span>${p.n?`<span class="pc">${p.ok}/${p.all}</span>`:''}</button>`}).join('')}
 g.onclick=e=>{const b=e.target.closest('button');if(b){load(+b.dataset.i);scrollTop()}};
 
 /* ---------- Painel ---------- */
 function dash(){
- const done=Object.keys(S).filter(k=>TP[k]);let ok=0,n=0;done.forEach(k=>{ok+=S[k].ok;n+=S[k].n});
+ let ok=0,of=0,fo=0;TP.forEach((t,i)=>t[3].forEach((q,k)=>{const d=D[QID(i,k)]===1;ok+=d;if(isO(q)){of++;fo+=d}}));
  const miss=Object.keys(M).filter(getQ).length;
- $('dash').innerHTML=`<div class="stats"><div><b>${done.length}/${N}</b><span>tópicos com exercícios feitos</span></div><div><b>${n?Math.round(ok/n*100)+'%':'—'}</b><span>acerto médio</span></div><div><b>${miss}</b><span>questões para revisar</span></div><div><b>${K.all||0}</b><span>recorde no Kahoot geral</span></div></div>
- <div class="dbtn"><button class="act kh" type="button" id="kall">▶ Kahoot geral</button><button class="act" type="button" id="rv0" ${miss?'':'disabled'}>Revisar meus erros${miss?' ('+miss+')':''}</button><button class="act alt" type="button" id="sim">Simulado (40 questões)</button><a class="act ghost lnk" href="#ref">Referência ↓</a></div>`;
- $('rv0').onclick=review;$('sim').onclick=simulado;$('kall').onclick=()=>{mode='kall';stopKh();showView('kh');header('Kahoot geral','15 perguntas sorteadas de todos os tópicos · 20 segundos cada');khIntro();grid();scrollTop()};
+ $('dash').innerHTML=`<div class="stats"><div><b>${ok}/${TOTAL}</b><span>questões certas</span></div><div><b>${fo}/${of}</b><span>frases montadas</span></div><div><b>${miss}</b><span>questões para revisar</span></div><div><b>${K.all||0}</b><span>recorde no Kahoot geral</span></div></div>
+ <div class="dbtn"><button class="act" type="button" id="ford">Monte a frase (20)</button><button class="act kh" type="button" id="kall">▶ Kahoot geral</button><button class="act alt" type="button" id="rv0" ${miss?'':'disabled'}>Revisar meus erros${miss?' ('+miss+')':''}</button><button class="act alt" type="button" id="sim">Simulado (40 questões)</button><a class="act ghost lnk" href="#ref">Referência ↓</a></div>`;
+ $('rv0').onclick=review;$('ford').onclick=frases;$('sim').onclick=simulado;$('kall').onclick=()=>{mode='kall';stopKh();showView('kh');header('Kahoot geral','15 perguntas sorteadas de todos os tópicos · 20 segundos cada');khIntro();grid();scrollTop()};
 }
 function header(t,m){$('ttl').textContent=t;$('meta').textContent=m;$('modes').style.display=mode==='topic'?'':'none'}
 
@@ -1443,7 +1774,7 @@ function load(i,v){mode='topic';cur=i;const t=TP[i];
 let deck=[],fcAll=0,fcKnown=0,fcKind='regras';
 function buildDeck(kind){const t=TP[cur];
  const rules=t[2].map(r=>({f:`<span class="lab">Regra</span><span class="big">${r[0]}</span><span class="hint">Qual é a regra? Pense, depois vire.</span>`,b:`<span class="lab">${r[0]}</span><div class="rb">${hl(r[1])}</div>`}));
- const qs=shuf(t[3].map(q=>({f:`<span class="lab">Complete</span><span class="mid">${q[0]}</span>`,b:`<span class="lab">Resposta</span><span class="big ans">${isT(q)?ACC(q).join(' / '):q[1]}</span><div class="rb">${EXP(q)}</div>`})));
+ const qs=shuf(t[3].map(q=>({f:`<span class="lab">${isO(q)?'Diga em inglês':'Complete'}</span><span class="mid">${q[0]}</span>`,b:`<span class="lab">Resposta</span><span class="big ans">${isO(q)?SOL(q)[0].d:isT(q)?ACC(q).join(' / '):q[1]}</span><div class="rb">${EXP(q)}</div>`})));
  return kind==='regras'?rules:kind==='frases'?qs:rules.concat(qs)}
 function fcStart(kind){fcKind=kind||fcKind;deck=buildDeck(fcKind);fcAll=deck.length;fcKnown=0;
  $('fckind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===fcKind));fcShow()}
@@ -1477,62 +1808,92 @@ $('aprev').onclick=()=>aulaGo(step-1);
 $('anext').onclick=()=>{if(step===TP[cur][2].length-1){showView('ex');exStart()}else aulaGo(step+1)};
 $('aall').onclick=()=>{const R=TP[cur][2];$('slide').innerHTML=R.map((r,i)=>`<div class="slide ${/^Erros? típic/.test(r[0])?'warn':''}"><div class="sn">Regra ${i+1}</div><h3>${r[0]}</h3><p>${hl(r[1])}</p></div>`).join('')};
 
-/* ---------- 3. Exercícios ---------- */
-function render(){
- $('f').innerHTML=set.map((it,n)=>{const t=TP[it.t],q=t[3][it.k];
-  const kind=isT(q)?'digitar':/^Encontre a correção/.test(q[0])?'achar o erro':'';
-  const tag=`${n+1}.${mode!=='topic'?` <b>${t[0]}</b>`:''}${kind?` <span class="kind">${kind}</span>`:''}`;
-  const body=isT(q)
-   ?`<input class="ty" type="text" name="r${n}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Digite sua resposta" aria-label="Resposta da questão ${n+1}">`
-   :`<div class="opts">${order[n].map((o,j)=>`<label><input type="radio" name="r${n}" value="${o}">${"ABCD"[j]}) ${OPTS(q)[o]}</label>`).join('')}</div>`;
-  const ex=isT(q)?`Resposta: <b>${ACC(q).join(' / ')}</b> — ${EXP(q)}`:EXP(q);
-  return `<div class="q" id="q${n}"><div class="tag">${tag}</div><p class="st">${q[0]}</p>${body}<div class="ex">${ex}</div></div>`}).join('');
- $('res').style.display='none';$('go').style.display='';$('prog').hidden=false;prog();
-}
-function prog(){const n=set.length;let a=0;set.forEach((it,i)=>{const b=$('q'+i);if(!b)return;const inp=b.querySelector('.ty');if(inp?inp.value.trim():b.querySelector('input:checked'))a++});
- $('pbar').style.width=(a/n*100)+'%';$('pnum').textContent=`${a} de ${n} respondidas`}
-$('f').oninput=prog;$('f').onchange=prog;
-function prep(items){set=items;order=set.map(it=>{const q=TP[it.t][3][it.k];return isT(q)?[]:shuf(OPTS(q).map((x,i)=>i))})}
-function exStart(){prep(shuf(TP[cur][3].map((q,k)=>({t:cur,k}))));render()}
-function review(){const ids=Object.keys(M).filter(getQ);if(!ids.length)return;
- mode='rev';stopKh();prep(shuf(ids).slice(0,25).map(getQ));showView('ex');
- header('Revisar meus erros',`Revisão · ${set.length} questões que você errou (de ${ids.length} na lista). Acertou, sai da lista.`);
- render();grid();scrollTop()}
-function simulado(){mode='sim';stopKh();const all=[];TP.forEach((t,i)=>t[3].forEach((q,k)=>all.push({t:i,k})));
- prep(shuf(all).slice(0,40));showView('ex');header('Simulado geral',`40 questões sorteadas de todos os ${N} tópicos`);render();grid();scrollTop()}
-$('f').onsubmit=e=>e.preventDefault();
+/* ---------- 3. Exercícios: cartões com correção na hora ---------- */
+let kf='all',fromPool=null,ses={},snd=true;
+try{snd=localStorage.getItem('gram-som')!=='0'}catch(e){}
+const KN={o:'Monte a frase',m:'Escolha a resposta',c:'Ache o erro',t:'Escreva a resposta'};
+const kindOf=q=>isO(q)?'o':isT(q)?'t':/Encontre a correção/.test(q[0])?'c':'m';
+const say=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=speechSynthesis.getVoices();u.lang='en-GB';const b=v.find(x=>/^en[-_]GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang));if(b)u.voice=b;u.rate=.92;speechSynthesis.speak(u)}catch(e){}};
+/* fichas embaralhadas, nunca já na ordem certa */
+function toks(q){const w=ACC(q)[0].replace(/\/\/ /g,'').replace(/[.?!]$/,'').split(' ');let s=shuf(w),n=0;
+ const ok=a=>SOL(q).some(x=>x.n===ordN(a.join(' ')));while(ok(s)&&n++<20)s=shuf(w);return s}
+function card(it,n){const t=TP[it.t],q=t[3][it.k],k=kindOf(q),id=QID(it.t,it.k);let body='';
+ if(k==='o')body=`<div class="built" data-b aria-label="Sua frase"></div><div class="opts" data-p>${toks(q).map(w=>`<button type="button" class="tok">${w}</button>`).join('')}</div><div class="row"><button type="button" class="btn" data-a="chk">Verificar</button><button type="button" class="btn alt" data-a="clr">Limpar</button><button type="button" class="btn alt" data-a="show">Ver resposta</button></div>`;
+ else if(k==='t')body=`<input class="ty" type="text" id="ty-${id}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Digite em inglês…" aria-label="Resposta da questão ${n+1}"><div class="row"><button type="button" class="btn" data-a="chk">Verificar</button><button type="button" class="btn alt" data-a="show">Ver resposta</button></div>`;
+ else body=`<div class="opts">${shuf([0,1,2,3]).map(o=>`<button type="button" data-o="${o}">${OPTS(q)[o]}</button>`).join('')}</div>`;
+ const st=k==='o'?`“${q[0].replace(/ (\([^)]*\))$/,'” <small>$1</small>')}${/\)$/.test(q[0])?'':'”'}`:k==='c'?q[0].replace('Encontre a correção: ',''):q[0];
+ return `<div class="ex" id="q${n}" data-n="${n}"><div class="k">${n+1} · ${KN[k]}${mode!=='topic'?` · <b>${t[0]}</b>`:''}${D[id]===1?' <span class="was">✓ já acertou</span>':''}</div><div class="qq">${st}</div>${body}<div class="fb" aria-live="polite"></div></div>`}
+function render(){ses={};
+ $('f').innerHTML=set.map(card).join('');$('res').style.display='none';
+ $('kf').innerHTML=[['all','Tudo'],['o',KN.o],['m','Escolha'],['c',KN.c],['t','Escreva']].map(([k,l])=>{const c=fromPool.filter(it=>k==='all'||kindOf(TP[it.t][3][it.k])===k).length;return c?`<button type="button" data-k="${k}" aria-pressed="${k===kf}">${l} <span>${c}</span></button>`:''}).join('');$('kf').hidden=new Set(fromPool.map(it=>kindOf(TP[it.t][3][it.k]))).size<2;
+ prog()}
+function prog(){const n=set.length,a=Object.keys(ses).length,ok=set.filter((_,i)=>ses[i]&&ses[i].ok).length;
+ $('pbar').style.width=(ok/n*100)+'%';$('pnum').innerHTML=`<b>${ok}/${n}</b> certos${a>ok?` · ${a-ok} para tentar de novo`:''}`}
+function pool(items){fromPool=items;filt()}
+function filt(){const has=fromPool.some(it=>kindOf(TP[it.t][3][it.k])===kf);if(!has)kf='all';
+ set=kf==='all'?fromPool:fromPool.filter(it=>kindOf(TP[it.t][3][it.k])===kf);render()}
+$('kf').onclick=e=>{const b=e.target.closest('button');if(b){kf=b.dataset.k;filt()}};
+function exStart(){const all=TP[cur][3].map((q,k)=>({t:cur,k})),o=all.filter(it=>isO(TP[it.t][3][it.k]));
+ pool(shuf(o).concat(shuf(all.filter(x=>!o.includes(x)))))}
+function open(m,ttl,txt,items,k){mode=m;kf=k||'all';stopKh();showView('ex');header(ttl,txt);pool(items);grid();scrollTop()}
+function review(){const ids=Object.keys(M).filter(getQ);if(!ids.length)return;const s=shuf(ids).slice(0,25).map(getQ);
+ open('rev','Revisar meus erros',`${s.length} questões que você errou (de ${ids.length} na lista). Acertou de primeira, sai da lista.`,s)}
+const every=()=>{const a=[];TP.forEach((t,i)=>t[3].forEach((q,k)=>a.push({t:i,k})));return a};
+function simulado(){open('sim','Simulado geral',`40 questões sorteadas de todos os ${N} tópicos · vale a primeira tentativa`,shuf(every()).slice(0,40))}
+function frases(){const a=every().filter(x=>isO(TP[x.t][3][x.k])),nv=shuf(a.filter(x=>D[QID(x.t,x.k)]!==1)),old=shuf(a.filter(x=>D[QID(x.t,x.k)]===1));
+ open('ord','Monte a frase',`20 frases sorteadas de todos os tópicos · primeiro as que você ainda não acertou (faltam ${nv.length} de ${a.length})`,nv.concat(old).slice(0,20),'o')}
 
-$('go').onclick=()=>{let ok=0;const bad={};
- set.forEach((it,n)=>{const t=TP[it.t],q=t[3][it.k],box=$('q'+n),id=QID(it.t,it.k);box.classList.add('done');let right;
-  if(isT(q)){const inp=box.querySelector('input');const v=inp.value;right=v.trim()!==''&&ACC(q).some(a=>norm(a)===norm(v));inp.classList.add(right?'right':'wrong');inp.readOnly=true}
-  else{const labs=box.querySelectorAll('label');const sel=box.querySelector('input:checked');labs[order[n].indexOf(0)].classList.add('right');right=!!sel&&+sel.value===0;if(sel&&!right)sel.parentNode.classList.add('wrong');box.querySelectorAll('input').forEach(x=>x.disabled=true)}
-  if(right){ok++;delete M[id]}else{M[id]=(M[id]||0)+1;(bad[it.t]=bad[it.t]||[]).push(n)}});
- if(mode==='topic')S[cur]={ok,n:set.length};
- save();
- const pct=Math.round(ok/set.length*100);
- $('sc').innerHTML=`${ok} / ${set.length} <small>${pct}%</small>`;
- $('verdict').textContent=pct>=90?'Excelente — domínio sólido.':pct>=70?'Bom, mas revise os erros abaixo.':'Volte aos flashcards e à aula antes de refazer.';
- const ks=Object.keys(bad);
- $('errs').innerHTML=ks.length?ks.map(k=>`<div class="err"><b>${TP[k][0]}</b>${bad[k].map(n=>{const it=set[n],q=TP[it.t][3][it.k];return `<p class="small" style="margin:6px 0"><b style="display:inline;color:var(--ink)">${n+1}.</b> ${q[0]} → <b style="display:inline;color:var(--ok)">${ANS(q)}</b><br>${EXP(q)}</p>`}).join('')}</div>`).join('')+(mode==='topic'?'<button class="act" type="button" id="redo">Refazer este tópico</button><button class="act alt" type="button" id="tofc">Rever os flashcards</button>':''):'<p>Nenhum erro.</p>';
- const rd=$('redo');if(rd)rd.onclick=()=>{exStart();scrollTop()};
- const tf=$('tofc');if(tf)tf.onclick=()=>{showView('fc');fcStart();scrollTop()};
- const nx=$('nx');
- if(mode==='topic'){nx.textContent='▶ Jogar o Kahoot deste tópico';nx.style.display=''}
- else if(mode==='sim'){nx.textContent='Novo simulado';nx.style.display=''}
- else{const left=Object.keys(M).filter(getQ).length;nx.textContent=`Nova rodada de revisão (${left})`;nx.style.display=left?'':'none'}
- $('go').style.display='none';$('prog').hidden=true;
- const r=$('res');r.style.display='block';r.scrollIntoView({behavior:RM?'auto':'smooth'});grid();weak();dash()};
-$('nx').onclick=()=>{if(mode==='topic'){showView('kh');khIntro()}else if(mode==='sim')simulado();else review();scrollTop()};
+/* registra a tentativa: a 1ª conta para a nota; erro entra na revisão */
+function mark(n,ok,msg){const it=set[n],id=QID(it.t,it.k),el=$('q'+n),first=!ses[n];
+ if(first){ses[n]={ok,first:ok};if(ok)delete M[id];else M[id]=(M[id]||0)+1}else if(ok)ses[n].ok=true;
+ if(D[id]!==1)D[id]=ok?1:0;
+ el.classList.remove('ok','bad');el.classList.add(ok?'ok':'bad');
+ const fb=el.querySelector('.fb');fb.className='fb '+(ok?'ok':'bad');fb.innerHTML=msg;
+ if(ok)el.querySelectorAll('button:not([data-a=ouvir]),input').forEach(b=>b.disabled=true);
+ save();prog();grid();weak();dash();if(Object.keys(ses).length===set.length)result()}
+$('f').onsubmit=e=>e.preventDefault();
+$('f').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('.ty')){e.preventDefault();e.target.closest('.ex').querySelector('[data-a=chk]').click()}};
+const why=q=>`<span class="why">${EXP(q)}</span>`;
+const ouvir=t=>` <button type="button" class="say" data-a="ouvir" data-t="${t}" aria-label="Ouvir a frase">🔊 Ouvir</button>`;
+$('f').onclick=e=>{const b=e.target.closest('button');if(!b)return;const el=b.closest('.ex'),n=+el.dataset.n,it=set[n],q=TP[it.t][3][it.k],k=kindOf(q),a=b.dataset.a,fb=el.querySelector('.fb');
+ const note=m=>{fb.className='fb bad';fb.textContent=m};
+ if(a==='ouvir'){say(b.dataset.t);return}
+ if(a==='show'){mark(n,false,'');el.classList.remove('bad');fb.className='fb';const r=k==='o'?SOL(q)[0].d:ACC(q).join(' / ');fb.innerHTML=`Resposta: <b>${r}</b>${k==='o'?ouvir(r):''}${why(q)}`;return}
+ if(b.dataset.o!==undefined){const ok=b.dataset.o==='0';b.classList.add(ok?'ok':'bad');if(!ok)b.disabled=true;mark(n,ok,(ok?'Certo!':'Ainda não. Tente outra.')+why(q));return}
+ if(k==='t'&&a==='chk'){const v=el.querySelector('.ty').value;if(!v.trim()){note('Escreva sua resposta primeiro.');return}
+  const ok=ACC(q).some(x=>norm(x)===norm(v));mark(n,ok,(ok?`Certo! <b>${ACC(q)[0]}</b>`:'Ainda não.')+why(q));return}
+ const B=el.querySelector('[data-b]'),P=el.querySelector('[data-p]'),clean=()=>B&&B.querySelectorAll('.tok').forEach(t=>t.classList.remove('x','y'));
+ if(b.classList.contains('tok')){clean();(b.parentElement===P?B:P).appendChild(b);el.classList.remove('bad');return}
+ if(a==='clr'){clean();B.querySelectorAll('.tok').forEach(t=>P.appendChild(t));return}
+ if(a==='chk'){const ts=[...B.children],w=ts.map(t=>ordN(t.textContent)),s=w.join(' ');
+  if(P.children.length){note(`Use todas as palavras: ${P.children.length===1?'falta 1':'faltam '+P.children.length}.`);return}
+  const hit=SOL(q).find(x=>x.n===s);
+  if(hit){clean();mark(n,true,`Certo! <b>${hit.d}</b>${ouvir(hit.d)}${why(q)}`);if(snd)say(hit.d);return}
+  const pre=Math.max(...SOL(q).map(x=>{const z=x.n.split(' ');let i=0;while(i<w.length&&z[i]===w[i])i++;return i}));
+  clean();ts.forEach((t,i)=>{if(i<pre)t.classList.add('y');else if(i===pre)t.classList.add('x')});
+  mark(n,false,(pre?`${pre===1?'A 1ª palavra está certa':`As ${pre} primeiras palavras estão certas`}. Mude a partir da vermelha.`:'O começo da frase é outro.')+why(q))}};
+function sndBtn(){$('snd').textContent=snd?'🔊 Voz ligada':'🔇 Voz desligada';$('snd').setAttribute('aria-pressed',snd)}
+$('snd').onclick=()=>{snd=!snd;try{localStorage.setItem('gram-som',snd?'1':'0')}catch(e){}sndBtn()};sndBtn();
+
+function result(){const ok=set.filter((_,i)=>ses[i].first).length,pct=Math.round(ok/set.length*100),bad=set.map((it,i)=>[it,i]).filter(([,i])=>!ses[i].first);
+ $('sc').innerHTML=`${ok} / ${set.length} <small>${pct}% de primeira</small>`;
+ $('verdict').textContent=pct>=90?'Excelente: domínio sólido.':pct>=70?'Bom, mas revise os erros abaixo.':'Volte aos flashcards e à aula antes de refazer.';
+ $('errs').innerHTML=bad.length?bad.map(([it,i])=>{const q=TP[it.t][3][it.k];return `<div class="err"><span class="small">${i+1} · ${TP[it.t][0]}</span><div>${q[0]} → <b class="rt">${isO(q)?SOL(q)[0].d:ANS(q)}</b></div><span class="small">${EXP(q)}</span></div>`}).join(''):'<p>Nenhum erro.</p>';
+ $('redo').onclick=()=>{if(mode==='topic')exStart();else filt();scrollTop()};
+ const nx=$('nx'),left=Object.keys(M).filter(getQ).length;nx.style.display=mode==='rev'&&!left?'none':'';
+ nx.textContent=mode==='topic'?'▶ Jogar o Kahoot deste tópico':mode==='sim'?'Novo simulado':mode==='ord'?'Mais 20 frases':`Nova rodada de revisão (${left})`;
+ $('res').style.display='block'}
+$('nx').onclick=()=>{if(mode==='topic'){showView('kh');khIntro();scrollTop()}else if(mode==='sim')simulado();else if(mode==='ord')frases();else review()};
 
 /* ---------- 4. Kahoot ---------- */
 const LIM=20,COL=['red','blue','yellow','green'],SHP=['▲','◆','●','■'];
 let kh=null,tick=null;
 function khPool(){const all=[];
- if(mode==='kall')TP.forEach((t,i)=>t[3].forEach((q,k)=>{if(!isT(q))all.push({t:i,k})}));
- else TP[cur][3].forEach((q,k)=>{if(!isT(q))all.push({t:cur,k})});
+ if(mode==='kall')TP.forEach((t,i)=>t[3].forEach((q,k)=>{if(isM(q))all.push({t:i,k})}));
+ else TP[cur][3].forEach((q,k)=>{if(isM(q))all.push({t:cur,k})});
  return shuf(all).slice(0,mode==='kall'?15:12)}
 const khKey=()=>mode==='kall'?'all':'t'+cur;
-function khIntro(){stopKh();const n=mode==='kall'?15:TP[cur][3].filter(q=>!isT(q)).length>12?12:TP[cur][3].filter(q=>!isT(q)).length;const rec=K[khKey()]||0;
+function khIntro(){stopKh();const n=mode==='kall'?15:TP[cur][3].filter(isM).length>12?12:TP[cur][3].filter(isM).length;const rec=K[khKey()]||0;
  $('kh').innerHTML=`<div class="khintro"><div class="khlogo">Kahoot!<span>de gramática</span></div><p>${n} perguntas · ${LIM} segundos cada · quanto mais rápido, mais pontos · sequências de acerto dão bônus.</p><p class="small">Atalhos: teclas 1–4 ou A–D.</p>${rec?`<p class="rec">Seu recorde aqui: <b>${rec}</b> pontos</p>`:''}<button class="act kh big" type="button" id="khgo">▶ Começar</button></div>`;
  $('khgo').onclick=khStart}
 function khStart(){kh={qs:khPool(),i:0,score:0,streak:0,best:0,ok:0,t0:0,lock:false,ord:[]};khQ()}
@@ -1579,7 +1940,7 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input[type=text],in
 /* ---------- Pontos fracos ---------- */
 function weak(){const t={};Object.keys(M).filter(getQ).forEach(id=>{const x=getQ(id).t;t[x]=(t[x]||0)+1});
  const a=Object.entries(t).sort((x,y)=>y[1]-x[1]);const m=a.length?a[0][1]:1;
- $('weak').innerHTML=a.length?a.slice(0,12).map(([k,v])=>`<div class="err"><button type="button" class="wk" data-i="${k}">${+k+1}. ${TP[k][0]}</button><span class="small">${v} questão${v>1?'ões':''} para revisar</span><div class="bar"><i style="width:${v/m*100}%"></i></div></div>`).join(''):'<p class="small">Ainda não há erros registrados.</p>'}
+ $('weak').innerHTML=a.length?a.slice(0,12).map(([k,v])=>`<div class="err"><button type="button" class="wk" data-i="${k}">${+k+1}. ${TP[k][0]}</button><span class="small">${v} ${v>1?'questões':'questão'} para revisar</span><div class="bar"><i style="width:${v/m*100}%"></i></div></div>`).join(''):'<p class="small">Ainda não há erros registrados.</p>'}
 $('weak').onclick=e=>{const b=e.target.closest('.wk');if(b){load(+b.dataset.i);scrollTop()}};
 
 /* ---------- Referência ---------- */
@@ -1597,12 +1958,11 @@ $('tabs').onclick=pick;$('rhint').onclick=pick;$('rq').oninput=refTable;
 /* ---------- Apagar progresso ---------- */
 let armed=false;
 $('reset').onclick=()=>{const b=$('reset');if(!armed){armed=true;b.textContent='Clique de novo para apagar tudo';setTimeout(()=>{armed=false;b.textContent='Apagar meu progresso'},4000);return}
- S={};M={};K={};save();armed=false;b.textContent='Apagar meu progresso';load(0);weak();dash()};
+ S={};M={};K={};D={};save();armed=false;b.textContent='Apagar meu progresso';load(0);weak();dash()};
 
-refTabs();refTable();
-(async()=>{await DB.requireAuth();const d=await ProgressSync.load('c2-gram','__rumo_c2_gram__')||{};S=d.S||{};M=d.M||{};K=d.K||{};
-let first=0;while(S[first]&&first<N-1)first++;
-load(first);weak();dash()})();
+const start=d=>{let i=0;while(prg(i).n&&i<N-1)i++;const ok=d&&TP[d.cur]&&['fc','aula','ex','kh'].includes(d.view);load(ok?d.cur:i,ok?d.view:'fc');weak();dash();refTabs();refTable()};
+try{window.claude?.hot?.snapshot?.(()=>({cur,view}))}catch(e){}
+(async()=>{await DB.requireAuth();const d=await ProgressSync.load('c2-gram','__rumo_c2_gram__')||{};S=d.S||{};M=d.M||{};K=d.K||{};D=d.D||null;migD();start()})();
 
 }</script>
 <script>

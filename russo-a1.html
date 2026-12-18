@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Russo A1 — Atlas Diplomático</title>
+<script src="icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="js/progress-sync.js"></script>
+
+<meta name="claude:search" content="Página de estudo de russo para iniciantes (A1–A2) com dois livros: lições com exercícios e capítulos de leitura com áudio por voz sintetizada. Tem textos com tradução e palavras clicáveis, ditado, completar frases, montar frases, combinar pares, um quiz cronometrado estilo Kahoot e flashcards com repetição espaçada. Visual em vermelho e branco, com teclado cirílico na tela.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0a0a);--ink:light-dark(#1b1414,#f2f2f2);--mut:light-dark(#6b5f5f,#a6a6a6);--red:#d7262b;--red2:light-dark(#b31d22,#ff5a5f);--blue:#1f5fd6;--card:light-dark(#f6f2f2,#1a1a1a);--line:light-dark(#e6dcdc,#2e2e2e);--ok:#14935a;--bad:#d7262b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ── Atlas nav ── */
+nav.atlas-nav{position:sticky;top:0;z-index:200;height:52px;background:#000;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;padding:0 16px;gap:2px;overflow-x:auto;scrollbar-width:none;font-family:Inter,system-ui,sans-serif}
+nav.atlas-nav::-webkit-scrollbar{display:none}
+.nav-logo{font-size:13px;font-weight:900;letter-spacing:2.5px;margin-right:14px;white-space:nowrap;flex-shrink:0;color:#fff}
+.nav-logo span{text-decoration:underline}
+nav.atlas-nav a{color:#888;text-decoration:none;font-size:11px;font-weight:600;padding:5px 9px;border-radius:6px;transition:.15s;white-space:nowrap;flex-shrink:0;letter-spacing:.3px}
+nav.atlas-nav a:hover{color:#fff;background:rgba(255,255,255,0.06)}
+nav.atlas-nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;padding-bottom:3px}
+.nav-ham{background:none;border:none;color:#888;font-size:16px;cursor:pointer;padding:4px 8px;border-radius:6px;flex-shrink:0;margin-right:4px;min-height:auto}
+.nav-ham:hover{color:#fff;background:rgba(255,255,255,.07)}
+.nav-spacer{flex:1;min-width:8px}
+.nav-user{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-left:6px;color:#bbb}
+.sync-status{font-size:11px;font-weight:600;white-space:nowrap;flex-shrink:0;padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.1);color:#9ca3af}
+.sync-status.ok{color:#34d399;border-color:rgba(52,211,153,.3)}
+.sync-status.busy{color:#d4af37;border-color:rgba(212,175,55,.3)}
+.sync-status.err{color:#f87171;border-color:rgba(248,113,113,.35)}
+.sync-status:empty{display:none}
+#sidebar {
+  position: fixed !important;
+  top: 0; left: 0; bottom: 0;
+  width: 220px; z-index: 300;
+  background: #0d0f14 !important;
+  border-right: 1px solid rgba(255,255,255,0.07) !important;
+  transform: translateX(-100%);
+  transition: transform .22s ease;
+  overflow-y: auto; overflow-x: hidden;
+  display: flex !important; flex-direction: column;
+  padding: 0 0 24px;
+  scrollbar-width: none;
+}
+#sidebar::-webkit-scrollbar { display: none; }
+#sidebar.open { transform: translateX(0) !important; }
+
+#sidebar-overlay {
+  display: none;
+  position: fixed; inset: 0; z-index: 299;
+  background: rgba(0,0,0,.6);
+}
+#sidebar-overlay.open { display: block; }
+
+.sb-header {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 15px 16px 13px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  margin-bottom: 6px;
+  flex-shrink: 0;
+}
+.sb-brand {
+  font-size: 13px !important; font-weight: 900 !important;
+  letter-spacing: 2.5px !important; color: #fff !important;
+  font-family: 'SF Mono', 'JetBrains Mono', monospace !important;
+}
+.sb-brand span { text-decoration: underline; color: #fff !important; }
+.sb-close {
+  background: none; border: none; color: #5a5550;
+  font-size: 14px; cursor: pointer; line-height: 1;
+  padding: 4px; transition: color .12s;
+}
+.sb-close:hover { color: #fff; }
+
+.sb-group { padding: 2px 0; }
+.sb-label {
+  font-size: 9px !important; font-weight: 700 !important;
+  letter-spacing: 1.5px !important; color: rgba(255,255,255,0.10) !important;
+  text-transform: uppercase !important;
+  padding: 10px 16px 3px !important;
+  font-family: 'SF Mono', 'JetBrains Mono', monospace !important;
+}
+.sb-link {
+  display: flex !important; align-items: center !important;
+  gap: 10px !important; padding: 7px 16px !important;
+  color: #8a8078 !important; text-decoration: none !important;
+  font-size: 12px !important; font-weight: 600 !important;
+  transition: color .12s, background .12s !important;
+  border-left: 2px solid transparent;
+  font-family: 'SF Mono', 'JetBrains Mono', monospace !important;
+}
+.sb-link:hover { color: #f0ece6 !important; background: rgba(255,255,255,.04) !important; }
+.sb-link.active {
+  color: #d4af37 !important;
+  background: var(--gold-dim) !important;
+  border-left-color: #d4af37 !important;
+  padding-left: 14px !important;
+}
+.sb-icon {
+  width: 16px; height: 16px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  opacity: .5;
+}
+.sb-link:hover .sb-icon { opacity: .8; }
+.sb-link.active .sb-icon { opacity: 1; }
+.sb-icon svg { width: 16px; height: 16px; display: block; }
+
+.sb-link-indent {
+  padding-left: 32px !important;
+  font-size: 11px !important;
+  color: #5a5550 !important;
+}
+.sb-link-indent:hover { color: #f0ece6 !important; }
+.sb-link-indent.active {
+  color: #d4af37 !important;
+  padding-left: 29px !important;
+}
+
+.sb-close{border:0 !important;min-height:auto !important;background:none !important}
+#sidebar{font-family:Inter,system-ui,sans-serif}
+</style>
+</head>
+<body>
+<nav class="atlas-nav">
+  <button class="nav-ham" onclick="openSidebar()" aria-label="Menu">☰</button>
+  <span class="nav-logo">ATLAS <span>DIPL.</span></span>
+  <a href="/simulados.html">Simulados</a>
+  <a href="/rumo-c2.html">Rumo ao C2</a>
+  <a href="/alemao-a1b1.html">Alemão A1–B1</a>
+  <a href="/russo-a1.html" class="active">Russo A1</a>
+  <div class="nav-spacer"></div>
+  <span class="sync-status" id="syncStatus"></span>
+  <div class="nav-user" id="navUser">?</div>
+</nav>
+<aside id="sidebar"></aside>
+<script src="_sidebar.js"></script>
+
+<style>
+header{background:var(--red);color:#fff;position:relative;overflow:hidden}
+header .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:34px 30px}
+header h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+header p{margin:12px 0 0;max-width:46ch;opacity:.92}
+.big{font-weight:800;font-size:clamp(64px,13vw,170px);line-height:.85;letter-spacing:-.02em;text-align:right;color:#fff;opacity:.95;user-select:none}
+.big span{display:block;color:#ffd5d6}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:18px}
+.stats b{display:block;font-size:28px;font-weight:800}
+.stats small{opacity:.85}
+@media(max-width:700px){header .wrap{grid-template-columns:1fr}.big{text-align:left;font-size:72px}}
+div.tabs{position:sticky;top:52px;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+div.tabs .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:8px}
+div.tabs button{flex:none;border:0;background:none;padding:10px 16px;border-radius:999px;font-weight:600;min-height:44px}
+div.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>Я люблю русский язык — prática A1</h1>
+      <p>Dois livros num lugar só: as 14 lições de <i>Я люблю русский язык</i> e os 15 capítulos do <i>First Russian Reader</i>. Leia e ouça os textos, treine por lição, jogue o quiz contra o relógio e revise com flashcards.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="big" aria-hidden="true">Я ❤<span>РУС</span></div>
+  </div>
+</header>
+<div class="tabs" role="navigation" aria-label="Seções"><div class="wrap" role="tablist">
+  <button role="tab" data-v="exercicios" aria-selected="true">Livro 1 · Exercícios</button>
+  <button role="tab" data-v="leitura" aria-selected="false">Livro 2 · Leitura</button>
+  <button role="tab" data-v="treinos" aria-selected="false">Livro 2 · Treinos</button>
+  <button role="tab" data-v="quiz" aria-selected="false">Quiz (Kahoot)</button>
+  <button role="tab" data-v="flashcards" aria-selected="false">Flashcards</button>
+  <button role="tab" data-v="alfabeto" aria-selected="false">Alfabeto</button>
+</div></div>
+
+<style>
+main section{padding-block:28px 56px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.lhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;margin:22px 0 14px}
+.lhead h2{font-size:clamp(28px,4vw,44px);font-weight:800}
+.lhead .pt{color:var(--mut)}
+.score{font-size:15px;color:var(--mut);text-align:right}
+.score b{font-size:30px;color:var(--ink);display:block}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 0}
+.bar i{display:block;height:100%;background:var(--red);width:0;transition:width .3s}
+.gram{background:var(--card);border-left:6px solid var(--blue);border-radius:6px;padding:14px 18px;margin:0 0 18px}
+.gram h3{font-size:17px;margin-bottom:6px}
+.gram p{margin:4px 0}
+.exs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.ex{border:1.5px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.ex .k{font-size:13px;color:var(--mut)}
+.ex .q{font-size:19px;font-weight:500}
+.ex input{width:100%;font-size:17px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button,.tok{border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;min-height:44px;font-size:17px}
+.tok{background:var(--bg)}
+.built{min-height:48px;border:1.5px dashed var(--line);border-radius:8px;padding:6px;display:flex;flex-wrap:wrap;gap:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 16px;min-height:44px;font-weight:600}
+.btn.alt{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.btn.red{background:var(--red);color:#fff}
+.fb{font-size:15px;min-height:1px}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.ex.ok{border-color:var(--ok)}.ex.bad{border-color:var(--bad)}
+.opts button.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opts button.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
+.say{border:0;background:none;font-size:18px;padding:4px 8px;min-height:36px;color:var(--blue)}
+</style>
+<style>
+.cbar{display:grid;grid-template-columns:48px minmax(0,1fr) 48px auto;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:10px}
+.cbar .nav{width:48px;height:48px;border-radius:50%;border:0;background:var(--card);font-size:18px}
+.cbar .nav:disabled{opacity:.3;cursor:default}
+.ccur small{display:block;color:var(--mut);font-size:13px}
+.ccur b{font-size:20px;font-weight:700}
+.ccur span{color:var(--mut);margin-left:8px}
+.cgrid[hidden]{display:none}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px;margin-top:10px}
+.cgrid button{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;min-height:64px}
+.cgrid button i{font-style:normal;font-weight:800;font-size:22px;color:var(--red2);text-align:center}
+.cgrid button b{display:block;font-weight:600;line-height:1.25}
+.cgrid button span{display:block;font-size:13px;color:var(--mut)}
+.cgrid button[aria-current=true]{border-color:var(--red);background:var(--red);color:#fff}
+.cgrid button[aria-current=true] i,.cgrid button[aria-current=true] span{color:#fff}
+@media(max-width:600px){.cbar{grid-template-columns:44px minmax(0,1fr) 44px}.cbar .all{grid-column:1/-1}.ccur span{display:block;margin:0}}
+</style>
+<main>
+<section id="exercicios" class="wrap">
+  <div id="lchips"></div>
+  <div id="lesson"></div>
+</section>
+
+<style>
+.tts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border-radius:10px;padding:10px 14px;margin:14px 0}
+.tts label{display:flex;gap:8px;align-items:center;font-size:15px}
+.tts select{padding:8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);min-height:40px;max-width:220px}
+.tts input[type=range]{width:120px;accent-color:var(--red)}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:26px;align-items:start}
+.sent{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:10px 6px;border-bottom:1px solid var(--line);border-radius:8px}
+.sent.on{background:light-dark(#fde8e8,#3a1414)}
+.sent .ru{font-size:20px;line-height:1.5}
+.sent .tr{color:var(--mut);font-size:15px;margin-top:2px}
+.sent .tr.hide{filter:blur(5px);cursor:pointer;user-select:none}
+.play{width:40px;height:40px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:15px;display:grid;place-items:center}
+.w{cursor:pointer;border-radius:4px}
+.w:hover{background:light-dark(#ffe9a8,#5a4a10)}
+.pop{position:fixed;z-index:20;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;max-width:280px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:15px}
+.pop b{font-size:19px;display:block}
+.pop button{background:none;border:0;color:inherit;font-size:16px;padding:4px 0}
+.voc{max-height:520px;overflow:auto;border:1.5px solid var(--line);border-radius:10px}
+.voc div{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-size:15px}
+.voc div b{font-weight:500}
+.voc .say{padding:0}
+.cq{margin-top:22px}
+.cq .ex{margin-bottom:10px}
+@media(max-width:860px){.rgrid{grid-template-columns:1fr}}
+</style>
+<section id="leitura" class="wrap" hidden>
+  <div id="rchips"></div>
+  <div class="lhead"><div><h2 id="rtitle"></h2><div class="pt" id="rpt"></div></div>
+  <div class="score"><b id="rprog">0/0</b>frase atual</div></div>
+  <div class="tts" id="ttsbar"></div>
+  <div class="row" style="margin-bottom:12px">
+    <button class="btn red" id="rplay">▶ Ouvir o texto todo</button>
+    <button class="btn alt" id="rstop">■ Parar</button>
+    <label class="btn alt" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rrep"> Repetir cada frase 2×</label>
+    <select class="btn alt" id="rtrmode" aria-label="Tradução">
+      <option value="show">Tradução visível</option>
+      <option value="blur">Tradução escondida (toque para ver)</option>
+      <option value="none">Sem tradução</option>
+    </select>
+  </div>
+  <div class="rgrid">
+    <div>
+      <div id="rtext"></div>
+      <div class="cq"><h3 style="font-size:22px;margin-bottom:10px">Perguntas sobre o texto</h3><div id="rq"></div></div>
+    </div>
+    <div>
+      <h3 style="font-size:22px">Vocabulário do capítulo</h3>
+      <p class="hist" style="margin-top:4px">Toque numa palavra do texto para ver a tradução. <span id="rvn"></span></p>
+      <div class="voc" id="rvoc"></div>
+    </div>
+  </div>
+  <div class="cq"><div class="lhead" style="margin-top:8px"><div><h3 style="font-size:26px">Organize as frases</h3><div class="pt">Todas as frases do texto, na ordem: toque nas palavras para montar cada uma.</div></div><div class="score"><b id="rosc">0/0</b>certas<div class="bar"><i id="robar"></i></div></div></div>
+  <div class="row" style="margin-bottom:12px"><button class="btn alt" id="roreset">Embaralhar de novo</button></div>
+  <div class="exs" id="rord"></div></div>
+  <p class="hist">Textos originais escritos para esta página com o tema e o vocabulário de cada capítulo do livro; os textos do livro continuam no PDF.</p>
+</section>
+
+<style>
+.tmodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px;margin:14px 0 20px}
+.tmode{border:1.5px solid var(--line);border-radius:10px;padding:14px;background:var(--bg);text-align:left;min-height:84px}
+.tmode b{display:block;font-size:17px}
+.tmode span{font-size:14px;color:var(--mut)}
+.tmode[aria-pressed=true]{border-color:var(--red);background:var(--red);color:#fff}
+.tmode[aria-pressed=true] span{color:#ffe1e1}
+.tbox{border:1.5px solid var(--line);border-radius:14px;padding:22px;min-height:300px;display:flex;flex-direction:column;gap:14px}
+.tbox .big2{font-size:clamp(26px,4vw,40px);font-weight:700;line-height:1.2}
+.tbox input{font-size:20px;padding:12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);width:100%;min-height:48px}
+.ttop{display:flex;justify-content:space-between;gap:10px;color:var(--mut);font-size:15px;flex-wrap:wrap}
+.diff span{padding:1px 3px;border-radius:4px}
+.diff .g{background:#d6f5e3;color:#0b5e37}.diff .r{background:#fde0e0;color:#9b1c1f;text-decoration:line-through}.diff .m{background:#fff1c2;color:#7a5800}
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.match div{display:flex;flex-direction:column;gap:8px}
+.match button{border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:10px;min-height:48px;font-size:17px}
+.match button.sel{border-color:var(--blue);outline:2px solid var(--blue)}
+.match button.ok{background:var(--ok);color:#fff;border-color:var(--ok);visibility:hidden}
+.match button.bad{background:var(--bad);color:#fff}
+</style>
+<section id="treinos" class="wrap" hidden>
+  <h2 style="font-size:clamp(28px,4vw,44px);font-weight:800;margin-top:6px">Treinos do Livro 2</h2>
+  <div id="tchips" style="margin-top:12px"></div>
+  <div class="tmodes" id="tmodes"></div>
+  <div class="tbox" id="tbox" aria-live="polite"></div>
+</section>
+
+<style>
+.kb{position:fixed;left:0;right:0;bottom:0;z-index:30;background:light-dark(#efe7e7,#141414);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:none}
+.kb.on{display:block}
+.kb .r{display:flex;justify-content:center;gap:4px;margin:3px 0}
+.kb button{flex:1;max-width:52px;min-height:42px;border:0;border-radius:6px;background:var(--bg);font-size:18px;padding:0}
+.kb button.wide{max-width:140px;flex:2;font-size:14px}
+.kbt{position:fixed;right:14px;bottom:14px;z-index:29;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+body.kbon{padding-bottom:200px}
+body:not([data-v=exercicios]):not([data-v=treinos]) :is(.kb,.kbt){display:none!important}
+body:not([data-v=exercicios]):not([data-v=treinos]).kbon{padding-bottom:0}
+</style>
+<button class="btn kbt" id="kbt" title="Teclado russo na tela">⌨ Teclado russo</button>
+<div class="kb" id="kb" aria-label="Teclado russo"></div>
+
+<style>
+#quiz .setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+#quiz .setup h2{font-size:clamp(30px,4.4vw,48px);font-weight:800}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.pick .chip{min-width:48px}
+.kstage{background:#46178f;color:#fff;border-radius:14px;padding:18px;min-height:480px;display:flex;flex-direction:column;gap:14px}
+.ktop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600}
+.timer{width:64px;height:64px;border-radius:50%;background:#864cbf;display:grid;place-items:center;font-size:26px;font-weight:800;flex:none}
+.kq{background:#fff;color:#1b1414;border-radius:10px;padding:22px 18px;font-size:clamp(22px,3.2vw,34px);font-weight:700;text-align:center;flex:1;display:grid;place-items:center}
+.kq small{display:block;font-size:15px;font-weight:500;color:#6b5f5f;margin-bottom:6px}
+.kans{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.kans button{border:0;border-radius:8px;color:#fff;font-size:20px;font-weight:700;padding:18px 14px;min-height:76px;display:flex;align-items:center;gap:12px;text-align:left;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25)}
+.kans button svg{flex:none;width:30px;height:30px;fill:#fff}
+.kans .c0{background:#e21b3c}.kans .c1{background:#1368ce}.kans .c2{background:#d89e00}.kans .c3{background:#26890c}
+.kans button.dim{opacity:.3}
+.kans button.win{outline:5px solid #fff}
+.kres{text-align:center;padding:10px;border-radius:8px;font-weight:700;font-size:20px}
+.kres.ok{background:#26890c}.kres.bad{background:#e21b3c}
+.podium{text-align:center;margin:auto}
+.podium b{font-size:64px;display:block;line-height:1}
+.hist{margin-top:12px;font-size:15px;color:var(--mut)}
+@media(max-width:760px){#quiz .setup{grid-template-columns:1fr}.kans button{font-size:17px;min-height:64px}}
+</style>
+<section id="quiz" class="wrap" hidden>
+  <div class="setup">
+    <div>
+      <h2>Quiz contra o relógio</h2>
+      <p>Estilo Kahoot: 20 segundos por pergunta, quanto mais rápido, mais pontos. Acertos seguidos dão bônus de sequência. No modo áudio, a palavra é só falada — treino de ouvido.</p>
+      <h3 style="font-size:17px;margin-top:16px">Livro 1 · lições</h3>
+      <div class="pick" id="qpick"></div>
+      <h3 style="font-size:17px;margin-top:12px">Livro 2 · capítulos</h3>
+      <div class="pick" id="qpick2"></div>
+      <div class="row">
+        <button class="btn alt" id="qall">Todas</button>
+        <button class="btn alt" id="qnone">Limpar</button>
+      </div>
+      <h3 style="font-size:17px;margin-top:16px">Perguntas</h3>
+      <div class="pick" id="qn"></div>
+      <h3 style="font-size:17px;margin-top:16px">Modo</h3>
+      <div class="pick" id="qmode"></div>
+      <div class="row" style="margin-top:16px"><button class="btn red" id="qstart">Começar quiz</button></div>
+      <div class="hist" id="qhist"></div>
+    </div>
+    <div class="kstage" id="kstage" aria-live="polite"></div>
+  </div>
+</section>
+
+<style>
+.fsetup{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.fsetup select{padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px;font-size:16px}
+.fgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+.fcard{perspective:1200px;height:340px;cursor:pointer}
+.fin{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+.fcard.flip .fin{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:16px;display:grid;place-items:center;text-align:center;padding:24px}
+.face.f{background:var(--red);color:#fff}
+.face.b{background:var(--ink);color:var(--bg);transform:rotateY(180deg)}
+.face .w{font-size:clamp(34px,5.5vw,58px);font-weight:800;line-height:1.1}
+.face small{display:block;margin-top:12px;opacity:.75;font-size:15px}
+.fbtn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.fbtn .btn{padding:14px}
+.boxes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-items:end;height:140px;margin-top:10px}
+.boxes div{background:var(--red);border-radius:6px 6px 0 0;position:relative;min-height:4px}
+.boxes span{position:absolute;top:-22px;left:0;right:0;text-align:center;font-size:13px;color:var(--mut)}
+.blab{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;font-size:12px;color:var(--mut);text-align:center;margin-top:4px}
+@media(max-width:760px){.fgrid{grid-template-columns:1fr}.fcard{height:280px}}
+</style>
+<section id="flashcards" class="wrap" hidden>
+  <div class="fsetup">
+    <select id="fdeck" aria-label="Baralho"></select>
+    <select id="fdir" aria-label="Direção">
+      <option value="ru">Russo → português</option>
+      <option value="pt">Português → russo</option>
+    </select>
+    <button class="btn alt" id="fshuf">Embaralhar</button>
+    <button class="btn alt" id="freset">Zerar progresso do baralho</button>
+  </div>
+  <div class="fgrid">
+    <div>
+      <div class="fcard" id="fcard" tabindex="0" role="button" aria-label="Virar cartão">
+        <div class="fin"><div class="face f" id="ff"></div><div class="face b" id="fb"></div></div>
+      </div>
+      <div class="fbtn">
+        <button class="btn red" data-g="0">Errei</button>
+        <button class="btn alt" data-g="1">Difícil</button>
+        <button class="btn" data-g="2" style="background:var(--ok);color:#fff">Sabia</button>
+      </div>
+      <p class="hist">Espaço vira o cartão · 1, 2, 3 avaliam · cartões que você erra voltam antes.</p>
+    </div>
+    <div>
+      <h3 style="font-size:22px">Caixas de repetição</h3>
+      <p class="hist" style="margin-top:4px" id="finfo"></p>
+      <div class="boxes" id="fboxes"></div>
+      <div class="blab"><span>Nova</span><span>1</span><span>2</span><span>3</span><span>Dominada</span></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.alpha{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.al{border:1.5px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);text-align:left;display:flex;flex-direction:column;gap:2px}
+.al b{font-size:38px;font-weight:800;color:var(--red2);line-height:1}
+.al span{font-size:14px;color:var(--mut)}
+.al em{font-style:normal;font-size:15px}
+</style>
+<section id="alfabeto" class="wrap" hidden>
+  <h2 style="font-size:clamp(28px,4vw,44px);font-weight:800">Alfabeto cirílico (33 letras)</h2>
+  <p style="color:var(--mut);max-width:70ch">Do curso fonético introdutório do livro. Toque numa letra para ouvir a palavra de exemplo (usa a voz russa do seu aparelho, se houver).</p>
+  <div class="alpha" id="alpha"></div>
+</section>
+</main>
+
+<script>
+window.__APP=function(){
+const S='\u0301';
+const strip=s=>s.replace(/\u0301/g,'');
+const norm=s=>strip(s).toLowerCase().replace(/ё/g,'е').replace(/[.,!?¿¡«»"—–\-:;]/g,' ').replace(/\s+/g,' ').trim();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const _P=window.__PROG;const store={get(k,d){return Object.prototype.hasOwnProperty.call(_P,k)?_P[k]:d},set(k,v){_P[k]=v;ProgressSync.save('ru1-prog','__russo_a1__',_P)}};
+let ruVoice=null,ruVoices=[];
+const tts={rate:store.get('rate',.85),voice:store.get('voice','')};
+const loadV=()=>{try{ruVoices=speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang));ruVoice=ruVoices.find(v=>v.name===tts.voice)||ruVoices[0]||null;ttsBar()}catch(e){}};
+const utt=(t,r)=>{const u=new SpeechSynthesisUtterance(strip(t).replace(/\//g,',').replace(/[—–]/g,','));u.lang='ru-RU';if(ruVoice)u.voice=ruVoice;u.rate=r||tts.rate;return u};
+const say=(t,r)=>{try{speechSynthesis.cancel();speechSynthesis.speak(utt(t,r))}catch(e){}};
+function ttsBar(){
+  const el=document.getElementById('ttsbar');if(!el)return;
+  const has=typeof speechSynthesis!=='undefined';
+  el.innerHTML=has?`<label>Voz <select id="tvoice">${ruVoices.length?ruVoices.map(v=>`<option ${ruVoice&&v.name===ruVoice.name?'selected':''}>${esc(v.name)}</option>`).join(''):'<option>Voz russa padrão</option>'}</select></label>
+  <label>Velocidade <input type="range" id="trate" min=".5" max="1.3" step=".05" value="${tts.rate}"> <span id="trv">${Math.round(tts.rate*100)}%</span></label>
+  <span class="hist" style="margin:0">${ruVoices.length?'':'Se não ouvir nada, instale uma voz russa nas configurações de fala do seu sistema.'}</span>`:'Seu navegador não tem leitura em voz alta.';
+  const v=document.getElementById('tvoice');if(v)v.onchange=()=>{tts.voice=v.value;store.set('voice',v.value);ruVoice=ruVoices.find(x=>x.name===v.value)||ruVoice;say('Привет! Как дела?')};
+  const r=document.getElementById('trate');if(r)r.oninput=()=>{tts.rate=+r.value;store.set('rate',tts.rate);document.getElementById('trv').textContent=Math.round(tts.rate*100)+'%'};
+}
+try{speechSynthesis.onvoiceschanged=loadV}catch(e){}
+
+/* ---------- Conteúdo das 14 lições ---------- */
+const L=[
+{n:1,ru:'Приве́т!',pt:'Olá! — cumprimentos, “isto é…”, gênero, números 0–20',
+g:['<b>Это</b> = “isto é / este é”: <i>Это стол. Это Анна.</i> Não há verbo “ser” no presente nem artigos.','<b>Кто это?</b> (pessoas e animais) × <b>Что это?</b> (coisas).','Gênero: masculino termina em consoante/-й (<i>он</i>: стол, музей); feminino em -а/-я (<i>она</i>: книга); neutro em -о/-е (<i>оно</i>: окно, кафе). Palavras em -ь podem ser dos dois: словарь (он), тетрадь (она).'],
+v:[['приве́т','oi (informal)'],['здра́вствуйте','olá (formal)'],['до свида́ния','até logo'],['спаси́бо','obrigado'],['пожа́луйста','por favor / de nada'],['до́брое у́тро','bom dia (manhã)'],['до́брый день','boa tarde / bom dia'],['до́брый ве́чер','boa noite (chegada)'],['Как дела́?','Como vai?'],['хорошо́','bem'],['пло́хо','mal'],['так себе́','mais ou menos'],['Как тебя́ зову́т?','Como você se chama?'],['Меня́ зову́т…','Meu nome é…'],['о́чень прия́тно','muito prazer'],['апте́ка','farmácia'],['кни́га','livro'],['стол','mesa'],['стул','cadeira'],['окно́','janela'],['крова́ть','cama'],['слова́рь','dicionário'],['тетра́дь','caderno'],['часы́','relógio'],['очки́','óculos'],['соба́ка','cachorro'],['кот','gato'],['студе́нт','estudante'],['преподава́тель','professor'],['где?','onde?'],['сле́ва','à esquerda'],['спра́ва','à direita'],['там','lá'],['тут / здесь','aqui'],['оди́н','um'],['два','dois'],['три','três'],['пять','cinco'],['де́сять','dez'],['два́дцать','vinte']],
+e:[
+{t:'m',q:'Как тебя́ зову́т?',o:['Меня зовут Анна.','Это стол.','Хорошо, спасибо.','Она там, слева.'],a:0,h:'Pergunta pelo nome → Меня зовут…'},
+{t:'m',q:'Кто э́то? (студент)',o:['Это студент.','Это стол.','Что это?','Это окно.'],a:0,h:'Кто é para pessoas.'},
+{t:'m',q:'Qual palavra é feminina (она)?',o:['книга','стол','окно','музей'],a:0,h:'Terminação -а → feminino.'},
+{t:'m',q:'Qual palavra é neutra (оно)?',o:['окно','лампа','словарь','телефон'],a:0,h:'Terminação -о → neutro.'},
+{t:'f',q:'— Как дела? — Хорошо, ___!',a:['спасибо'],h:'“Bem, obrigado!”'},
+{t:'f',q:'— Извините, где аптека? — ___ там, справа.',a:['она'],h:'аптека é feminina → она.'},
+{t:'f',q:'— Где словарь? — ___ тут.',a:['он'],h:'словарь é masculino.'},
+{t:'f',q:'5 + 4 = ___ (por extenso)',a:['девять'],h:'девять = 9'},
+{t:'f',q:'11 − 9 = ___ (por extenso)',a:['два'],h:'два = 2'},
+{t:'o',a:'Меня зовут Джим',h:'Meu nome é Jim'},
+{t:'o',a:'Где кровать и кресло',h:'Onde estão a cama e a poltrona?'}
+]},
+{n:2,ru:'Кто вы?',pt:'Quem é você? — profissões, países, idiomas, números até 100',
+g:['Presente dos verbos: <b>знать</b> (знаю, знаешь, знает, знаем, знаете, знают); <b>говорить</b> (говорю, говоришь, говорит, говорим, говорите, говорят).','Idiomas com <b>по-</b>: <i>Я говорю по-русски.</i>','Idade com dativo: <i>Мне 26 лет. Сколько Вам лет?</i> — 1 год, 2–4 года, 5+ лет.'],
+v:[['врач','médico'],['инжене́р','engenheiro'],['журнали́ст','jornalista'],['музыка́нт','músico'],['официа́нт','garçom'],['певе́ц / певи́ца','cantor / cantora'],['писа́тель','escritor'],['программи́ст','programador'],['худо́жник','pintor, artista'],['юри́ст','advogado'],['актёр / актри́са','ator / atriz'],['домохозя́йка','dona de casa'],['спортсме́н','atleta'],['Росси́я','Rússia'],['Герма́ния','Alemanha'],['Фра́нция','França'],['Испа́ния','Espanha'],['Ита́лия','Itália'],['Япо́ния','Japão'],['Брази́лия','Brasil'],['по-ру́сски','em russo'],['по-англи́йски','em inglês'],['знать','saber, conhecer'],['ду́мать','pensar'],['говори́ть','falar'],['немно́го','um pouco'],['чуть-чуть','um pouquinho'],['мужчи́на','homem'],['же́нщина','mulher'],['де́вушка','moça'],['челове́к','pessoa'],['Отку́да Вы?','De onde você é?'],['Ско́лько Вам лет?','Quantos anos você tem?'],['три́дцать','trinta'],['со́рок','quarenta'],['пятьдеся́т','cinquenta'],['сто','cem']],
+e:[
+{t:'m',q:'— Кто Вы по профе́ссии? — Я ___ (trabalho em hospital).',o:['врач','писатель','официант','юрист'],a:0,h:'врач = médico.'},
+{t:'f',q:'Я ___ по-русски. (говорить)',a:['говорю'],h:'я говорю'},
+{t:'f',q:'Они ___ по-английски. (говорить)',a:['говорят'],h:'они говорят'},
+{t:'f',q:'Ты ___, кто это? (знать)',a:['знаешь'],h:'ты знаешь'},
+{t:'f',q:'Мы ___, что это Анна. (думать)',a:['думаем'],h:'мы думаем'},
+{t:'m',q:'Мне 21 ___.',o:['год','года','лет'],a:0,h:'Termina em 1 (exceto 11) → год.'},
+{t:'m',q:'Ему 34 ___.',o:['года','год','лет'],a:0,h:'Termina em 2–4 → года.'},
+{t:'m',q:'Ей 27 ___.',o:['лет','года','год'],a:0,h:'5–20 e terminações 5–9, 0 → лет.'},
+{t:'f',q:'— Откуда Вы? — Я из ___. (Бразилия)',a:['бразилии'],h:'из + genitivo: из Бразилии.'},
+{t:'m',q:'Как сказать “40”?',o:['сорок','четырнадцать','четыреста','четыре'],a:0,h:'сорок é irregular.'},
+{t:'o',a:'Я совсем не говорю по-английски',h:'Eu não falo nada de inglês'}
+]},
+{n:3,ru:'Моя́ семья́',pt:'Minha família — possessivos, “eu tenho”, 1ª conjugação',
+g:['Possessivos concordam com o objeto: <b>мой</b> брат, <b>моя</b> сестра, <b>моё</b> вино, <b>мои</b> дети. Pergunta: <b>чей / чья / чьё / чьи?</b>','<b>его, её, их</b> (dele, dela, deles) não mudam.','“Ter”: <b>У меня есть</b> брат. У тебя / у него / у неё / у нас / у вас / у них есть…'],
+v:[['мать / ма́ма','mãe'],['оте́ц / па́па','pai'],['брат','irmão'],['сестра́','irmã'],['сын','filho'],['дочь','filha'],['де́душка','avô'],['ба́бушка','avó'],['роди́тели','pais'],['де́ти','filhos, crianças'],['ребёнок','criança, bebê'],['внук','neto'],['вну́чка','neta'],['друг','amigo'],['подру́га','amiga'],['маши́на','carro'],['велосипе́д','bicicleta'],['газе́та','jornal'],['гита́ра','violão'],['уче́бник','livro didático'],['рюкза́к','mochila'],['ноутбу́к','notebook'],['чита́ть','ler'],['рабо́тать','trabalhar'],['отдыха́ть','descansar'],['слу́шать','ouvir'],['игра́ть','jogar, tocar'],['гуля́ть','passear'],['мно́го','muito'],['ма́ло','pouco'],['ещё','ainda'],['уже́','já'],['Ско́лько вре́мени?','Que horas são?']],
+e:[
+{t:'m',q:'Это ___ сестра.',o:['моя','мой','моё','мои'],a:0,h:'сестра é feminina.'},
+{t:'m',q:'Это ___ дети.',o:['наши','наш','наша','наше'],a:0,h:'дети é plural.'},
+{t:'m',q:'— ___ это вино? — Это ваше вино.',o:['Чьё','Чей','Чья','Чьи'],a:0,h:'вино é neutro → чьё.'},
+{t:'m',q:'Миша, это твои очки? — Да, это ___ очки.',o:['мои','мой','моя','моё'],a:0,h:'очки só existe no plural.'},
+{t:'f',q:'У ___ есть машина. (ele)',a:['него'],h:'у него = ele tem.'},
+{t:'f',q:'У ___ есть собака. (ela)',a:['неё','нее'],h:'у неё = ela tem.'},
+{t:'f',q:'Павел мало ___. (отдыхать)',a:['отдыхает'],h:'он отдыхает'},
+{t:'f',q:'Вы ___ музыку? (слушать)',a:['слушаете'],h:'вы слушаете'},
+{t:'f',q:'Они ___ в футбол. (играть)',a:['играют'],h:'они играют'},
+{t:'m',q:'Ты уже работаешь? — Нет, я ___ не работаю.',o:['ещё','уже','много','мало'],a:0,h:'ещё не = ainda não.'},
+{t:'o',a:'У меня есть старший брат',h:'Eu tenho um irmão mais velho'}
+]},
+{n:4,ru:'Живу́, учу́сь, рабо́таю',pt:'Moro, estudo, trabalho — caso preposicional (onde?)',
+g:['Onde? <b>в/на + preposicional</b>: Москва → в Москв<b>е</b>, университет → в университет<b>е</b>, Россия → в Росси<b>и</b>, тетрадь → в тетрад<b>и</b>.','<b>на</b> com: улица, площадь, почта, работа, проспект, концерт, стадион.','<b>жить</b>: живу, живёшь, живёт, живём, живёте, живут. <b>учиться</b>: учусь, учишься, учится…'],
+v:[['жить','morar, viver'],['учи́ться','estudar (em algum lugar)'],['университе́т','universidade'],['о́фис','escritório'],['банк','banco'],['больни́ца','hospital'],['гости́ница','hotel'],['библиоте́ка','biblioteca'],['кварти́ра','apartamento'],['у́лица','rua'],['пло́щадь','praça'],['проспе́кт','avenida'],['ключ','chave'],['кошелёк','carteira'],['зо́нтик','guarda-chuva'],['пальто́','casaco'],['ве́шалка','cabide'],['далеко́','longe'],['ве́село','divertido'],['ску́чно','chato'],['интере́сно','interessante'],['тру́дно','difícil'],['легко́','fácil'],['до́рого','caro'],['дёшево','barato'],['жена́т','casado (homem)'],['за́мужем','casada (mulher)'],['вме́сте','juntos'],['иногда́','às vezes'],['коне́чно','claro']],
+e:[
+{t:'f',q:'Я живу в ___. (Москва)',a:['москве'],h:'Москва → в Москве.'},
+{t:'f',q:'Преподаватель работает в ___. (университет)',a:['университете'],h:'+е'},
+{t:'f',q:'Школьник учится в ___. (школа)',a:['школе'],h:'школа → в школе.'},
+{t:'m',q:'Ключи ___ полке.',o:['на','в','из','у'],a:0,h:'sobre a prateleira → на.'},
+{t:'m',q:'Она живёт ___ улице Пушкина.',o:['на','в','из','о'],a:0,h:'улица usa на.'},
+{t:'f',q:'Мой брат живёт в ___. (Россия)',a:['россии'],h:'-ия → -ии.'},
+{t:'f',q:'Где вы ___? (жить)',a:['живёте','живете'],h:'вы живёте'},
+{t:'f',q:'Я ___ в университете. (учиться)',a:['учусь'],h:'я учусь'},
+{t:'m',q:'Ольга ___. (casada)',o:['замужем','женат','вместе','далеко'],a:0,h:'Mulher casada → замужем.'},
+{t:'m',q:'Жить одному ___, потому что родители далеко.',o:['скучно','дёшево','легко','конечно'],a:0,h:'скучно = chato.'},
+{t:'o',a:'Я живу на проспекте Мира',h:'Eu moro na avenida Mira'}
+]},
+{n:5,ru:'Города́, стра́ны',pt:'Cidades e países — plural, adjetivos, pontos turísticos',
+g:['Plural: -ы / -и: парк → парки, улица → улицы, музей → музеи; neutro -о → -а: окно → окна, письмо → письма.','Depois de г, к, х, ж, ш, щ, ч escreve-se <b>и</b>: книги, ручки.','Adjetivos: <b>какой</b> (новый, хороший, большой) / <b>какая</b> (новая) / <b>какое</b> (новое) / <b>какие</b> (новые).'],
+v:[['го́род','cidade'],['мост','ponte'],['река́','rio'],['мо́ре','mar'],['о́зеро','lago'],['лес','floresta'],['о́стров','ilha'],['парк','parque'],['вокза́л','estação de trem'],['аэропо́рт','aeroporto'],['пляж','praia'],['ры́нок','mercado, feira'],['дворе́ц','palácio'],['собо́р','catedral'],['це́рковь','igreja'],['по́чта','correio'],['большо́й','grande'],['ма́ленький','pequeno'],['но́вый','novo'],['ста́рый','velho'],['краси́вый','bonito'],['хоро́ший','bom'],['плохо́й','ruim'],['дорого́й','caro'],['тёплый','quente, morno'],['холо́дный','frio'],['широ́кий','largo'],['у́зкий','estreito'],['се́вер','norte'],['юг','sul'],['за́пад','oeste'],['восто́к','leste'],['достопримеча́тельность','ponto turístico']],
+e:[
+{t:'f',q:'Plural de “музей”: ___',a:['музеи'],h:'-й → -и'},
+{t:'f',q:'Plural de “книга”: ___',a:['книги'],h:'depois de г → и'},
+{t:'f',q:'Plural de “окно”: ___',a:['окна'],h:'neutro -о → -а'},
+{t:'f',q:'Plural de “магазин”: ___',a:['магазины'],h:'consoante → +ы'},
+{t:'m',q:'Это ___ мост.',o:['красивый','красивая','красивое','красивые'],a:0,h:'мост é masculino.'},
+{t:'m',q:'Это ___ площадь.',o:['большая','большой','большое','большие'],a:0,h:'площадь é feminina.'},
+{t:'m',q:'Это ___ озеро.',o:['холодное','холодный','холодная','холодные'],a:0,h:'озеро é neutro.'},
+{t:'m',q:'Здесь ___ улицы.',o:['узкие','узкий','узкая','узкое'],a:0,h:'улицы é plural.'},
+{t:'m',q:'Санкт-Петербург находится на ___ России.',o:['севере','юге','востоке','море'],a:0,h:'на севере = no norte.'},
+{t:'m',q:'— Это Зимний дворец? — Да. — ___ красивый!',o:['Какой','Какая','Какое','Какие'],a:0,h:'дворец é masculino.'},
+{t:'o',a:'В центре города есть большой парк',h:'No centro da cidade há um parque grande'}
+]},
+{n:6,ru:'Что вы де́лали вчера́?',pt:'O que você fez ontem? — passado, dias da semana',
+g:['Passado: tire -ть e ponha <b>-л</b> (он), <b>-ла</b> (она), <b>-ло</b> (оно), <b>-ли</b> (мы/вы/они): делать → делал, делала, делали.','“Estar” no passado: <b>был, была, было, были</b>. <i>Где ты был вчера?</i>','Dias: <b>в</b> + acusativo: в понедельник, в среду, в пятницу, в субботу. Eventos: <b>на</b> концерте, на дискотеке, на лекции.'],
+v:[['понеде́льник','segunda-feira'],['вто́рник','terça-feira'],['среда́','quarta-feira'],['четве́рг','quinta-feira'],['пя́тница','sexta-feira'],['суббо́та','sábado'],['воскресе́нье','domingo'],['вчера́','ontem'],['сего́дня','hoje'],['за́втра','amanhã'],['позавчера́','anteontem'],['послеза́втра','depois de amanhã'],['у́тром','de manhã'],['днём','à tarde, de dia'],['ве́чером','à noite (fim do dia)'],['но́чью','de madrugada'],['неде́ля','semana'],['конце́рт','show, concerto'],['вы́ставка','exposição'],['экза́мен','prova'],['экску́рсия','passeio guiado'],['вечери́нка','festa'],['ле́кция','aula (palestra)'],['о́тпуск','férias'],['дере́вня','aldeia, interior'],['свида́ние','encontro'],['трениро́вка','treino'],['день рожде́ния','aniversário']],
+e:[
+{t:'f',q:'Вчера я ___ в парке. (гулять, eu = homem)',a:['гулял'],h:'гулять → гулял'},
+{t:'f',q:'Анна ___ книгу. (читать)',a:['читала'],h:'она → -ла'},
+{t:'f',q:'Мы ___ в кино. (быть)',a:['были'],h:'мы были'},
+{t:'f',q:'Где ты ___ вчера? (быть, ты = mulher)',a:['была'],h:'ты (ela) была'},
+{t:'m',q:'Там ___ весело.',o:['было','был','была','были'],a:0,h:'Frase impessoal → было.'},
+{t:'m',q:'Он играет в футбол ___ среду.',o:['в','на','во','по'],a:0,h:'в среду.'},
+{t:'m',q:'Я был ___ дискотеке.',o:['на','в','из','с'],a:0,h:'Eventos → на.'},
+{t:'m',q:'Que dia vem depois de “четверг”?',o:['пятница','среда','суббота','вторник'],a:0,h:'quinta → sexta.'},
+{t:'m',q:'— Что ты делал утром? — Утром я ___.',o:['работал','работала','работали','работать'],a:0,h:'ты (ele) → работал.'},
+{t:'f',q:'Hoje = ___',a:['сегодня'],h:'сегодня (pron. “sevódnia”)'},
+{t:'o',a:'В субботу мы были на концерте',h:'No sábado fomos ao show'}
+]},
+{n:7,ru:'Рестора́н',pt:'Restaurante — comida, acusativo, comer e beber',
+g:['Objeto direto (acusativo): femininos <b>-а → -у, -я → -ю</b>: Я люблю рыб<b>у</b>, кашу; masculinos de coisa não mudam: Я хочу суп, хлеб.','<b>есть</b> (comer): ем, ешь, ест, едим, едите, едят. <b>пить</b>: пью, пьёшь, пьёт, пьём, пьёте, пьют.','Frequência: всегда, обычно, часто, иногда, редко, <b>никогда не</b>.'],
+v:[['хлеб','pão'],['мя́со','carne'],['ры́ба','peixe'],['ку́рица','frango'],['суп','sopa'],['сала́т','salada'],['борщ','borsch (sopa de beterraba)'],['блины́','panquecas russas'],['пельме́ни','pelmeni (pasteizinhos)'],['икра́','caviar'],['молоко́','leite'],['вода́','água'],['сок','suco'],['чай','chá'],['ко́фе','café'],['пи́во','cerveja'],['вино́','vinho'],['фру́кты','frutas'],['о́вощи','legumes'],['апельси́н','laranja'],['карто́шка','batata'],['морко́вь','cenoura'],['огуре́ц','pepino'],['моро́женое','sorvete'],['за́втрак','café da manhã'],['обе́д','almoço'],['у́жин','jantar'],['есть','comer'],['пить','beber'],['люби́ть','gostar, amar'],['всегда́','sempre'],['обы́чно','normalmente'],['ре́дко','raramente'],['никогда́ не','nunca'],['Ско́лько сто́ит?','Quanto custa?']],
+e:[
+{t:'f',q:'Я люблю ___. (рыба)',a:['рыбу'],h:'-а → -у'},
+{t:'f',q:'Она пьёт ___. (вода)',a:['воду'],h:'вода → воду'},
+{t:'m',q:'Мы ___ суп. (comer)',o:['едим','ем','едят','ест'],a:0,h:'мы едим'},
+{t:'m',q:'Что вы ___? (beber)',o:['пьёте','пьёт','пью','пьют'],a:0,h:'вы пьёте'},
+{t:'f',q:'Я ___ мясо. (есть, eu)',a:['ем'],h:'я ем'},
+{t:'m',q:'Я ___ не пью пиво.',o:['никогда','всегда','обычно','часто'],a:0,h:'никогда не = nunca.'},
+{t:'m',q:'Чай с ___.',o:['лимоном','лимон','лимона','лимону'],a:0,h:'с + instrumental (visto na lição 14).'},
+{t:'m',q:'Обед é…',o:['almoço','jantar','café da manhã','lanche'],a:0,h:'обед = almoço.'},
+{t:'f',q:'Я хочу ___ и сок. (каша)',a:['кашу'],h:'каша → кашу'},
+{t:'m',q:'— ___ стоит борщ? — 300 рублей.',o:['Сколько','Как','Что','Где'],a:0,h:'Сколько стоит? = Quanto custa?'},
+{t:'o',a:'Обычно я пью чай с сахаром',h:'Normalmente eu tomo chá com açúcar'}
+]},
+{n:8,ru:'Мой день',pt:'Meu dia — rotina, verbos de movimento, transporte',
+g:['A pé: <b>идти</b> (agora, uma direção: иду, идёшь…) × <b>ходить</b> (hábito / ida e volta: хожу, ходишь…).','De transporte: <b>ехать</b> (еду, едешь…) × <b>ездить</b> (езжу, ездишь…).','Meio: <b>на</b> + preposicional: на автобусе, на метро, на машине. Destino: <b>в/на</b> + acusativo: иду в школу, еду на работу.'],
+v:[['встава́ть','levantar-se'],['ложи́ться спать','ir dormir'],['принима́ть душ','tomar banho'],['начина́ть','começar'],['зака́нчивать','terminar'],['идти́','ir (a pé, agora)'],['ходи́ть','ir (a pé, sempre)'],['е́хать','ir (de veículo, agora)'],['е́здить','ir (de veículo, sempre)'],['пойти́','ir (vou ir, a pé)'],['пое́хать','ir (vou ir, de veículo)'],['авто́бус','ônibus'],['трамва́й','bonde'],['такси́','táxi'],['по́езд','trem'],['электри́чка','trem suburbano'],['остано́вка','parada, ponto'],['командиро́вка','viagem a trabalho'],['ра́но','cedo'],['по́здно','tarde'],['ча́сто','frequentemente'],['ка́ждый','cada, todo'],['сле́дующий','próximo'],['про́шлый','passado'],['свобо́ден','livre (desocupado)'],['за́нят','ocupado'],['С удово́льствием!','Com prazer!'],['К сожале́нию…','Infelizmente…']],
+e:[
+{t:'m',q:'— Куда ты ___? — Я иду на работу.',o:['идёшь','ходишь','едешь','ездишь'],a:0,h:'Agora, a pé → идёшь.'},
+{t:'m',q:'Каждую субботу я ___ в театр.',o:['хожу','иду','еду','пойду'],a:0,h:'Hábito, a pé → хожу.'},
+{t:'m',q:'Каждые выходные я ___ на дачу.',o:['езжу','еду','хожу','иду'],a:0,h:'Hábito, de carro → езжу.'},
+{t:'f',q:'Я еду на ___. (поезд)',a:['поезде'],h:'на + preposicional.'},
+{t:'f',q:'Она едет на ___. (машина)',a:['машине'],h:'на машине'},
+{t:'m',q:'В прошлую пятницу я ___ в Лондон.',o:['ездил','езжу','еду','поеду'],a:0,h:'Viagem de ida e volta no passado → ездил.'},
+{t:'m',q:'В следующую субботу я ___ в кино.',o:['пойду','ходил','иду','хожу'],a:0,h:'Futuro → пойду.'},
+{t:'m',q:'— Давай пойдём в кино! — К сожалению, я ___.',o:['занят','свободен','рано','каждый'],a:0,h:'занят = ocupado.'},
+{t:'m',q:'Я встаю ___ — в шесть часов.',o:['рано','поздно','редко','никогда'],a:0,h:'рано = cedo.'},
+{t:'o',a:'Утром я принимаю душ и завтракаю',h:'De manhã eu tomo banho e tomo café'}
+]},
+{n:9,ru:'Кино́. Му́зыка. Теа́тр',pt:'Cinema, música, teatro — futuro, “gostar”, sobre o quê',
+g:['Futuro composto: <b>буду, будешь, будет, будем, будете, будут</b> + infinitivo: <i>Я буду смотреть фильм.</i>','<b>Мне нравится</b> (dativo + verbo): Мне нравится джаз. Вам нравятся комедии? (plural → нравятся).','Sobre o quê: <b>о / об</b> + preposicional: фильм о любви, об Африке. Pronomes: обо мне, о тебе, о нас.'],
+v:[['фильм','filme'],['коме́дия','comédia'],['боеви́к','filme de ação'],['детекти́в','policial'],['мультфи́льм','desenho animado'],['мю́зикл','musical'],['сериа́л','série'],['но́вости','notícias'],['спекта́кль','peça (espetáculo)'],['пье́са','peça (texto)'],['рома́н','romance'],['стихи́','poemas'],['расска́з','conto'],['джаз','jazz'],['хор','coral'],['нра́виться','agradar'],['ненави́деть','odiar'],['смешно́й','engraçado'],['гру́стный','triste'],['ску́чный','chato'],['интере́сный','interessante'],['у́мный','inteligente'],['глу́пый','bobo'],['до́брый','bondoso'],['злой','malvado'],['серьёзный','sério'],['замеча́тельный','maravilhoso'],['называ́ться','chamar-se (coisas)'],['Я согла́сен.','Concordo.']],
+e:[
+{t:'f',q:'Завтра я ___ смотреть сериал. (быть)',a:['буду'],h:'я буду'},
+{t:'f',q:'Что ты ___ делать через час?',a:['будешь'],h:'ты будешь'},
+{t:'f',q:'Они ___ играть в фильме.',a:['будут'],h:'они будут'},
+{t:'m',q:'Мне ___ джаз.',o:['нравится','нравятся','нравлюсь','нравишься'],a:0,h:'джаз é singular.'},
+{t:'m',q:'Вам ___ комедии?',o:['нравятся','нравится','нравлюсь','нравитесь'],a:0,h:'комедии é plural.'},
+{t:'m',q:'___ нравится Джонни Депп? (a vocês/ao senhor)',o:['Вам','Вы','Вас','Ваш'],a:0,h:'Dativo: Вам.'},
+{t:'f',q:'Это фильм о ___. (Москва)',a:['москве'],h:'о + preposicional.'},
+{t:'m',q:'Я сегодня думала о тебе. А ты обо ___?',o:['мне','меня','мной','я'],a:0,h:'обо мне.'},
+{t:'m',q:'Этот фильм ___ «Гарри Поттер».',o:['называется','зовут','называют','нравится'],a:0,h:'Coisas: называется.'},
+{t:'m',q:'Oposto de “смешной”:',o:['грустный','умный','добрый','интересный'],a:0,h:'engraçado ↔ triste.'},
+{t:'o',a:'Мне нравятся фильмы о любви',h:'Eu gosto de filmes de amor'}
+]},
+{n:10,ru:'Дом, кварти́ра',pt:'Casa e apartamento — genitivo com “não ter”, cômodos e móveis',
+g:['“Não ter”: <b>У меня нет</b> + genitivo: нет телевизор<b>а</b>, нет машин<b>ы</b>, нет кресл<b>а</b>.','Passado e futuro: <b>не было</b> / <b>не будет</b> + genitivo: <i>У меня не было соседа.</i>','Posição: <b>стоять</b> (em pé: шкаф стоит), <b>лежать</b> (deitado: книга лежит), <b>висеть</b> (pendurado: картина висит).'],
+v:[['дом','casa, prédio'],['балко́н','varanda'],['ва́нная','banheiro'],['гости́ная','sala de estar'],['спа́льня','quarto'],['ку́хня','cozinha'],['прихо́жая','hall de entrada'],['де́тская','quarto das crianças'],['кабине́т','escritório (em casa)'],['холоди́льник','geladeira'],['плита́','fogão'],['шкаф','armário'],['кре́сло','poltrona'],['ковёр','tapete'],['зе́ркало','espelho'],['ла́мпа','luminária'],['занаве́ски','cortinas'],['сосе́д','vizinho'],['общежи́тие','alojamento estudantil'],['стоя́ть','estar (em pé)'],['лежа́ть','estar (deitado)'],['висе́ть','estar pendurado'],['мыть посу́ду','lavar a louça'],['стира́ть','lavar roupa'],['чи́стить зу́бы','escovar os dentes'],['ви́деть','ver'],['слы́шать','ouvir'],['ую́тный','aconchegante'],['удо́бный','confortável'],['споко́йный','tranquilo'],['мечта́ть','sonhar']],
+e:[
+{t:'f',q:'У Олега нет ___. (телевизор)',a:['телевизора'],h:'masc. +а'},
+{t:'f',q:'У Лены нет ___. (картина)',a:['картины'],h:'-а → -ы'},
+{t:'f',q:'У Саши нет ___. (зеркало)',a:['зеркала'],h:'-о → -а'},
+{t:'f',q:'У меня нет ___. (словарь)',a:['словаря'],h:'-ь masc. → -я'},
+{t:'m',q:'Раньше у меня не ___ соседа.',o:['было','был','была','будет'],a:0,h:'Sempre “не было”.'},
+{t:'m',q:'Картина ___ на стене.',o:['висит','стоит','лежит','живёт'],a:0,h:'Pendurada → висит.'},
+{t:'m',q:'Книга ___ на столе.',o:['лежит','висит','стоит','сидит'],a:0,h:'Deitada → лежит.'},
+{t:'m',q:'Шкаф ___ в спальне.',o:['стоит','лежит','висит','идёт'],a:0,h:'Em pé → стоит.'},
+{t:'m',q:'Onde fica a geladeira? В ___',o:['кухне','спальне','ванной','прихожей'],a:0,h:'на кухне / в кухне.'},
+{t:'m',q:'Correto: “В каком этаже ты живёшь?” →',o:['На каком этаже ты живёшь?','В какой этаж ты живёшь?','На какой этаже ты живёшь?'],a:0,h:'этаж usa на.'},
+{t:'o',a:'Я живу недалеко от университета',h:'Eu moro perto da universidade'}
+]},
+{n:11,ru:'В университе́те',pt:'Na universidade — aspecto verbal, poder, dever, saber fazer',
+g:['<b>Imperfectivo</b> = processo/hábito (Я читал текст 3 часа). <b>Perfectivo</b> = resultado (Я уже прочитал текст).','Pares: сдавать/сдать, поступать/поступить, помогать/помочь, опаздывать/опоздать, получать/получить.','<b>мочь</b> (могу, можешь, может…) = poder; <b>должен/должна/должны</b> = dever; <b>уметь</b> = saber fazer (Ты умеешь танцевать?).'],
+v:[['факульте́т','faculdade (departamento)'],['ре́ктор','reitor'],['предме́т','matéria'],['отме́тка','nota'],['абитурие́нт','vestibulando'],['выпускни́к','formando'],['исто́рия','história'],['матема́тика','matemática'],['фи́зика','física'],['хи́мия','química'],['биоло́гия','biologia'],['литерату́ра','literatura'],['геогра́фия','geografia'],['эконо́мика','economia'],['иностра́нный язы́к','língua estrangeira'],['физкульту́ра','educação física'],['рисова́ние','desenho'],['до́лжен','deve'],['мочь','poder'],['уме́ть','saber (fazer)'],['сдава́ть / сдать','fazer / passar (prova)'],['поступа́ть / поступи́ть','entrar (na faculdade)'],['помога́ть / помо́чь','ajudar'],['опа́здывать / опозда́ть','atrasar-se'],['приглаша́ть / пригласи́ть','convidar'],['получа́ть / получи́ть','receber']],
+e:[
+{t:'m',q:'Я ___ текст 3 часа.',o:['читал','прочитал'],a:0,h:'Duração → imperfectivo.'},
+{t:'m',q:'Я уже ___ текст. Вот он!',o:['прочитал','читал'],a:0,h:'Resultado → perfectivo.'},
+{t:'m',q:'Когда он закончил школу, он ___ в университет.',o:['поступил','поступал','поступает'],a:0,h:'Ação única concluída.'},
+{t:'f',q:'Ты ___ мне помочь? (мочь)',a:['можешь'],h:'ты можешь'},
+{t:'f',q:'Я не ___ прийти завтра. (мочь)',a:['могу'],h:'я могу'},
+{t:'m',q:'Ты ___ хорошо учиться!',o:['должен','может','умеет','можешь'],a:0,h:'должен = deve.'},
+{t:'f',q:'Ты ___ танцевать? (уметь)',a:['умеешь'],h:'ты умеешь'},
+{t:'m',q:'Ontem eu passei na prova: Вчера я ___ экзамен.',o:['сдал','сдавал','сдаю'],a:0,h:'Passar (resultado) → сдал.'},
+{t:'m',q:'Я часто ___ на лекции.',o:['опаздываю','опоздаю','опоздал'],a:0,h:'Hábito → imperfectivo.'},
+{t:'o',a:'Когда она гуляла она фотографировала',h:'Enquanto passeava, ela fotografava'}
+]},
+{n:12,ru:'День рожде́ния',pt:'Aniversário — dativo (para quem), roupas, meses, preços',
+g:['Para quem? <b>Dativo</b>: брат → брат<b>у</b>, Иван → Иван<b>у</b>, сестра → сестр<b>е</b>, мама → мам<b>е</b>. <i>Что подарить подруге?</i>','<b>нужно, можно, нельзя</b> + dativo: <i>Мне нужно купить подарок. В музее нельзя фотографировать.</i>','Meses: <b>в</b> + preposicional: в январе, в мае, в декабре.'],
+v:[['пода́рок','presente'],['дари́ть / подари́ть','dar de presente'],['поздравля́ть','parabenizar'],['пла́тье','vestido'],['руба́шка','camisa'],['брю́ки','calça'],['джи́нсы','jeans'],['ю́бка','saia'],['ку́ртка','jaqueta'],['ша́пка','gorro'],['шарф','cachecol'],['перча́тки','luvas'],['ту́фли','sapatos'],['боти́нки','botas'],['га́лстук','gravata'],['ду́хи','perfume'],['чемода́н','mala'],['свеча́','vela'],['янва́рь','janeiro'],['февра́ль','fevereiro'],['март','março'],['апре́ль','abril'],['май','maio'],['ию́нь','junho'],['ию́ль','julho'],['а́вгуст','agosto'],['сентя́брь','setembro'],['октя́брь','outubro'],['ноя́брь','novembro'],['дека́брь','dezembro'],['ну́жно','é preciso'],['мо́жно','pode-se'],['нельзя́','não pode'],['ты́сяча','mil'],['Поздравля́ю!','Parabéns!']],
+e:[
+{t:'f',q:'Что подарить ___? (брат)',a:['брату'],h:'masc. +у'},
+{t:'f',q:'Я подарю ___ духи. (подруга)',a:['подруге'],h:'-а → -е'},
+{t:'f',q:'Мы подарили ___ цветы. (мама)',a:['маме'],h:'мама → маме'},
+{t:'m',q:'___ нужно купить подарок.',o:['Мне','Я','Меня','Мной'],a:0,h:'Dativo: мне.'},
+{t:'m',q:'В музее ___ фотографировать? — Нет, нельзя.',o:['можно','нужно','нельзя','надо'],a:0,h:'можно = pode?'},
+{t:'f',q:'Рождество в России празднуют в ___. (январь)',a:['январе'],h:'в январе (7 de janeiro).'},
+{t:'f',q:'Мой день рождения в ___. (май)',a:['мае'],h:'май → в мае.'},
+{t:'m',q:'— Сколько стоит это платье? — Две ___ рублей.',o:['тысячи','тысяча','тысяч'],a:0,h:'2–4 → тысячи.'},
+{t:'m',q:'Пять ___ рублей.',o:['тысяч','тысячи','тысяча'],a:0,h:'5+ → тысяч.'},
+{t:'m',q:'Поздравляю с днём рождения, желаю ___!',o:['счастья','счастье','счастлив'],a:0,h:'желать + genitivo.'},
+{t:'o',a:'Мне кажется ей можно подарить духи',h:'Acho que pode dar perfume para ela'}
+]},
+{n:13,ru:'В го́роде',pt:'Na cidade — verbos com prefixo, direções, transporte',
+g:['Prefixos de movimento: <b>при-</b> (chegar: приехать), <b>у-</b> (ir embora: уйти), <b>вы-</b> (sair: выйти), <b>в-</b> (entrar: войти).','Direções: <b>прямо</b> (reto), <b>направо</b> (à direita), <b>налево</b> (à esquerda), <b>поверните</b> (vire).','<b>потому что</b> (porque) × <b>чтобы</b> (para): <i>Мы пойдём в парк, чтобы отдохнуть.</i>'],
+v:[['прие́хать','chegar (de veículo)'],['прийти́','chegar (a pé)'],['уйти́','ir embora'],['вы́йти','sair'],['войти́','entrar'],['отправля́ться','partir'],['верну́ться','voltar'],['заблуди́ться','perder-se'],['биле́т','bilhete'],['туда́ и обра́тно','ida e volta'],['платфо́рма','plataforma'],['пря́мо','em frente'],['напра́во','à direita'],['нале́во','à esquerda'],['поверну́ть','virar'],['че́рез де́сять мину́т','daqui a dez minutos'],['полчаса́','meia hora'],['полтора́ часа́','uma hora e meia'],['что́бы','para (finalidade)'],['потому́ что','porque'],['ка́рта','mapa'],['Вы выхо́дите?','O senhor vai descer?'],['Бу́дьте добры́…','Por gentileza…']],
+e:[
+{t:'m',q:'— Извините, Вы ___ на следующей остановке?',o:['выходите','уходите','входите','приходите'],a:0,h:'Descer do transporte → выходить.'},
+{t:'m',q:'Я ___ на дачу к другу на машине.',o:['приехал','пришёл','ушёл','вышел'],a:0,h:'Chegou de carro → приехал.'},
+{t:'m',q:'Я ___ от подруги поздно вечером.',o:['ушёл','пришёл','вошёл','приехал'],a:0,h:'Foi embora → ушёл.'},
+{t:'m',q:'Мы пойдём в парк, ___ сегодня хорошая погода.',o:['потому что','чтобы'],a:0,h:'Causa → потому что.'},
+{t:'m',q:'Мы пойдём в парк, ___ отдохнуть там.',o:['чтобы','потому что'],a:0,h:'Finalidade → чтобы.'},
+{t:'f',q:'Идите ___, около кафе поверните направо. (em frente)',a:['прямо'],h:'прямо'},
+{t:'m',q:'Два билета до Пушкина, туда и ___.',o:['обратно','прямо','налево','назад'],a:0,h:'туда и обратно = ida e volta.'},
+{t:'m',q:'Поезд отправляется ___ полчаса.',o:['через','в','на','до'],a:0,h:'через = daqui a.'},
+{t:'m',q:'Мне кажется, я ___. Где вокзал?',o:['заблудилась','вернулась','вышла','пришла'],a:0,h:'заблудиться = perder-se.'},
+{t:'o',a:'Где находится остановка автобуса',h:'Onde fica o ponto de ônibus?'}
+]},
+{n:14,ru:'Чита́ем ру́сскую литерату́ру',pt:'Lendo literatura russa — instrumental (com quem), caráter',
+g:['Com quem? <b>с + instrumental</b>: друг → с друг<b>ом</b>, Кирилл → с Кирилл<b>ом</b>, сестра → с сестр<b>ой</b>, Даша → с Даш<b>ей</b>.','Pronomes: со мной, с тобой, с ним, с ней, с нами, с вами, с ними.','<b>знакомиться / познакомиться с</b> кем: <i>Рад с вами познакомиться.</i>'],
+v:[['знако́миться / познако́миться','conhecer (alguém)'],['встре́титься','encontrar-se'],['боя́ться','ter medo'],['спо́рить / поспо́рить','discutir, apostar'],['плати́ть / заплати́ть','pagar'],['укра́сть','roubar'],['умере́ть','morrer'],['убить','matar'],['бога́тый','rico'],['бе́дный','pobre'],['весёлый','alegre'],['высо́кий','alto'],['лени́вый','preguiçoso'],['не́рвный','nervoso'],['счастли́вый','feliz'],['несча́стный','infeliz'],['стро́йный','esbelto'],['то́лстый','gordo'],['худо́й','magro'],['че́стный','honesto'],['нече́стный','desonesto'],['акти́вный','ativo'],['наконе́ц','finalmente'],['опа́сно','perigoso'],['свобо́дный но́мер','quarto livre (hotel)'],['Рад познако́миться.','Prazer em conhecer.']],
+e:[
+{t:'f',q:'Я говорил с ___. (друг)',a:['другом'],h:'masc. +ом'},
+{t:'f',q:'Я ходила в гости с ___. (сестра)',a:['сестрой'],h:'-а → -ой'},
+{t:'m',q:'— С кем вы говорили? — С другом Кириллом и сестрой ___.',o:['Дашей','Дашой','Даша','Даши'],a:0,h:'Depois de ш → -ей.'},
+{t:'m',q:'Это ваша жена? Когда вы с ___ познакомились?',o:['ней','ним','нею','неё'],a:0,h:'с ней = com ela.'},
+{t:'m',q:'Ты пойдёшь со ___ в кино?',o:['мной','мне','меня','я'],a:0,h:'со мной = comigo.'},
+{t:'m',q:'Рад с ___ познакомиться!',o:['вами','вас','вам','вы'],a:0,h:'с вами.'},
+{t:'m',q:'Oposto de “богатый”:',o:['бедный','толстый','весёлый','честный'],a:0,h:'rico ↔ pobre.'},
+{t:'m',q:'Oposto de “толстый”:',o:['худой','высокий','ленивый','нервный'],a:0,h:'gordo ↔ magro.'},
+{t:'m',q:'Если до гостиницы далеко идти пешком, ___ такси.',o:['возьми','бери','взял','берёт'],a:0,h:'Imperativo perfectivo: возьми.'},
+{t:'o',a:'Мы познакомились пять лет назад',h:'Nós nos conhecemos há cinco anos'}
+]}
+];
+
+/* ---------- Alfabeto ---------- */
+const AB=[['А а','a','а́втор','autor'],['Б б','b','банк','banco'],['В в','v','вода́','água'],['Г г','g (gato)','го́род','cidade'],['Д д','d (dado)','дом','casa'],['Е е','ie','е́сли','se'],['Ё ё','io (sempre tônico)','ёж','ouriço'],['Ж ж','j (já)','жира́ф','girafa'],['З з','z','зонт','guarda-chuva'],['И и','i','и́мя','nome'],['Й й','i curto (pai)','йо́гурт','iogurte'],['К к','k','кот','gato'],['Л л','l','ла́мпа','luminária'],['М м','m','ма́ма','mãe'],['Н н','n','но́мер','número'],['О о','o (a se átono)','окно́','janela'],['П п','p','парк','parque'],['Р р','r vibrante (caro)','рестора́н','restaurante'],['С с','s (sapo)','сок','suco'],['Т т','t (tatu)','торт','bolo'],['У у','u','уро́к','aula'],['Ф ф','f','флаг','bandeira'],['Х х','rr aspirado (carro)','хлеб','pão'],['Ц ц','ts','цирк','circo'],['Ч ч','tch','час','hora'],['Ш ш','ch (chá), duro','шко́ла','escola'],['Щ щ','chsh, suave','борщ','borsch'],['Ъ ъ','sinal duro (sem som)','подъе́зд','entrada do prédio'],['Ы ы','i “fechado”','сыр','queijo'],['Ь ь','sinal brando (amolece)','день','dia'],['Э э','é','э́то','isto'],['Ю ю','iu','юг','sul'],['Я я','ia','я́блоко','maçã']];
+
+/* ---------- Livro 2: First Russian Reader (vocabulário do livro, textos originais) ---------- */
+const RV=[[["аккуратный","cuidadoso, arrumado"],["бегать","correr"],["белый","branco"],["блендер","liquidificador"],["большой","grande"],["в","em, dentro de"],["вилка","garfo"],["висеть","estar pendurado"],["вода","água"],["возле","perto de"],["газовый","a gás"],["где","onde"],["город","cidade"],["грязный","sujo"],["да","sim"],["дверь","porta"],["деревянный","de madeira"],["для","para"],["дом","casa"],["дома","em casa"],["есть","há, existe"],["жёлтый","amarelo"],["за","atrás de; por"],["заходить","entrar, passar em"],["зелёный","verde"],["и","e"],["из","de, de dentro de"],["или","ou"],["картина","quadro, pintura"],["корабль","navio"],["кот","gato"],["кофеварка","cafeteira"],["красивый","bonito"],["красная","vermelha"],["круглый","redondo"],["крыша","telhado"],["курица","galinha, frango"],["кухня","cozinha"],["кухонный","de cozinha"],["ложка","colher"],["люстра","lustre"],["маленький","pequeno"],["металлический","de metal"],["миксер","batedeira"],["мойка","pia, lava-louças"],["море","mar"],["мы","nós"],["на","sobre, em"],["над","acima de"],["напротив","em frente a"],["находиться","ficar, estar localizado"],["нет","não; não há"],["новый","novo"],["окно","janela"],["он/она/оно","ele / ela / ele (neutro)"],["пить","beber"],["плита","fogão"],["посуда","louça"],["потолок","teto"],["просторный","espaçoso"],["раковина","pia"],["резиновый","de borracha"],["ручка","cabo, alça; caneta"],["рыба","peixe"],["с","com"],["сад","jardim"],["салфетка","guardanapo"],["светлый","claro, iluminado"],["серый","cinza"],["скатерть","toalha de mesa"],["слева","à esquerda"],["собака","cachorro"],["справа","à direita"],["стакан","copo"],["старый","velho"],["стеклянный","de vidro"],["стена","parede"],["стол","mesa"],["стоять","estar (em pé)"],["стул","cadeira"],["сушилка","escorredor, secador"],["тарелка","prato"],["тоже","também"],["топтать","pisotear"],["тостер","torradeira"],["угол","canto"],["удобный","confortável, prático"],["украсть","roubar"],["улица","rua"],["уютный","aconchegante"],["холл","hall, entrada"],["холодильник","geladeira"],["хотеть","querer"],["цветок","flor"],["чайник","chaleira"],["чайный","de chá"],["чашка","xícara"],["чистый","limpo"],["что","que, o quê"],["шкаф","armário"],["это","isto, isso"]],[["белый","branco"],["ваза","vaso"],["входить","entrar"],["здесь","aqui"],["зеркало","espelho"],["какой","qual, que tipo"],["ковёр","tapete"],["комната","quarto, cômodo"],["коричневый","marrom"],["красный","vermelho"],["не","não"],["новый","novo"],["нож","faca"],["они","eles"],["пластиковый","de plástico"],["пол","chão"],["полка","prateleira"],["пустой","vazio"],["сидеть","estar sentado"],["синий","azul"],["сколько","quanto"],["смотреть","olhar, assistir"],["столовая","sala de jantar; refeitório"],["три","três"],["цвет","cor"],["четыре","quatro"],["шесть","seis"],["эта","esta"],["эти","estes"],["этот","este"]],[["бежевый","bege"],["выключатель","interruptor"],["диван","sofá"],["ещё","ainda, mais"],["журнальный столик","mesa de centro"],["зал","sala"],["интересный","interessante"],["камин","lareira"],["книга","livro"],["кресло","poltrona"],["лампа","luminária"],["лежать","estar deitado"],["ли","se (interrogativo)"],["много","muito"],["мягкий","macio"],["около","perto de"],["под","embaixo de"],["подушка","almofada, travesseiro"],["проходить","passar"],["прямо","em frente, reto"],["пурпурный","roxo"],["работать","trabalhar, funcionar"],["радио","rádio"],["роза","rosa"],["столик","mesinha"],["также","também"],["телевизор","televisão"],["тюльпан","tulipa"],["у","junto a; (posse)"],["фотография","fotografia"],["чёрный","preto"],["Шекспир","Shakespeare"]],[["бельё","roupa de cama, roupa íntima"],["беседовать","conversar"],["бумага","papel"],["ванна","banheira"],["ванная","banheiro"],["горячий","quente"],["готовить","preparar, cozinhar"],["делать","fazer"],["душ","chuveiro"],["еда","comida"],["зубной","dental, de dentes"],["зубы","dentes"],["коврик","tapetinho"],["корзина","cesto"],["кран","torneira"],["кушать","comer"],["машина","máquina; carro"],["можно","pode-se"],["мусор","lixo"],["мыло","sabonete"],["мыть","lavar"],["отдыхать","descansar"],["полотенце","toalha"],["принимать","tomar (banho, remédio)"],["рука","mão"],["рядом","ao lado"],["слушать","ouvir, escutar"],["со, c","com"],["стиральный","de lavar (roupa)"],["туалетный","de banheiro"],["умывальник","lavatório"],["умываться","lavar o rosto"],["унитаз","vaso sanitário"],["холодный","frio"],["чистить","limpar, escovar"],["читать","ler"],["щётка","escova"]],[["английский","inglês"],["баскетбол","basquete"],["брат","irmão"],["брать","pegar"],["быть","ser, estar"],["вечером","à noite"],["взять","pegar"],["говорить","falar"],["дерево","árvore"],["должен","dever, ter que"],["домой","para casa"],["друг","amigo"],["другой","outro"],["его","o, dele"],["ждать","esperar"],["заболеть","ficar doente"],["завтра","amanhã"],["звать","chamar"],["звонить","ligar (telefone)"],["играть","jogar, brincar, tocar"],["идти","ir (a pé)"],["кафе","café (lugar)"],["кино","cinema"],["компьютер","computador"],["магазин","loja"],["может быть","talvez"],["мой","meu"],["мочь","poder"],["наверное","provavelmente"],["наш","nosso"],["немного","um pouco"],["но","mas"],["нужно","é preciso"],["писать","escrever"],["по-английски","em inglês"],["по-испански","em espanhol"],["положить","colocar (deitado)"],["помогать","ajudar"],["по-немецки","em alemão"],["после","depois"],["по-французски","em francês"],["почему","por quê"],["работа","trabalho"],["свой","seu próprio"],["сегодня","hoje"],["сейчас","agora"],["твой","teu, seu"],["телефон","telefone"],["тетрадь","caderno"],["трудиться","trabalhar duro"],["ты","você (informal)"],["убрать","arrumar"],["уметь","saber (fazer)"],["учить","ensinar; estudar"],["французский","francês"],["хорошо","bem"],["я","eu"],["язык","língua, idioma"]],[["а","e, mas, enquanto"],["ваш","seu, de vocês"],["видеть","ver"],["включить","ligar (aparelho)"],["время","tempo"],["все","todos"],["выпить","beber (tudo)"],["гараж","garagem"],["год","ano"],["детектив","romance policial; detetive"],["её","a, dela"],["ехать","ir (de veículo)"],["женщина","mulher"],["жить","morar, viver"],["записать","anotar"],["иметь","ter"],["испанец","espanhol (pessoa)"],["итальянец","italiano (pessoa)"],["их","os, deles"],["коллекция","coleção"],["конечно","claro"],["кошка","gata"],["кто","quem"],["любить","amar, gostar"],["любовь","amor"],["мало","pouco"],["мама","mãe"],["молоко","leite"],["мотоцикл","moto"],["моя","minha"],["мужчина","homem"],["найти","encontrar"],["неновый","não novo"],["номер","número"],["нравиться","agradar"],["о, об","sobre"],["одежда","roupa"],["очки","óculos"],["папа","pai"],["по","por, pelo"],["пойти","ir (começar a ir)"],["полиция","polícia"],["приключение","aventura"],["пять","cinco"],["свет","luz"],["свободный","livre"],["сестра","irmã"],["сколько лет","quantos anos"],["сосед","vizinho"],["та","aquela"],["там","lá"],["телефонный","telefônico"],["тогда","então"],["турист","turista"],["уезжать","partir, ir embora"],["футбольный","de futebol"],["ходить","andar, ir (a pé, sempre)"],["чай","chá"],["чей","de quem"]],[["автомобиль","automóvel"],["автосервис","oficina mecânica"],["агентство","agência"],["англичанка","inglesa"],["Англия","Inglaterra"],["блюдо","prato (comida)"],["бы","partícula do condicional (-ria)"],["Великобритания","Grã-Bretanha"],["восемнадцать","dezoito"],["восемь","oito"],["врач","médico"],["всегда","sempre"],["вся","toda"],["вы","vocês, o senhor"],["гость","convidado"],["два","dois"],["двадцать","vinte"],["двенадцать","doze"],["детский","infantil"],["до","até"],["домашний","caseiro, doméstico"],["ездить","ir (de veículo, sempre)"],["животное","animal"],["жизнь","vida"],["знакомиться","conhecer (alguém)"],["знать","saber, conhecer"],["Италия","Itália"],["как","como"],["какой-нибудь","algum"],["клуб","clube"],["ко, к","para, em direção a"],["когда","quando"],["лет","anos"],["лондонский","londrino"],["лосось","salmão"],["марка","selo"],["механик","mecânico"],["нас","nos, nós"],["национальность","nacionalidade"],["национальный","nacional"],["Неаполь","Nápoles"],["недавно","recentemente"],["недвижимость","imóveis"],["немецкий","alemão"],["один","um"],["отец","pai"],["откуда","de onde"],["отличный","excelente"],["отпуск","férias"],["очень","muito"],["печенье","biscoito"],["писательница","escritora"],["пицца","pizza"],["почта","correio"],["привет","oi"],["продавать","vender"],["профессиональный","profissional"],["профессия","profissão"],["путешествовать","viajar"],["ремонт","reforma, conserto"],["родители","pais"],["родиться","nascer"],["семья","família"],["сорок","quarenta"],["старший","mais velho"],["страна","país"],["тридцать","trinta"],["университет","universidade"],["учиться","estudar"],["футбол","futebol"],["футболист","jogador de futebol"],["холодно","frio (está frio)"],["часто","frequentemente"],["школа","escola"],["ясли","creche"]],[["без","sem"],["бутерброд","sanduíche"],["всё","tudo"],["вставать","levantar-se"],["выходить","sair"],["далеко","longe"],["девять","nove"],["десять","dez"],["добавлять","adicionar"],["добираться","chegar (com esforço)"],["евро","euro"],["заваривать","preparar (chá)"],["завтракать","tomar café da manhã"],["заливать","despejar (líquido)"],["занимать","ocupar, levar (tempo)"],["затем","depois, em seguida"],["иногда","às vezes"],["каждый","cada"],["кинотеатр","cinema (sala)"],["класть","colocar (deitado)"],["колбаса","salame, linguiça"],["который","que, o qual"],["кофе","café"],["кусочек","pedacinho"],["люди","pessoas"],["маршрутка","van (lotação)"],["мёд","mel"],["между","entre"],["место","lugar"],["метро","metrô"],["мимо","passando por"],["минута","minuto"],["мост","ponte"],["музей","museu"],["наливать","servir (líquido)"],["насыпать","despejar (grãos)"],["недалеко","não longe"],["несколько","alguns"],["нужен","é necessário"],["обратно","de volta"],["обычно","normalmente"],["озеро","lago"],["оплачивать","pagar"],["остановка","parada, ponto"],["открывать","abrir"],["отрезать","cortar (um pedaço)"],["парк","parque"],["пешком","a pé"],["погода","tempo (clima)"],["посредине","no meio"],["примерно","aproximadamente"],["проезд","passagem"],["птица","pássaro"],["расти","crescer"],["резать","cortar"],["садиться","sentar-se"],["сахар","açúcar"],["сделать","fazer (concluir)"],["семь","sete"],["сначала","primeiro, no início"],["собирать","juntar, coletar"],["собираться","reunir-se; preparar-se"],["среди","entre, no meio de"],["ставить","colocar (em pé)"],["стоить","custar"],["стоять","estar (em pé)"],["сумка","bolsa"],["супермаркет","supermercado"],["сыр","queijo"],["троллейбус","trólebus"],["туалет","banheiro"],["туда","para lá"],["уже","já"],["утро","manhã"],["хлеб","pão"],["хлопья","cereal (flocos)"],["хороший","bom"],["час","hora"],["через","através de; daqui a"],["чтобы","para (que)"],["яблоко","maçã"]],[["автобус","ônibus"],["автобусный","de ônibus"],["автомобильный","de carro"],["берег","margem, costa"],["билет","bilhete, ingresso"],["быстро","rápido"],["вкусный","gostoso"],["вместе","juntos"],["встречать","encontrar, receber"],["гамбургер","hambúrguer"],["греть","esquentar"],["гулять","passear"],["дальше","mais adiante"],["дорога","caminho, estrada"],["достать","tirar, pegar"],["заказывать","pedir (encomendar)"],["игра","jogo"],["кастрюля","panela"],["кипеть","ferver"],["комедия","comédia"],["микроволновка","micro-ondas"],["молча","em silêncio"],["мороженое","sorvete"],["навстречу","ao encontro de"],["нагреваться","esquentar-se"],["начинать","começar"],["обед","almoço"],["обедать","almoçar"],["обсуждать","discutir"],["одеваться","vestir-se"],["официант","garçom"],["пирожное","doce, bolinho"],["плакать","chorar"],["платить","pagar"],["подруга","amiga"],["покупать","comprar"],["потом","depois"],["прощаться","despedir-se"],["путь","caminho"],["пятнадцать","quinze"],["пятница","sexta-feira"],["разговаривать","conversar"],["река","rio"],["Сара","Sarah"],["сладкий","doce"],["смешной","engraçado"],["смеяться","rir"],["страшный","assustador"],["суп","sopa"],["сыпать","despejar (grãos)"],["темно","escuro"],["тринадцать","treze"],["фильм","filme"],["что-нибудь","algo, alguma coisa"]],[["алкогольный","alcoólico"],["аэропорт","aeroporto"],["багаж","bagagem"],["банковский","bancário"],["бар","bar"],["вагон","vagão"],["вести","conduzir, levar"],["вещь","coisa"],["вкусно","gostoso"],["водитель","motorista"],["вокруг","ao redor"],["восемьсот","oitocentos"],["выглядеть","parecer (aparência)"],["выезжать","sair (de veículo)"],["вызывать","chamar (táxi, médico)"],["выход","saída"],["гореть","queimar, estar aceso"],["гостиная","sala de estar"],["давать","dar"],["данные","dados"],["дать","dar"],["деньги","dinheiro"],["забирать","buscar, levar embora"],["заносить","levar para dentro"],["зачем","para quê"],["карта","mapa; cartão"],["кассир","caixa (pessoa)"],["квартира","apartamento"],["ключ","chave"],["когда-нибудь","algum dia"],["куда","para onde"],["купить","comprar"],["лететь","voar"],["наличные","dinheiro vivo"],["напиток","bebida"],["небольшой","pequeno"],["недорогой","barato"],["необходимый","necessário"],["никогда","nunca"],["одноместный","individual (de solteiro)"],["отель","hotel"],["отказываться","recusar"],["памятник","monumento"],["паспорт","passaporte"],["площадь","praça"],["показать","mostrar"],["полицейский","policial"],["половина","metade"],["получать","receber"],["пригород","subúrbio"],["пробка","engarrafamento"],["продолжать","continuar"],["продуктовый","de alimentos"],["просить","pedir"],["просыпаться","acordar"],["работник","funcionário"],["рассказать","contar"],["рейс","voo"],["ресторан","restaurante"],["самолёт","avião"],["светофор","semáforo"],["скоро","logo, em breve"],["соглашаться","concordar"],["спальный","de dormir"],["справочный","de informações"],["спрашивать","perguntar"],["станция","estação"],["такси","táxi"],["транспорт","transporte"],["трасса","rodovia"],["участок","terreno; delegacia"],["фонтан","chafariz"],["фотографироваться","tirar fotos"],["центр","centro"],["юрист","advogado"]],[["аптека","farmácia"],["библиотека","biblioteca"],["болеть","estar doente"],["гора","montanha"],["двигаться","mover-se"],["девятнадцать","dezenove"],["день","dia"],["дизайн","design"],["дорого","caro"],["дорогой","caro; querido"],["занятость","emprego, ocupação"],["зелень","verdura, vegetação"],["земля","terra"],["зуб","dente"],["искать","procurar"],["клиника","clínica"],["консультант","consultor"],["лечение","tratamento"],["лечиться","tratar-se"],["лучше","melhor"],["неделя","semana"],["плавать","nadar"],["пляж","praia"],["поезд","trem"],["потому что","porque"],["поэтому","por isso"],["прачечная","lavanderia"],["предлагать","oferecer, sugerir"],["предложение","proposta; frase"],["продукты","alimentos"],["раз","vez"],["сдавать","entregar, alugar (para alguém)"],["становиться","tornar-se"],["стирать","lavar (roupa)"],["стоимость","custo"],["стоматолог","dentista"],["страховка","seguro"],["студент","estudante universitário"],["сюда","para cá"],["театр","teatro"],["тёплый","quente, morno"],["технология","tecnologia"],["тоннель","túnel"],["ученик","aluno"],["хватать","bastar; agarrar"],["чувствовать","sentir"]],[["агент","agente"],["адрес","endereço"],["банк","banco"],["вдоль","ao longo de"],["внутри","dentro"],["возвращаться","voltar"],["встретиться","encontrar-se"],["второй","segundo"],["выбирать","escolher"],["высокий","alto"],["газета","jornal"],["договариваться","combinar"],["долго","por muito tempo"],["думать","pensar"],["жильё, квартира","moradia, apartamento"],["заключать договор","fechar contrato"],["звонок","campainha; ligação"],["киоск","banca, quiosque"],["книжный","de livros"],["кожаный","de couro"],["кровать","cama"],["кто-нибудь","alguém"],["лестница","escada"],["лифт","elevador"],["мебель","móveis"],["месяц","mês"],["направление","direção"],["находить","encontrar"],["невысокий","baixo (não alto)"],["ноутбук","notebook"],["объявление","anúncio"],["объяснять","explicar"],["отвечать","responder"],["отказаться","recusar"],["первый","primeiro"],["переселяться","mudar-se"],["период","período"],["подниматься","subir"],["подходить","aproximar-se; servir"],["подходящий","adequado"],["приглашать","convidar"],["проводить","acompanhar; passar (tempo)"],["ребёнок","criança"],["решение","decisão"],["решить","decidir"],["светло","claro (iluminado)"],["сказать","dizer"],["снаружи","do lado de fora"],["спокойно","calmamente"],["сразу","imediatamente"],["стучать","bater (na porta)"],["суббота","sábado"],["так","assim, tão"],["тихий","silencioso"],["тихо","em silêncio"],["тот","aquele"],["третий","terceiro"],["триста","trezentos"],["тротуар","calçada"],["указанный","indicado"],["указывать","indicar"],["уютно","aconchegante (adv.)"],["хозяин","dono"],["цена","preço"],["центральный","central"],["шумно","barulhento (adv.)"],["шумный","barulhento"],["этаж","andar"]],[["ананас","abacaxi"],["апельсин","laranja"],["апельсиновый","de laranja"],["банан","banana"],["булочка","pãozinho"],["бульвар","avenida (bulevar)"],["бутылка","garrafa"],["везти","levar (de veículo)"],["весы","balança"],["взвешивать","pesar"],["виноград","uva"],["возить","transportar (sempre)"],["воскресенье","domingo"],["встать","levantar-se"],["вход","entrada"],["выкладывать","expor, colocar"],["готовый","pronto"],["гриб","cogumelo"],["действовать","agir, funcionar"],["дождь","chuva"],["есть","há, existe"],["занят","ocupado"],["капуста","repolho"],["касса","caixa (registradora)"],["клубника","morango"],["коробка","caixa"],["кошелёк","carteira"],["куры","galinhas"],["лимон","limão"],["литр","litro"],["макароны","macarrão"],["молочный","de leite, laticínio"],["морковь","cenoura"],["мясной","de carne"],["направляться","dirigir-se"],["нужный","necessário"],["овощ","legume"],["огурец","pepino"],["отдел","seção"],["очередь","fila"],["пакет","sacola"],["пачка","pacote"],["персик","pêssego"],["полиэтиленовый","de plástico"],["помидор","tomate"],["пробить","passar (no caixa)"],["продаваться","ser vendido"],["разный","diferente, variado"],["расплатиться","pagar a conta"],["решать","decidir"],["рис","arroz"],["светить","brilhar"],["сметана","creme azedo"],["сок","suco"],["солнце","sol"],["сосиска","salsicha"],["стойка","balcão, estante"],["сырой","cru"],["тележка","carrinho"],["только","só, apenas"],["удаваться","dar certo"],["фрукт","fruta"],["чек","recibo, nota"],["чипсы","batatinha chips"],["штука","unidade, peça"],["яйцо","ovo"],["ящик","gaveta, caixa"]],[["аудитория","sala de aula"],["бабушка","avó, senhora idosa"],["библиотекарь","bibliotecário"],["биология","biologia"],["Брюссель","Bruxelas"],["вернуть","devolver"],["вечер","noite (fim do dia)"],["внимательно","com atenção"],["во","em"],["выписывать","retirar (livro), prescrever"],["география","geografia"],["двенадцатый","décimo segundo"],["дедушка","avô, senhor idoso"],["деканат","secretaria da faculdade"],["длиться","durar"],["доска","quadro (lousa)"],["доставать","pegar, tirar"],["жарко","calor (está quente)"],["журнал","revista"],["завтрак","café da manhã"],["занятие","aula"],["записывать","anotar"],["интересно","interessante"],["история","história"],["кабинет","sala, escritório"],["карандаш","lápis"],["конспект","anotações, resumo"],["контрольная","prova"],["лёгкий","leve, fácil"],["лекция","aula expositiva"],["линейка","régua"],["мел","giz"],["мир","paz; mundo"],["надевать","vestir (pôr)"],["начало","início"],["начаться","começar"],["океан","oceano"],["остаться","ficar, sobrar"],["открыть","abrir"],["пара","par; aula dupla"],["перерыв","intervalo"],["подготовиться","preparar-se"],["полтора","um e meio"],["правило","regra"],["предмет","matéria; objeto"],["преподаватель","professor"],["про","sobre"],["следующий","seguinte"],["страница","página"],["ступенька","degrau"],["счёт","conta"],["сэндвич","sanduíche"],["устать","cansar-se"],["учебник","livro didático"],["физика","física"],["формула","fórmula"],["четвёртый","quarto"]],[["активный","ativo"],["анкета","formulário"],["водительские права","carteira de motorista"],["возраст","idade"],["выполнять","executar, cumprir"],["голландец","holandês (pessoa)"],["голландский","holandês"],["грузчик","carregador"],["девушка","moça"],["желать","desejar"],["женатый","casado (homem)"],["заполненный","preenchido"],["заполнять","preencher"],["зарабатывать","ganhar (dinheiro)"],["здравствуйте","olá (formal)"],["имя","nome"],["личный","pessoal"],["мужской","masculino"],["навык","habilidade"],["нести","carregar"],["обещать","prometer"],["образование","formação, educação"],["общительный","comunicativo"],["опыт","experiência"],["подработка","bico, trabalho extra"],["полный","cheio, completo"],["положение","situação, estado"],["полставки","meio período"],["права","direitos; carteira de motorista"],["предложить","oferecer, sugerir"],["прежде","antes"],["рабочий","de trabalho"],["реклама","propaganda"],["руководитель","chefe"],["свободно","fluentemente, livremente"],["семейный","familiar"],["сидящий","sentado"],["спасибо","obrigado"],["стать","tornar-se"],["стучаться","bater (à porta)"],["телефон","telefone"],["трудоустройство","colocação profissional"],["устроиться","instalar-se"],["устроиться на работу","conseguir emprego"],["фамилия","sobrenome"],["физическая работа","trabalho braçal"],["человек","pessoa"]]];
+const R2=[
+{t:'Кухня',pt:'A cozinha',s:[
+['Это наш дом. Он находится на улице возле моря.','Esta é a nossa casa. Ela fica numa rua perto do mar.'],
+['Крыша у дома зелёная, а стены белые.','O telhado da casa é verde, e as paredes são brancas.'],
+['Мы заходим в дом. Справа находится кухня.','Entramos na casa. À direita fica a cozinha.'],
+['Кухня маленькая, но светлая и уютная.','A cozinha é pequena, mas clara e aconchegante.'],
+['В углу стоит холодильник. Он старый и серый.','No canto está a geladeira. Ela é velha e cinza.'],
+['На холодильнике стоит тостер.','Em cima da geladeira há uma torradeira.'],
+['Возле окна находится плита. На плите чайник.','Perto da janela fica o fogão. No fogão há uma chaleira.'],
+['Посредине кухни стоит круглый деревянный стол.','No meio da cozinha há uma mesa redonda de madeira.'],
+['На столе скатерть, тарелки и чашки.','Na mesa há uma toalha, pratos e xícaras.'],
+['Тарелки чистые, а одна чашка грязная.','Os pratos estão limpos, mas uma xícara está suja.'],
+['Над раковиной висит кухонный шкаф.','Sobre a pia está pendurado um armário de cozinha.'],
+['В шкафу лежат ложки, вилки и салфетки.','No armário há colheres, garfos e guardanapos.'],
+['На стене висит картина. На картине корабль.','Na parede há um quadro. No quadro há um navio.'],
+['Под столом сидит кот. Он хочет украсть рыбу.','Embaixo da mesa está o gato. Ele quer roubar o peixe.']],
+q:[['Где находится дом?',['Возле моря','В центре города','Возле парка','На горе']],['Какого цвета крыша?',['Зелёная','Красная','Белая','Серая']],['Что стоит в углу?',['Холодильник','Плита','Стол','Шкаф']],['Что хочет сделать кот?',['Украсть рыбу','Пить воду','Спать на стуле','Бегать в саду']]]},
+{t:'Где находится столовая?',pt:'Onde fica a sala de jantar?',s:[
+['— Это кухня? — Нет, это столовая.','— É a cozinha? — Não, é a sala de jantar.'],
+['Столовая находится слева от кухни.','A sala de jantar fica à esquerda da cozinha.'],
+['Мы входим в столовую. Она большая и светлая.','Entramos na sala de jantar. Ela é grande e clara.'],
+['— Какого цвета стены? — Стены коричневые.','— De que cor são as paredes? — As paredes são marrons.'],
+['Здесь стоит длинный стол и шесть стульев.','Aqui há uma mesa comprida e seis cadeiras.'],
+['— Стол пластиковый? — Нет, он деревянный.','— A mesa é de plástico? — Não, é de madeira.'],
+['На столе стоит ваза. В вазе три цветка.','Na mesa há um vaso. No vaso há três flores.'],
+['— Что ещё есть на столе? — Тарелки, ножи и вилки.','— O que mais há na mesa? — Pratos, facas e garfos.'],
+['На полу лежит синий ковёр.','No chão há um tapete azul.'],
+['На стене висит большое зеркало.','Na parede há um espelho grande.'],
+['Возле окна висит полка. Она пустая.','Perto da janela há uma prateleira. Ela está vazia.'],
+['— Сколько здесь стульев? — Здесь шесть стульев.','— Quantas cadeiras há aqui? — Há seis cadeiras.']],
+q:[['Где находится столовая?',['Слева от кухни','Справа от кухни','Над кухней','В саду']],['Сколько цветков в вазе?',['Три','Четыре','Шесть','Один']],['Какой стол?',['Деревянный','Пластиковый','Металлический','Стеклянный']],['Какая полка?',['Пустая','Полная','Грязная','Красная']]]},
+{t:'Зал',pt:'A sala',s:[
+['— Где зал? — Зал прямо.','— Onde fica a sala? — A sala é em frente.'],
+['Мы проходим в зал. Он большой и уютный.','Passamos para a sala. Ela é grande e aconchegante.'],
+['Стены бежевые, а потолок белый.','As paredes são bege, e o teto é branco.'],
+['На полу лежит мягкий ковёр.','No chão há um tapete macio.'],
+['На ковре стоит диван. Он чёрный и очень удобный.','Sobre o tapete há um sofá. Ele é preto e muito confortável.'],
+['На диване лежат две подушки.','No sofá há duas almofadas.'],
+['Около дивана стоит кресло, а рядом журнальный столик.','Perto do sofá há uma poltrona e, ao lado, uma mesa de centro.'],
+['На столике лежит книга. Это Шекспир.','Na mesinha há um livro. É Shakespeare.'],
+['Напротив дивана стоит телевизор. Он не работает.','Em frente ao sofá há uma televisão. Ela não funciona.'],
+['Но радио работает. Мы слушаем музыку.','Mas o rádio funciona. Ouvimos música.'],
+['В углу находится камин. Над камином висит фотография.','No canto fica a lareira. Acima dela há uma fotografia.'],
+['У окна стоит ваза с розами и тюльпанами.','Junto à janela há um vaso com rosas e tulipas.'],
+['Выключатель находится возле двери.','O interruptor fica perto da porta.']],
+q:[['Какого цвета диван?',['Чёрный','Бежевый','Пурпурный','Белый']],['Что лежит на столике?',['Книга','Лампа','Радио','Подушка']],['Телевизор работает?',['Нет, не работает','Да, он новый','Да, но плохо','Его нет']],['Где находится камин?',['В углу','У двери','Под окном','На кухне']]]},
+{t:'Ванная',pt:'O banheiro',s:[
+['Мы проходим в ванную. Она маленькая, но чистая.','Passamos para o banheiro. Ele é pequeno, mas limpo.'],
+['Стены в ванной синие, а пол белый.','As paredes do banheiro são azuis, e o chão é branco.'],
+['Справа стоит ванна, а над ванной душ.','À direita há a banheira, e acima dela o chuveiro.'],
+['Слева находится умывальник. Над умывальником висит зеркало.','À esquerda fica o lavatório. Acima dele há um espelho.'],
+['На умывальнике лежат мыло и зубная щётка.','No lavatório há sabonete e escova de dentes.'],
+['В кране есть горячая и холодная вода.','A torneira tem água quente e fria.'],
+['Рядом с ванной стоит стиральная машина.','Ao lado da banheira há uma máquina de lavar.'],
+['В корзине лежит грязное бельё.','No cesto há roupa suja.'],
+['На полу лежит маленький коврик.','No chão há um tapetinho.'],
+['Полотенца висят возле двери.','As toalhas ficam penduradas perto da porta.'],
+['Утром я умываюсь и чищу зубы.','De manhã eu lavo o rosto e escovo os dentes.'],
+['Вечером я принимаю душ и отдыхаю.','À noite eu tomo banho e descanso.']],
+q:[['Какого цвета стены в ванной?',['Синие','Белые','Зелёные','Жёлтые']],['Что висит над умывальником?',['Зеркало','Полотенце','Картина','Шкаф']],['Что лежит в корзине?',['Грязное бельё','Мыло','Книги','Посуда']],['Что я делаю вечером?',['Принимаю душ','Готовлю обед','Читаю газету','Играю в футбол']]]},
+{t:'Ты умеешь говорить по-немецки или по-испански?',pt:'Você sabe falar alemão ou espanhol?',s:[
+['— Ты умеешь говорить по-немецки?','— Você sabe falar alemão?'],
+['— Нет, но я немного говорю по-испански.','— Não, mas falo um pouco de espanhol.'],
+['— А по-английски?','— E inglês?'],
+['— По-английски я говорю хорошо. Я могу читать и писать.','— Inglês eu falo bem. Sei ler e escrever.'],
+['— Мой брат учит французский язык.','— Meu irmão estuda francês.'],
+['— Он может мне помочь? У меня завтра урок французского.','— Ele pode me ajudar? Amanhã tenho aula de francês.'],
+['— Наверное, может. Но сегодня он заболел.','— Provavelmente pode. Mas hoje ele ficou doente.'],
+['— Тогда я позвоню ему завтра.','— Então ligo para ele amanhã.'],
+['— Хорошо. Его номер телефона записан в моей тетради.','— Está bem. O número dele está anotado no meu caderno.'],
+['— Спасибо! А что ты делаешь вечером?','— Obrigado! E o que você vai fazer à noite?'],
+['— Вечером я играю в баскетбол с другом.','— À noite jogo basquete com um amigo.'],
+['— Можно мне тоже пойти?','— Posso ir também?'],
+['— Конечно! Мы будем ждать тебя после работы у кафе.','— Claro! Vamos te esperar depois do trabalho perto do café.']],
+q:[['Какой язык учит брат?',['Французский','Немецкий','Испанский','Английский']],['Почему брат не может помочь сегодня?',['Он заболел','Он на работе','Он в кино','Он в магазине']],['Что делает друг вечером?',['Играет в баскетбол','Смотрит кино','Читает книгу','Пишет письмо']],['Где будут ждать?',['У кафе','У магазина','В школе','Дома']]]},
+{t:'Ты можешь мне помочь?',pt:'Você pode me ajudar?',s:[
+['— Ты можешь мне помочь? Я не могу найти свою тетрадь.','— Você pode me ajudar? Não consigo achar meu caderno.'],
+['— Какая она? — Синяя. Она была на столе.','— Como ele é? — Azul. Estava na mesa.'],
+['— Может быть, она на диване? Да, вот она!','— Talvez esteja no sofá? Sim, aqui está!'],
+['— Спасибо! А у тебя есть ручка? Мне нужно записать номер телефона.','— Obrigado! Você tem uma caneta? Preciso anotar um número de telefone.'],
+['— Вот ручка. Чей это номер?','— Aqui está a caneta. De quem é o número?'],
+['— Это номер нашего соседа. Его зовут Паоло.','— É o número do nosso vizinho. Ele se chama Paolo.'],
+['— Он испанец? — Нет, он итальянец.','— Ele é espanhol? — Não, é italiano.'],
+['— У него есть мотоцикл, а в гараже стоит старая машина.','— Ele tem uma moto, e na garagem há um carro velho.'],
+['— Он любит детективы и фильмы о приключениях.','— Ele gosta de romances policiais e filmes de aventura.'],
+['— Сколько ему лет? — Ему тридцать пять лет.','— Quantos anos ele tem? — Trinta e cinco.'],
+['— Включи, пожалуйста, свет. Здесь темно.','— Acenda a luz, por favor. Está escuro aqui.'],
+['— Конечно. Хочешь выпить чай с молоком?','— Claro. Quer tomar um chá com leite?']],
+q:[['Где была тетрадь?',['На диване','На столе','В сумке','В шкафу']],['Кто сосед по национальности?',['Итальянец','Испанец','Немец','Англичанин']],['Что стоит в гараже?',['Старая машина','Велосипед','Новый мотоцикл','Ничего']],['Сколько лет соседу?',['Тридцать пять','Тридцать','Двадцать пять','Сорок']]]},
+{t:'Как тебя зовут?',pt:'Como você se chama?',s:[
+['— Привет! Как тебя зовут? — Меня зовут Том. А тебя?','— Oi! Como você se chama? — Tom. E você?'],
+['— Меня зовут Пабло. Очень приятно.','— Me chamo Pablo. Muito prazer.'],
+['— Откуда ты, Пабло? — Я из Испании.','— De onde você é, Pablo? — Sou da Espanha.'],
+['— А я из Англии. Я родился в Лондоне.','— E eu sou da Inglaterra. Nasci em Londres.'],
+['— Сколько тебе лет? — Мне двадцать лет.','— Quantos anos você tem? — Vinte.'],
+['— Ты учишься или работаешь? — Я учусь в университете.','— Você estuda ou trabalha? — Estudo na universidade.'],
+['— А кто твои родители по профессии?','— E qual é a profissão dos seus pais?'],
+['— Мой отец врач, а мама писательница.','— Meu pai é médico, e minha mãe é escritora.'],
+['— У меня есть старший брат. Он механик в автосервисе.','— Tenho um irmão mais velho. Ele é mecânico numa oficina.'],
+['— А мой отец работает в агентстве недвижимости.','— E meu pai trabalha numa imobiliária.'],
+['— Ты часто путешествуешь? — Да, в отпуск я всегда езжу в Италию.','— Você viaja muito? — Sim, nas férias sempre vou à Itália.'],
+['— Я очень люблю итальянскую пиццу!','— Adoro pizza italiana!']],
+q:[['Откуда Пабло?',['Из Испании','Из Англии','Из Италии','Из Германии']],['Сколько лет Пабло?',['Двадцать','Восемнадцать','Тридцать','Двенадцать']],['Кто мама Пабло по профессии?',['Писательница','Врач','Механик','Агент']],['Куда Том ездит в отпуск?',['В Италию','В Испанию','В Россию','В Лондон']]]},
+{t:'Дорога до университета',pt:'O caminho até a universidade',s:[
+['Я встаю в семь часов утра.','Eu me levanto às sete da manhã.'],
+['Я иду в ванную, умываюсь и чищу зубы. Это занимает десять минут.','Vou ao banheiro, lavo o rosto e escovo os dentes. Isso leva dez minutos.'],
+['Затем я иду на кухню и завтракаю.','Depois vou à cozinha e tomo café da manhã.'],
+['Сначала я завариваю чай и добавляю в него мёд.','Primeiro preparo o chá e coloco mel.'],
+['Потом я делаю бутерброд с сыром и колбасой.','Depois faço um sanduíche de queijo e salame.'],
+['Иногда я ем хлопья с молоком.','Às vezes como cereal com leite.'],
+['В восемь часов я выхожу из дома.','Às oito saio de casa.'],
+['Университет находится недалеко.','A universidade não fica longe.'],
+['Обычно я еду на маршрутке, а иногда иду пешком.','Normalmente vou de lotação, e às vezes a pé.'],
+['Проезд стоит один евро.','A passagem custa um euro.'],
+['Дорога идёт мимо парка и через мост.','O caminho passa pelo parque e pela ponte.'],
+['В парке есть озеро. Там всегда много птиц.','No parque há um lago. Lá sempre há muitos pássaros.'],
+['Дорога до университета занимает примерно двадцать минут.','O caminho até a universidade leva cerca de vinte minutos.']],
+q:[['Во сколько я встаю?',['В семь','В восемь','В девять','В шесть']],['Что я добавляю в чай?',['Мёд','Молоко','Сок','Сыр']],['Как я обычно еду?',['На маршрутке','На метро','На такси','На троллейбусе']],['Сколько стоит проезд?',['Один евро','Два евро','Десять евро','Пять евро']]]},
+{t:'Мне нравится ходить в кино',pt:'Eu gosto de ir ao cinema',s:[
+['Домой я обычно прихожу в три часа.','Normalmente chego em casa às três.'],
+['Я кладу сумку на стол и мою руки.','Ponho a bolsa na mesa e lavo as mãos.'],
+['Потом я грею суп в микроволновке и обедаю.','Depois esquento a sopa no micro-ondas e almoço.'],
+['После обеда мне звонит подруга Сара.','Depois do almoço minha amiga Sarah me liga.'],
+['— Пойдём вечером в кино? — спрашивает она.','— Vamos ao cinema à noite? — ela pergunta.'],
+['— С удовольствием! Мне нравится ходить в кино.','— Com prazer! Eu gosto de ir ao cinema.'],
+['Мы встречаемся у кинотеатра в семь часов.','Nos encontramos na frente do cinema às sete.'],
+['Я покупаю два билета и мороженое.','Compro dois ingressos e um sorvete.'],
+['Это комедия о собаке и коте.','É uma comédia sobre um cachorro e um gato.'],
+['Фильм очень смешной. Мы много смеёмся.','O filme é muito engraçado. Rimos muito.'],
+['После фильма мы гуляем вдоль реки и обсуждаем фильм.','Depois do filme passeamos ao longo do rio e falamos do filme.'],
+['На улице уже темно. Мы прощаемся, и я иду домой.','Lá fora já está escuro. Nos despedimos e vou para casa.']],
+q:[['Во сколько я прихожу домой?',['В три часа','В семь часов','В пять часов','В час']],['Кто звонит после обеда?',['Сара','Брат','Мама','Сосед']],['Какой фильм?',['Смешной','Страшный','Скучный','Грустный']],['Где мы гуляем после фильма?',['Вдоль реки','В саду','В магазине','У озера']]]},
+{t:'Джек хочет быть юристом',pt:'Jack quer ser advogado',s:[
+['Сегодня прилетает мой друг Джек.','Hoje meu amigo Jack chega de avião.'],
+['Его самолёт прилетает в аэропорт в девять утра.','O avião dele chega ao aeroporto às nove da manhã.'],
+['Я должен встретить его, поэтому я вызываю такси.','Tenho que buscá-lo, por isso chamo um táxi.'],
+['На трассе большая пробка, но водитель едет быстро.','Na rodovia há um grande engarrafamento, mas o motorista vai rápido.'],
+['Джек выходит с багажом. Он выглядит усталым.','Jack sai com a bagagem. Ele parece cansado.'],
+['— Привет, Джек! Как дела? — Отлично!','— Oi, Jack! Tudo bem? — Ótimo!'],
+['Джек хочет учиться в университете. Он хочет быть юристом.','Jack quer estudar na universidade. Ele quer ser advogado.'],
+['Мы едем в центр города. Там есть недорогой отель.','Vamos ao centro da cidade. Lá há um hotel barato.'],
+['Джек берёт одноместный номер на неделю.','Jack pega um quarto individual por uma semana.'],
+['Он платит наличными, потому что его карта не работает.','Ele paga em dinheiro, porque o cartão dele não funciona.'],
+['Потом мы гуляем по площади и фотографируемся у фонтана.','Depois passeamos pela praça e tiramos fotos junto ao chafariz.'],
+['Вечером мы идём в ресторан. Там очень вкусно.','À noite vamos a um restaurante. Lá é muito gostoso.']],
+q:[['Во сколько прилетает самолёт?',['В девять утра','В восемь вечера','В двенадцать','В семь утра']],['Кем хочет быть Джек?',['Юристом','Врачом','Водителем','Механиком']],['Какой номер берёт Джек?',['Одноместный','На двоих','Очень дорогой','Семейный']],['Почему он платит наличными?',['Карта не работает','Это дешевле','Так нужно в отеле','У него много денег']]]},
+{t:'Джек болеет',pt:'Jack está doente',s:[
+['Джек студент. Ему девятнадцать лет.','Jack é estudante. Ele tem dezenove anos.'],
+['Он учится в университете технологий и дизайна.','Ele estuda numa universidade de tecnologia e design.'],
+['Обычно он добирается в университет на метро.','Normalmente ele vai à universidade de metrô.'],
+['Но сегодня Джек плохо себя чувствует. У него болит зуб.','Mas hoje Jack se sente mal. Está com dor de dente.'],
+['Он не идёт на занятия. Он ищет хорошую клинику.','Ele não vai à aula. Procura uma boa clínica.'],
+['Клиника находится недалеко, рядом с аптекой и библиотекой.','A clínica fica perto, ao lado da farmácia e da biblioteca.'],
+['Стоматолог смотрит зуб и говорит: «Нужно лечение».','O dentista examina o dente e diz: “Precisa de tratamento.”'],
+['— Сколько стоит лечение? — спрашивает Джек.','— Quanto custa o tratamento? — pergunta Jack.'],
+['— Сто евро. У вас есть страховка?','— Cem euros. O senhor tem seguro?'],
+['— Да, есть. — Тогда это будет недорого.','— Sim, tenho. — Então não vai ficar caro.'],
+['После клиники Джек чувствует себя лучше.','Depois da clínica Jack se sente melhor.'],
+['Он идёт в прачечную и сдаёт одежду в стирку.','Ele vai à lavanderia e deixa a roupa para lavar.']],
+q:[['Сколько лет Джеку?',['Девятнадцать','Двадцать','Восемнадцать','Тринадцать']],['Что болит у Джека?',['Зуб','Рука','Нога','Спина']],['Где находится клиника?',['Рядом с аптекой','Возле пляжа','За горой','В аэропорту']],['Куда Джек идёт после клиники?',['В прачечную','В театр','На пляж','В университет']]]},
+{t:'Джек хочет найти новую квартиру',pt:'Jack quer encontrar um apartamento novo',s:[
+['Сегодня суббота. Жить в отеле долго — это дорого.','Hoje é sábado. Morar muito tempo num hotel é caro.'],
+['Джек хочет найти квартиру. Он покупает газету в киоске.','Jack quer encontrar um apartamento. Ele compra um jornal na banca.'],
+['В газете много объявлений.','No jornal há muitos anúncios.'],
+['Он звонит агенту и договаривается о встрече.','Ele liga para um corretor e marca um encontro.'],
+['Первая квартира находится в центре, на третьем этаже.','O primeiro apartamento fica no centro, no terceiro andar.'],
+['Там светло, но очень шумно.','Lá é claro, mas muito barulhento.'],
+['Вторая квартира находится на тихой улице.','O segundo apartamento fica numa rua tranquila.'],
+['В доме есть лифт, но Джек поднимается по лестнице.','No prédio há elevador, mas Jack sobe pela escada.'],
+['Внутри уютно. Есть кровать, диван и новая мебель.','Dentro é aconchegante. Há cama, sofá e móveis novos.'],
+['— Какая цена? — спрашивает Джек. — Триста евро в месяц, — отвечает хозяин.','— Qual é o preço? — pergunta Jack. — Trezentos euros por mês — responde o dono.'],
+['Это подходящая квартира. Джек сразу решает её взять.','É um apartamento adequado. Jack decide na hora ficar com ele.'],
+['Они заключают договор, и хозяин даёт ему ключ.','Eles fecham o contrato, e o dono lhe dá a chave.']],
+q:[['Где Джек покупает газету?',['В киоске','В магазине','В банке','В отеле']],['Какая первая квартира?',['Шумная','Тихая','Тёмная','Дешёвая']],['Сколько стоит вторая квартира?',['Триста евро в месяц','Восемьсот евро','Тридцать евро','Сто евро в неделю']],['Что даёт хозяин?',['Ключ','Газету','Паспорт','Деньги']]]},
+{t:'В магазине',pt:'No mercado',s:[
+['Сегодня воскресенье. У Джека много свободного времени.','Hoje é domingo. Jack tem muito tempo livre.'],
+['Он решает пойти в супермаркет.','Ele decide ir ao supermercado.'],
+['На улице светит солнце, дождя нет.','Lá fora o sol brilha, não está chovendo.'],
+['У входа Джек берёт тележку.','Na entrada, Jack pega um carrinho.'],
+['Сначала он идёт в отдел фруктов и овощей.','Primeiro ele vai à seção de frutas e legumes.'],
+['Он берёт яблоки, бананы, помидоры и огурцы.','Ele pega maçãs, bananas, tomates e pepinos.'],
+['Он взвешивает фрукты на весах.','Ele pesa as frutas na balança.'],
+['Потом он идёт в молочный отдел и берёт молоко и сметану.','Depois vai à seção de laticínios e pega leite e creme azedo.'],
+['В мясном отделе он покупает курицу и сосиски.','Na seção de carnes ele compra frango e salsichas.'],
+['Ещё ему нужны рис, макароны и десять яиц.','Ele ainda precisa de arroz, macarrão e dez ovos.'],
+['У кассы большая очередь.','No caixa há uma fila grande.'],
+['Кассир пробивает продукты, и Джек расплачивается картой.','A caixa passa as compras, e Jack paga com cartão.'],
+['Он берёт чек и кладёт продукты в пакет.','Ele pega a nota e põe as compras na sacola.']],
+q:[['Какой сегодня день?',['Воскресенье','Суббота','Пятница','Понедельник']],['Какая погода?',['Светит солнце','Идёт дождь','Холодно','Темно']],['Что он покупает в мясном отделе?',['Курицу и сосиски','Молоко и сметану','Рис и макароны','Яблоки']],['Как Джек платит?',['Картой','Наличными','Не платит','Друг платит']]]},
+{t:'Сегодня у меня четыре занятия',pt:'Hoje tenho quatro aulas',s:[
+['Сегодня я иду в университет. Я должен быть там в восемь тридцать.','Hoje vou à universidade. Tenho que estar lá às oito e meia.'],
+['На улице жарко, поэтому я надеваю лёгкую одежду.','Lá fora está calor, por isso visto uma roupa leve.'],
+['Сегодня у меня четыре занятия.','Hoje tenho quatro aulas.'],
+['Первое занятие — физика. Оно длится полтора часа.','A primeira aula é física. Ela dura uma hora e meia.'],
+['Преподаватель пишет формулы мелом на доске.','O professor escreve fórmulas com giz na lousa.'],
+['Я внимательно слушаю и пишу конспект.','Eu ouço com atenção e faço anotações.'],
+['Второе занятие — история. Мы говорим про старые города.','A segunda aula é história. Falamos sobre cidades antigas.'],
+['После второй пары у нас перерыв.','Depois da segunda aula temos intervalo.'],
+['Я иду в библиотеку и беру учебник по географии.','Vou à biblioteca e pego um livro de geografia.'],
+['Библиотекарь говорит, что я должен вернуть его через неделю.','O bibliotecário diz que devo devolvê-lo em uma semana.'],
+['Третье занятие — география. Мы изучаем океаны.','A terceira aula é geografia. Estudamos os oceanos.'],
+['На четвёртом занятии у нас контрольная по биологии.','Na quarta aula temos prova de biologia.'],
+['Вечером я очень устал, но доволен.','À noite estou muito cansado, mas satisfeito.']],
+q:[['Во сколько я должен быть в университете?',['В восемь тридцать','В девять','В семь тридцать','В десять']],['Какое первое занятие?',['Физика','История','География','Биология']],['Сколько длится занятие физики?',['Полтора часа','Час','Два часа','Полчаса']],['Что на четвёртом занятии?',['Контрольная','Перерыв','Лекция по истории','Ничего']]]},
+{t:'Джек хочет найти работу на полставки',pt:'Jack quer um trabalho de meio período',s:[
+['У Джека мало денег. Он хочет найти работу на полставки.','Jack tem pouco dinheiro. Ele quer achar um trabalho de meio período.'],
+['После занятий у него есть свободное время.','Depois das aulas ele tem tempo livre.'],
+['Его друг Майк работает грузчиком в супермаркете.','O amigo dele, Mike, trabalha como carregador num supermercado.'],
+['Джек видит рекламу агентства по трудоустройству.','Jack vê o anúncio de uma agência de empregos.'],
+['Он приходит в агентство и стучится в дверь.','Ele vai à agência e bate à porta.'],
+['— Здравствуйте! Садитесь, пожалуйста, — говорит девушка.','— Olá! Sente-se, por favor — diz a moça.'],
+['— Вам нужно заполнить анкету.','— O senhor precisa preencher um formulário.'],
+['Джек пишет своё имя, фамилию и возраст.','Jack escreve o nome, o sobrenome e a idade.'],
+['— У вас есть опыт работы? — Нет, но я быстро учусь.','— O senhor tem experiência? — Não, mas aprendo rápido.'],
+['— Вы свободно говорите по-английски? — Да, и немного по-русски.','— Fala inglês fluentemente? — Sim, e um pouco de russo.'],
+['— У вас есть водительские права? — Нет, пока нет.','— Tem carteira de motorista? — Ainda não.'],
+['Руководитель агентства предлагает ему работу в книжном магазине.','O chefe da agência oferece a ele um trabalho numa livraria.'],
+['Джек очень рад и обещает хорошо работать.','Jack fica muito contente e promete trabalhar bem.']],
+q:[['Почему Джек хочет работать?',['У него мало денег','Ему скучно','Он хочет машину','Так говорит Майк']],['Кем работает Майк?',['Грузчиком','Водителем','Продавцом','Агентом']],['У Джека есть водительские права?',['Нет','Да','Да, но старые','Он не знает']],['Какую работу ему предлагают?',['В книжном магазине','В супермаркете','В банке','В аэропорту']]]}
+];
+
+/* ---------- Estado ---------- */
+const st=Object.assign({view:'exercicios',les:1},store.get('ui',{}));
+const done=store.get('done',{}); // "l-i": 1 ok / 0 errado
+const saveUI=()=>{store.set('ui',{view:st.view,les:st.les});try{window.claude?.hot?.snapshot?.(()=>({view:st.view,les:st.les}))}catch(e){}};
+const $=id=>document.getElementById(id);
+
+function stats(){
+  const nEx=L.reduce((s,l)=>s+l.e.length,0),nV=new Set(U.flatMap(u=>u.v.map(w=>strip(w[0])))).size;
+  const ok=Object.values(done).filter(x=>x===1).length;
+  const box=store.get('box',{});const mast=Object.values(box).filter(b=>b>=4).length;
+  $('stats').innerHTML=[[ok+'/'+nEx,'exercícios certos'],[mast+'/'+nV,'palavras dominadas'],[store.get('best',0),'recorde no quiz']].map(([b,s])=>`<div><b>${b}</b><small>${s}</small></div>`).join('');
+}
+
+/* ---------- Abas ---------- */
+const tabs=[...document.querySelectorAll('[role=tab]')];
+function show(v){
+  st.view=v;document.body.dataset.v=v;tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  ['exercicios','leitura','treinos','quiz','flashcards','alfabeto'].forEach(id=>$(id).hidden=id!==v);
+  if(v!=='leitura')rStop();
+  if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+  if(v==='flashcards')fRender();
+  saveUI();
+}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.v));
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(tabs.some(b=>b.dataset.v===h))show(h)});
+
+/* ---------- Seletor de lição/capítulo ---------- */
+const openP={};
+function picker(id,items,cur,unit,note,pick){
+  const n=items.length,c=items[cur-1];
+  $(id).innerHTML=`<div class="cbar"><button class="nav" data-d="-1" aria-label="${unit} anterior" ${cur<=1?'disabled':''}>◀</button>
+  <div class="ccur"><small>${unit} ${cur} de ${n} · ${note}</small><b lang="ru">${esc(c.ru)}</b><span>${esc(c.pt)}</span></div>
+  <button class="nav" data-d="1" aria-label="Próximo" ${cur>=n?'disabled':''}>▶</button>
+  <button class="btn alt all" aria-expanded="${!!openP[id]}">${openP[id]?'Fechar lista ▴':'Ver todos ▾'}</button></div>
+  <div class="cgrid" ${openP[id]?'':'hidden'}>${items.map((x,i)=>`<button data-i="${i+1}" aria-current="${i+1===cur}"><i>${i+1}</i><div><b lang="ru">${esc(x.ru)}</b><span>${esc(x.pt)}</span></div></button>`).join('')}</div>`;
+  $(id).querySelectorAll('.nav').forEach(b=>b.onclick=()=>pick(cur+ +b.dataset.d));
+  $(id).querySelector('.all').onclick=()=>{openP[id]=!openP[id];picker(id,items,cur,unit,note,pick)};
+  $(id).querySelectorAll('.cgrid button').forEach(b=>b.onclick=()=>{openP[id]=false;pick(+b.dataset.i)});
+}
+const L1items=()=>L.map(l=>({ru:strip(l.ru),pt:l.pt.split(' — ')[0]}));
+const R2items=()=>R2.map(c=>({ru:c.t,pt:c.pt}));
+
+/* ---------- Exercícios ---------- */
+function chips(){
+  picker('lchips',L1items(),st.les,'Lição','cada lição tem seus próprios exercícios',n=>{st.les=n;chips();lesson();saveUI()});
+}
+function lesson(){
+  const l=L[st.les-1];
+  const okN=l.e.filter((_,i)=>done[l.n+'-'+i]===1).length;
+  $('lesson').innerHTML=`<div class="lhead"><div><h2>Урок ${l.n}. ${esc(l.ru)}</h2><div class="pt">${esc(l.pt)}</div></div>
+  <div class="score"><b id="lsc">${okN}/${l.e.length}</b>certos<div class="bar"><i id="lbar" style="width:${okN/l.e.length*100}%"></i></div></div></div>
+  <div class="gram"><h3>Gramática da lição</h3>${l.g.map(p=>`<p>${p}</p>`).join('')}</div>
+  <div class="row" style="margin-bottom:14px"><button class="btn alt" id="lreset">Refazer lição</button><button class="btn alt" id="lfc">Estudar o vocabulário em flashcards</button></div>
+  <div class="exs">${l.e.map((x,i)=>exHTML(l,x,i)).join('')}</div>`;
+  $('lreset').onclick=()=>{l.e.forEach((_,i)=>delete done[l.n+'-'+i]);store.set('done',done);lesson();stats()};
+  $('lfc').onclick=()=>{$('fdeck').value='a'+l.n;fDeck();show('flashcards')};
+  l.e.forEach((x,i)=>bindEx(l,x,i));
+}
+const kinds={m:'Escolha a resposta',f:'Escreva a resposta',o:'Monte a frase'};
+function exHTML(l,x,i){
+  const id=`x${l.n}-${i}`;let body='';
+  if(x.t==='m')body=`<div class="opts">${shuffle(x.o.map((o,j)=>[o,j])).map(([o,j])=>`<button data-j="${j}">${esc(o)}</button>`).join('')}</div>`;
+  if(x.t==='f')body=`<input id="${id}-in" autocomplete="off" autocapitalize="off" spellcheck="false" lang="ru" placeholder="Digite em russo…" aria-label="Resposta"><div class="row"><button class="btn" data-a="chk">Verificar</button><button class="btn alt" data-a="show">Ver resposta</button></div>`;
+  if(x.t==='o'){const w=x.a.split(' ');let s=shuffle(w);if(s.join(' ')===x.a&&w.length>1)s=s.reverse();body=`<div class="built" data-b></div><div class="opts" data-p>${s.map(t=>`<button class="tok">${esc(t)}</button>`).join('')}</div><div class="row"><button class="btn" data-a="chk">Verificar</button><button class="btn alt" data-a="clr">Limpar</button></div>`}
+  const q=x.t==='o'?`“${esc(x.h)}”`:esc(x.q);
+  return `<div class="ex" id="${id}"><div class="k">${i+1} · ${kinds[x.t]}</div><div class="q">${q}</div>${body}<div class="fb" aria-live="polite"></div></div>`;
+}
+function mark(l,i,ok,msg){
+  const el=$(`x${l.n}-${i}`);el.classList.remove('ok','bad');el.classList.add(ok?'ok':'bad');
+  const fb=el.querySelector('.fb');fb.className='fb '+(ok?'ok':'bad');fb.innerHTML=msg;
+  if(done[l.n+'-'+i]!==1)done[l.n+'-'+i]=ok?1:0;store.set('done',done);
+  const okN=l.e.filter((_,k)=>done[l.n+'-'+k]===1).length;$('lsc').textContent=okN+'/'+l.e.length;$('lbar').style.width=okN/l.e.length*100+'%';stats();
+}
+function bindEx(l,x,i){
+  const el=$(`x${l.n}-${i}`);
+  if(x.t==='m')el.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{
+    const ok=+b.dataset.j===x.a;el.querySelectorAll('.opts button').forEach(o=>{o.classList.remove('ok','bad');if(+o.dataset.j===x.a&&ok)o.classList.add('ok')});
+    if(!ok)b.classList.add('bad');
+    mark(l,i,ok,ok?'Certo! '+esc(x.h):'Tente de novo. Dica: '+esc(x.h));
+    if(ok)say(x.o[x.a]);
+  });
+  if(x.t==='f'){
+    const inp=$(`x${l.n}-${i}-in`);
+    const chk=()=>{const ok=x.a.some(a=>norm(a)===norm(inp.value));mark(l,i,ok,ok?'Certo! '+esc(x.h):'Ainda não. Dica: '+esc(x.h));if(ok)say(x.q.replace('___',x.a[0]).replace(/\(.*?\)/g,''))};
+    el.querySelector('[data-a=chk]').onclick=chk;inp.onkeydown=e=>{if(e.key==='Enter')chk()};
+    el.querySelector('[data-a=show]').onclick=()=>{const fb=el.querySelector('.fb');fb.className='fb';fb.innerHTML='Resposta: <b>'+esc(x.a[0])+'</b> — '+esc(x.h)};
+  }
+  if(x.t==='o'){
+    const b=el.querySelector('[data-b]'),p=el.querySelector('[data-p]');
+    const mv=t=>t.onclick=()=>{(t.parentElement===p?b:p).appendChild(t)};
+    p.querySelectorAll('.tok').forEach(mv);
+    el.querySelector('[data-a=clr]').onclick=()=>b.querySelectorAll('.tok').forEach(t=>p.appendChild(t));
+    el.querySelector('[data-a=chk]').onclick=()=>{const s=[...b.querySelectorAll('.tok')].map(t=>t.textContent).join(' ');const ok=norm(s)===norm(x.a);mark(l,i,ok,ok?'Certo! '+esc(x.a)+'.':'A ordem não está certa ainda.');if(ok)say(x.a)};
+  }
+}
+
+/* ---------- Fontes de vocabulário (2 livros) ---------- */
+const U=[...L.map(l=>({k:'a'+l.n,b:1,n:l.n,name:strip(l.ru),v:l.v,e:l.e})),...R2.map((c,i)=>({k:'b'+(i+1),b:2,n:i+1,name:c.t,pt:c.pt,v:RV[i],s:c.s,q:c.q}))];
+const uName=u=>(u.b===1?'Lição ':'Cap. ')+u.n;
+/* ---------- Quiz estilo Kahoot ---------- */
+const shapes=['<svg viewBox="0 0 30 30"><path d="M15 3 28 27H2z"/></svg>','<svg viewBox="0 0 30 30"><path d="M15 2 28 15 15 28 2 15z"/></svg>','<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="13"/></svg>','<svg viewBox="0 0 30 30"><rect x="3" y="3" width="24" height="24"/></svg>'];
+const qsel=new Set(store.get('qsel2',['b1','b2']));let qN=store.get('qN',10),qMode=store.get('qmode','texto');
+function qSetup(){
+  [['qpick',1],['qpick2',2]].forEach(([id,b])=>{
+    $(id).innerHTML=U.filter(u=>u.b===b).map(u=>`<button class="chip" data-k="${u.k}" aria-pressed="${qsel.has(u.k)}" title="${esc(u.name)}">${u.n}</button>`).join('');
+    $(id).querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const k=c.dataset.k;qsel.has(k)?qsel.delete(k):qsel.add(k);store.set('qsel2',[...qsel]);qSetup()});
+  });
+  $('qn').innerHTML=[5,10,15,20,30].map(n=>`<button class="chip" data-n="${n}" aria-pressed="${n===qN}">${n}</button>`).join('');
+  $('qn').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{qN=+c.dataset.n;store.set('qN',qN);qSetup()});
+  $('qmode').innerHTML=[['texto','Ler'],['audio','Ouvir (áudio)'],['misto','Misto']].map(([m,t])=>`<button class="chip" data-m="${m}" aria-pressed="${m===qMode}">${t}</button>`).join('');
+  $('qmode').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{qMode=c.dataset.m;store.set('qmode',qMode);qSetup()});
+  const h=store.get('qhist',[]);$('qhist').innerHTML=h.length?'Últimas partidas: '+h.slice(-5).reverse().map(r=>`${r.s} pts (${r.c}/${r.n})`).join(' · '):'';
+}
+$('qall').onclick=()=>{U.forEach(u=>qsel.add(u.k));store.set('qsel2',[...qsel]);qSetup()};
+$('qnone').onclick=()=>{qsel.clear();store.set('qsel2',[]);qSetup()};
+function buildQ(){
+  const pool=[];
+  U.filter(u=>qsel.has(u.k)).forEach(u=>{
+    const nm=uName(u);
+    if(qMode!=='audio'){
+      if(u.e)u.e.filter(x=>x.t==='m'&&x.o.length>=3).forEach(x=>pool.push({k:nm,q:x.q,o:x.o.slice(0,4),a:x.a,h:x.h}));
+      if(u.q)u.q.forEach(x=>pool.push({k:nm+' · sobre o texto',q:x[0],o:x[1],a:0}));
+    }
+    const uv=u.b===1?u.v:u.v.filter(w=>strip(w[0]).length>2&&!/[\/,]/.test(w[0]));
+    uv.forEach((w,i)=>{
+      const others=shuffle(uv.filter((_,j)=>j!==i&&uv[j][1]!==w[1])).slice(0,3);
+      const audio=qMode==='audio'||(qMode==='misto'&&Math.random()<.4);
+      if(audio)pool.push({k:nm+' · ouça e escolha',q:'🔊',o:[w[1],...others.map(o=>o[1])],a:0,say:w[0],audio:1,reveal:strip(w[0])});
+      else if(Math.random()<.5)pool.push({k:nm+' · o que significa?',q:w[0],o:[w[1],...others.map(o=>o[1])],a:0,say:w[0]});
+      else pool.push({k:nm+' · como se diz em russo?',q:w[1],o:[strip(w[0]),...others.map(o=>strip(o[0]))],a:0,sayA:w[0]});
+    });
+  });
+  return shuffle(pool).slice(0,qN).map(q=>{const ix=shuffle([...q.o.keys()]);return {...q,o:ix.map(i=>q.o[i]),a:ix.indexOf(q.a)}});
+}
+let K=null,tick=null;
+function kIdle(msg){$('kstage').innerHTML=`<div class="podium"><b>Я ❤</b><p style="font-size:20px;font-weight:700">${msg||'Escolha lições ou capítulos e aperte “Começar quiz”.'}</p></div>`}
+$('qstart').onclick=()=>{if(!qsel.size){kIdle('Escolha pelo menos uma lição ou capítulo.');return}K={qs:buildQ(),i:0,score:0,streak:0,correct:0};kQ()};
+function kQ(){
+  clearInterval(tick);const q=K.qs[K.i];let t=20;const t0=Date.now();K.locked=false;
+  $('kstage').innerHTML=`<div class="ktop"><span>${K.i+1} / ${K.qs.length}</span><div class="timer" id="kt">20</div><span>${K.score} pts${K.streak>1?' · 🔥'+K.streak:''}</span></div>
+  <div class="kq"><div><small>${esc(q.k)}</small>${q.audio?'<button class="btn" id="krep" style="font-size:22px;background:#46178f;color:#fff">🔊 Ouvir de novo</button>':esc(q.q)}</div></div>
+  <div class="kans">${q.o.map((o,j)=>`<button class="c${j}" data-j="${j}">${shapes[j]}<span>${esc(o)}</span></button>`).join('')}</div>`;
+  if(q.say)say(q.say);
+  if(q.audio)$('krep').onclick=()=>say(q.say,.7);
+  $('kstage').querySelectorAll('.kans button').forEach(b=>b.onclick=()=>kAns(+b.dataset.j,(Date.now()-t0)/1000));
+  tick=setInterval(()=>{t--;const e=$('kt');if(e)e.textContent=t;if(t<=0)kAns(-1,20)},1000);
+}
+function kAns(j,sec){
+  if(K.locked)return;K.locked=true;clearInterval(tick);const q=K.qs[K.i];const ok=j===q.a;
+  let pts=0;if(ok){K.streak++;K.correct++;pts=Math.round(1000*(1-Math.min(sec,20)/40))+(K.streak>1?Math.min(K.streak-1,5)*100:0);K.score+=pts}else K.streak=0;
+  $('kstage').querySelectorAll('.kans button').forEach(b=>{const k=+b.dataset.j;if(k===q.a)b.classList.add('win');else b.classList.add('dim')});
+  if(q.sayA)say(q.sayA);
+  const r=document.createElement('div');r.className='kres '+(ok?'ok':'bad');
+  r.innerHTML=(ok?`Certo! +${pts}${K.streak>1?' (sequência '+K.streak+')':''}`:j<0?'Tempo esgotado!':'Errou!')+(q.h||q.reveal?`<div style="font-weight:500;font-size:15px">${esc(q.reveal?'A palavra era: '+q.reveal:q.h)}</div>`:'')+`<div style="margin-top:8px"><button class="btn" id="knext" style="background:#fff;color:#46178f">${K.i+1<K.qs.length?'Próxima':'Ver resultado'}</button></div>`;
+  $('kstage').appendChild(r);$('knext').focus();
+  $('knext').onclick=()=>{K.i++;K.i<K.qs.length?kQ():kEnd()};
+}
+function kEnd(){
+  const best=store.get('best',0),rec=K.score>best;if(rec)store.set('best',K.score);
+  const h=store.get('qhist',[]);h.push({s:K.score,c:K.correct,n:K.qs.length});store.set('qhist',h.slice(-20));
+  $('kstage').innerHTML=`<div class="podium"><p style="font-size:18px">${rec?'Novo recorde!':'Fim do quiz'}</p><b>${K.score}</b><p style="font-size:20px;font-weight:700">${K.correct} de ${K.qs.length} certas</p><p>Recorde: ${Math.max(best,K.score)} pts</p><button class="btn" id="kagain" style="background:#fff;color:#46178f">Jogar de novo</button></div>`;
+  $('kagain').onclick=()=>$('qstart').click();K=null;qSetup();stats();
+}
+
+/* ---------- Flashcards (Leitner) ---------- */
+const box=store.get('box',{});let fq=[],fcur=null,fflip=false;
+$('fdeck').innerHTML=[1,2].map(b=>`<optgroup label="${b===1?'Livro 1 — Я люблю русский язык':'Livro 2 — First Russian Reader'}"><option value="all${b}">Todo o livro ${b}</option>${U.filter(u=>u.b===b).map(u=>`<option value="${u.k}">${uName(u)} — ${esc(u.name)}</option>`).join('')}</optgroup>`).join('');
+{const sv=String(store.get('fdeck','a1'));$('fdeck').value=/^\d+$/.test(sv)?'a'+sv:sv==='all'?'all1':sv;if(!$('fdeck').value)$('fdeck').value='a1'}
+$('fdir').value=store.get('fdir','ru');
+const cards=()=>{const d=$('fdeck').value;const seen=new Set();return U.filter(u=>d==='all'+u.b||u.k===d).flatMap(u=>u.v.map(w=>({id:strip(w[0]),ru:w[0],pt:w[1],l:uName(u)}))).filter(c=>!seen.has(c.id)&&seen.add(c.id))};
+function fDeck(){store.set('fdeck',$('fdeck').value);const c=cards();fq=shuffle(c).sort((a,b)=>(box[a.id]||0)-(box[b.id]||0));fNext()}
+function fNext(){
+  const c=fq.filter(x=>(box[x.id]||0)<4);fcur=c[0]||null;fflip=false;$('fcard').classList.remove('flip');fRender();
+}
+function fRender(){
+  const dir=$('fdir').value;
+  if(!fcur){$('ff').innerHTML='<div><div class="w">Молодец!</div><small>Você dominou todo este baralho. Zere o progresso ou escolha outro.</small></div>';$('fb').innerHTML=''}
+  else{
+    const ru=`<div><div class="w" lang="ru">${esc(fcur.ru)}</div><small>${fcur.l} · toque no 🔊 para ouvir</small><button class="say" data-say style="color:inherit">🔊</button></div>`;
+    const pt=`<div><div class="w">${esc(fcur.pt)}</div><small>${fcur.l}</small></div>`;
+    $('ff').innerHTML=dir==='ru'?ru:pt+'<small style="position:absolute;bottom:16px;left:0;right:0">toque para ver em russo</small>';
+    $('fb').innerHTML=dir==='ru'?pt:ru;
+    document.querySelectorAll('[data-say]').forEach(b=>b.onclick=e=>{e.stopPropagation();say(fcur.ru)});
+  }
+  const c=cards(),cnt=[0,0,0,0,0];c.forEach(x=>cnt[Math.min(box[x.id]||0,4)]++);const mx=Math.max(1,...cnt);
+  $('fboxes').innerHTML=cnt.map(n=>`<div style="height:${n/mx*100}%"><span>${n}</span></div>`).join('');
+  $('finfo').textContent=`${c.length} palavras · ${cnt[4]} dominadas · faltam ${c.length-cnt[4]}`;
+}
+function flip(){if(!fcur)return;fflip=!fflip;$('fcard').classList.toggle('flip',fflip);if(fflip&&$('fdir').value==='pt')say(fcur.ru)}
+function grade(g){
+  if(!fcur)return;const b=box[fcur.id]||0;box[fcur.id]=g===2?Math.min(b+1,4):g===1?Math.max(b,1):0;store.set('box',box);
+  fq=fq.filter(x=>x!==fcur);const pos=g===0?Math.min(3,fq.length):g===1?Math.min(7,fq.length):fq.length;fq.splice(pos,0,fcur);
+  fNext();stats();
+}
+$('fcard').onclick=flip;
+$('fcard').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}};
+document.querySelectorAll('.fbtn [data-g]').forEach(b=>b.onclick=()=>grade(+b.dataset.g));
+addEventListener('keydown',e=>{if(st.view!=='flashcards'||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key===' '&&e.target.id!=='fcard'){e.preventDefault();flip()}if('123'.includes(e.key)&&e.key.length===1)grade(+e.key-1)});
+$('fdeck').onchange=fDeck;$('fdir').onchange=()=>{store.set('fdir',$('fdir').value);fflip=false;$('fcard').classList.remove('flip');fRender()};
+$('fshuf').onclick=()=>{fq=shuffle(fq);fNext()};
+$('freset').onclick=()=>{cards().forEach(c=>delete box[c.id]);store.set('box',box);fDeck();stats()};
+
+/* ---------- Dicionário para tocar nas palavras ---------- */
+const DICT={};U.forEach(u=>u.v.forEach(w=>{strip(w[0]).split(/[\/,]\s*/).forEach(k=>{k=norm(k);if(k&&!DICT[k])DICT[k]=[strip(w[0]),w[1]]})}));
+const DK=Object.keys(DICT);
+function look(w){
+  const n=norm(w);if(DICT[n])return {e:DICT[n],x:1};
+  for(let k=n.length-1;k>=Math.max(3,n.length-4);k--){const p=n.slice(0,k);const c=DK.filter(d=>d.startsWith(p)&&Math.abs(d.length-n.length)<=3&&!d.includes(' '));if(c.length){c.sort((a,b)=>Math.abs(a.length-n.length)-Math.abs(b.length-n.length));return {e:DICT[c[0]],x:0}}}
+  return null;
+}
+const wrapW=t=>esc(t).replace(/[А-Яа-яЁё]+(?:-[А-Яа-яЁё]+)?/g,m=>`<span class="w">${m}</span>`);
+let pop=null;
+function showPop(el){
+  hidePop();const w=el.textContent,r=look(w);const b=el.getBoundingClientRect();
+  pop=document.createElement('div');pop.className='pop';
+  pop.innerHTML=`<b lang="ru">${esc(w)}</b>${r?`${r.x?'':'≈ '}<i>${esc(r.e[0])}</i> — ${esc(r.e[1])}`:'Sem tradução no vocabulário.'}<br><button>🔊 ouvir</button>`;
+  document.body.appendChild(pop);
+  pop.querySelector('button').onclick=e=>{e.stopPropagation();say(w,.75)};
+  const pw=pop.offsetWidth;pop.style.left=Math.max(8,Math.min(innerWidth-pw-8,b.left))+'px';pop.style.top=(b.bottom+6+pop.offsetHeight>innerHeight?b.top-pop.offsetHeight-6:b.bottom+6)+'px';
+  say(w,.8);
+}
+function hidePop(){if(pop){pop.remove();pop=null}}
+addEventListener('click',e=>{if(e.target.classList?.contains('w')&&e.target.closest('#rtext,#tbox'))showPop(e.target);else if(!e.target.closest('.pop'))hidePop()});
+addEventListener('scroll',hidePop,{passive:true});
+
+/* ---------- Leitura ---------- */
+st.ch=store.get('ch',1);let rRun=0,rCur=-1;
+function rInit(){
+  picker('rchips',R2items(),st.ch,'Capítulo','cada capítulo é um texto separado',n=>{st.ch=n;store.set('ch',n);rStop();rInit()});
+  $('rtrmode').value=store.get('trm','show');
+  rRender();
+}
+const splitS=c=>c.s.flatMap(x=>{const r=x[0].replace(/^— /,'').split(/(?<=[.!?»])\s+(?=[А-ЯЁ—])/);const p=x[1].replace(/^— /,'').split(/(?<=[.!?”])\s+(?=[A-ZÀ-Ú—])/);return r.length===p.length?r.map((t,i)=>[t.replace(/^— /,''),p[i].replace(/^— /,'')]):[[x[0].replace(/^— /,''),x[1].replace(/^— /,'')]]});
+function rOrd(){
+  const c=R2[st.ch-1],key='ord'+st.ch,done2=store.get(key,{});
+  const list=splitS(c).filter(x=>{const n=words(x[0]).length;return n>=3&&n<=12});
+  const upd=()=>{const n=Object.keys(done2).length;$('rosc').textContent=n+'/'+list.length;$('robar').style.width=n/list.length*100+'%'};
+  $('rord').innerHTML=list.map((x,i)=>{const ws=words(x[0]);let sh=shuffle(ws);if(sh.join()===ws.join())sh=sh.slice().reverse();const ok=done2[i];
+    return `<div class="ex${ok?' ok':''}" data-i="${i}"><div class="k">${i+1} · Monte a frase</div><div class="q">“${esc(x[1])}”</div><div class="built" data-b>${ok?ws.map(w=>`<button class="tok" lang="ru">${esc(w)}</button>`).join(''):''}</div><div class="opts" data-p>${ok?'':sh.map(w=>`<button class="tok" lang="ru">${esc(w)}</button>`).join('')}</div><div class="row"><button class="btn" data-a="chk">Verificar</button><button class="btn alt" data-a="clr">Limpar</button><button class="btn alt" data-a="say" aria-label="Ouvir a frase">🔊</button></div><div class="fb${ok?' ok':''}" aria-live="polite">${ok?'Certo! '+esc(x[0]):''}</div></div>`}).join('');
+  $('rord').querySelectorAll('.ex').forEach(el=>{const i=+el.dataset.i,x=list[i],b=el.querySelector('[data-b]'),p=el.querySelector('[data-p]');
+    el.querySelectorAll('.tok').forEach(t=>t.onclick=()=>{(t.parentElement===p?b:p).appendChild(t)});
+    el.querySelector('[data-a=clr]').onclick=()=>b.querySelectorAll('.tok').forEach(t=>p.appendChild(t));
+    el.querySelector('[data-a=say]').onclick=()=>say(x[0]);
+    el.querySelector('[data-a=chk]').onclick=()=>{const fb=el.querySelector('.fb');if(p.children.length){fb.className='fb bad';fb.textContent='Use todas as palavras.';return}
+      const ok=[...b.children].map(t=>norm(t.textContent)).join(' ')===words(x[0]).map(norm).join(' ');
+      el.classList.remove('ok','bad');el.classList.add(ok?'ok':'bad');fb.className='fb '+(ok?'ok':'bad');fb.textContent=ok?'Certo! '+x[0]:'A ordem não está certa ainda.';
+      if(ok){say(x[0]);done2[i]=1;store.set(key,done2);upd()}};
+  });
+  $('roreset').onclick=()=>{store.set(key,{});rOrd()};
+  upd();
+}
+function rRender(){
+  const c=R2[st.ch-1],u=U.find(x=>x.k==='b'+st.ch),m=$('rtrmode').value;
+  $('rtitle').textContent=`Глава ${st.ch}. ${c.t}`;$('rpt').textContent=c.pt;$('rprog').textContent=`0/${c.s.length}`;
+  $('rtext').innerHTML=c.s.map((x,i)=>`<div class="sent" id="s${i}"><button class="play" data-i="${i}" aria-label="Ouvir frase ${i+1}">▶</button><div><div class="ru" lang="ru">${wrapW(x[0])}</div>${m==='none'?'':`<div class="tr ${m==='blur'?'hide':''}">${esc(x[1])}</div>`}</div></div>`).join('');
+  $('rtext').querySelectorAll('.play').forEach(b=>b.onclick=()=>{rStop();rHi(+b.dataset.i);say(c.s[+b.dataset.i][0])});
+  $('rtext').querySelectorAll('.tr.hide').forEach(t=>t.onclick=()=>t.classList.remove('hide'));
+  $('rvn').textContent=`${u.v.length} palavras.`;
+  $('rvoc').innerHTML=u.v.map(w=>`<div><button class="say" data-w="${esc(w[0])}" aria-label="Ouvir">🔊</button><b lang="ru">${esc(w[0])}</b><span>${esc(w[1])}</span></div>`).join('');
+  $('rvoc').querySelectorAll('.say').forEach(b=>b.onclick=()=>say(b.dataset.w,.8));
+  $('rq').innerHTML=c.q.map((x,i)=>{const o=shuffle(x[1].map((t,j)=>[t,j]));return `<div class="ex" data-q="${i}"><div class="q" lang="ru">${esc(x[0])}</div><div class="opts">${o.map(([t,j])=>`<button data-j="${j}">${esc(t)}</button>`).join('')}</div><div class="fb"></div></div>`}).join('');
+  rOrd();
+  $('rq').querySelectorAll('.ex').forEach(ex=>ex.querySelectorAll('button').forEach(b=>b.onclick=()=>{const ok=b.dataset.j==='0';ex.querySelectorAll('button').forEach(o=>o.classList.remove('bad'));b.classList.add(ok?'ok':'bad');ex.classList.toggle('ok',ok);const fb=ex.querySelector('.fb');fb.className='fb '+(ok?'ok':'bad');fb.textContent=ok?'Certo!':'Releia o texto e tente de novo.';if(ok)say(b.textContent)}));
+}
+function rHi(i){rCur=i;document.querySelectorAll('.sent.on').forEach(e=>e.classList.remove('on'));const e=$('s'+i);if(e){e.classList.add('on');e.scrollIntoView({block:'nearest',behavior:'smooth'})}$('rprog').textContent=`${i+1}/${R2[st.ch-1].s.length}`}
+function rStop(){rRun++;try{speechSynthesis.cancel()}catch(e){}document.querySelectorAll('.sent.on').forEach(e=>e.classList.remove('on'))}
+function rPlay(from){
+  rStop();const id=++rRun,c=R2[st.ch-1],rep=$('rrep').checked?2:1;let i=from||0,k=0;
+  const next=()=>{if(id!==rRun)return;if(i>=c.s.length){document.querySelectorAll('.sent.on').forEach(e=>e.classList.remove('on'));return}
+    rHi(i);const u=utt(c.s[i][0]);u.onend=()=>{if(id!==rRun)return;k++;if(k>=rep){k=0;i++}setTimeout(next,450)};u.onerror=()=>{if(id===rRun){i++;setTimeout(next,300)}};
+    try{speechSynthesis.speak(u)}catch(e){}};
+  next();
+}
+$('rplay').onclick=()=>rPlay(0);$('rstop').onclick=rStop;
+$('rtrmode').onchange=()=>{store.set('trm',$('rtrmode').value);rRender()};
+
+/* ---------- Treinos ---------- */
+const TM=[['ouvir','Ouça e escolha','Ouça a palavra e escolha o significado'],['escrever','Escreva em russo','Veja em português e digite em russo'],['ditado','Ditado','Ouça a frase e escreva'],['lacuna','Complete a frase','Escolha a palavra que falta no texto'],['traduzir','Qual é a tradução?','Escolha a frase russa certa'],['ordem','Monte a frase','Coloque as palavras em ordem'],['pares','Combine os pares','Ligue russo e português contra o relógio']];
+st.tch=store.get('tch',1);st.tm=store.get('tm','ouvir');let T=null;
+function tInit(){
+  picker('tchips',R2items(),st.tch,'Capítulo','treino com o vocabulário e o texto deste capítulo',n=>{st.tch=n;store.set('tch',n);tInit()});
+  $('tmodes').innerHTML=TM.map(m=>`<button class="tmode" data-m="${m[0]}" aria-pressed="${m[0]===st.tm}"><b>${m[1]}</b><span>${m[2]}</span></button>`).join('');
+  $('tmodes').querySelectorAll('.tmode').forEach(b=>b.onclick=()=>{st.tm=b.dataset.m;store.set('tm',st.tm);tInit()});
+  tStart();
+}
+const words=s=>s.match(/[А-Яа-яЁё]+(?:-[А-Яа-яЁё]+)?/g)||[];
+function tItems(){
+  const c=R2[st.tch-1],v=U.find(x=>x.k==='b'+st.tch).v,m=st.tm;
+  const vv=v.filter(w=>!/[\/,]/.test(w[0])&&w[0].length>1);
+  if(m==='ouvir'||m==='escrever')return shuffle(vv).slice(0,10);
+  if(m==='pares')return [0,1,2].map(()=>shuffle(vv).slice(0,6));
+  const sents=splitS(c);
+  if(0)c.s.flatMap(x=>{const r=x[0].replace(/^— /,'').split(/(?<=[.!?»])\s+(?=[А-ЯЁ—])/);const p=x[1].replace(/^— /,'').split(/(?<=[.!?”])\s+(?=[A-ZÀ-Ú—])/);return r.length===p.length?r.map((t,i)=>[t.replace(/^— /,''),p[i].replace(/^— /,'')]):[[x[0].replace(/^— /,''),x[1].replace(/^— /,'')]]});
+  if(m==='ordem')return shuffle(sents.filter(x=>{const n=words(x[0]).length;return n>=3&&n<=9&&!x[0].includes('—')})).slice(0,8);
+  return shuffle(sents).slice(0,8).map(x=>({s:x,all:sents}));
+}
+function tStart(){T={items:tItems(),i:0,ok:0,m:st.tm};tShow()}
+function tHead(){const n=T.items.length;return `<div class="ttop"><span>${TM.find(m=>m[0]===T.m)[1]} · ${Math.min(T.i+1,n)} de ${n}</span><span>${T.ok} certo${T.ok===1?'':'s'}</span></div><div class="bar"><i style="width:${T.i/n*100}%"></i></div>`}
+function tNextBtn(){return `<div class="row"><button class="btn" id="tnext">${T.i+1<T.items.length?'Próxima':'Ver resultado'}</button></div>`}
+function tDone(ok,msg){if(T.lock)return;T.lock=1;if(ok)T.ok++;const f=$('tfb');f.className='fb '+(ok?'ok':'bad');f.innerHTML=msg;$('tbox').insertAdjacentHTML('beforeend',tNextBtn());$('tnext').onclick=()=>{T.i++;tShow()};$('tnext').focus()}
+function tShow(){
+  T.lock=0;const box=$('tbox');
+  if(T.i>=T.items.length){const n=T.items.length;box.innerHTML=`<div class="podium"><p>Treino concluído</p><b>${T.ok}/${n}</b><p>${T.ok===n?'Perfeito! Отлично!':T.ok>=n*.7?'Muito bom! Хорошо!':'Continue praticando.'}</p><button class="btn red" id="tagain">Treinar de novo</button></div>`;$('tagain').onclick=tStart;return}
+  const it=T.items[T.i],v=U.find(x=>x.k==='b'+st.tch).v;
+  if(T.m==='ouvir'){
+    const o=shuffle([it[1],...shuffle(v.filter(w=>w[1]!==it[1])).slice(0,3).map(w=>w[1])]);
+    box.innerHTML=tHead()+`<div class="row"><button class="btn red big2" id="tplay" style="font-size:22px">🔊 Ouvir</button><button class="btn alt" id="tslow">🐢 Devagar</button></div><div class="opts">${o.map(t=>`<button>${esc(t)}</button>`).join('')}</div><div class="fb" id="tfb"></div>`;
+    $('tplay').onclick=()=>say(it[0]);$('tslow').onclick=()=>say(it[0],.55);say(it[0]);
+    box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(T.lock)return;const ok=b.textContent===it[1];b.classList.add(ok?'ok':'bad');if(!ok)[...box.querySelectorAll('.opts button')].find(x=>x.textContent===it[1]).classList.add('ok');tDone(ok,`<b lang="ru">${esc(it[0])}</b> = ${esc(it[1])}`)});
+  }
+  if(T.m==='escrever'){
+    let hint=0;
+    box.innerHTML=tHead()+`<div class="big2">${esc(it[1])}</div><input id="tin" lang="ru" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Digite em russo…" aria-label="Resposta em russo"><div class="row"><button class="btn" id="tchk">Verificar</button><button class="btn alt" id="thint">Dica (+1 letra)</button><button class="btn alt" id="tskip">Não sei</button></div><div class="fb" id="tfb"></div>`;
+    const inp=$('tin');inp.focus();
+    const chk=()=>{const ok=norm(inp.value)===norm(it[0]);if(!ok&&inp.value&&!T.lock){const f=$('tfb');f.className='fb bad';f.textContent='Ainda não — tente de novo ou peça uma dica.';return}tDone(ok&&hint<2,`<b lang="ru">${esc(it[0])}</b> — ${esc(it[1])}`);say(it[0])};
+    $('tchk').onclick=chk;inp.onkeydown=e=>{if(e.key==='Enter')chk()};
+    $('thint').onclick=()=>{hint++;inp.value=strip(it[0]).slice(0,hint);inp.focus()};
+    $('tskip').onclick=()=>{tDone(false,`Resposta: <b lang="ru">${esc(it[0])}</b>`);say(it[0])};
+  }
+  if(T.m==='ditado'){
+    const s=it.s[0];
+    box.innerHTML=tHead()+`<div class="row"><button class="btn red" id="tplay" style="font-size:20px">🔊 Ouvir a frase</button><button class="btn alt" id="tslow">🐢 Devagar</button></div><input id="tin" lang="ru" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escreva o que ouviu…" aria-label="Ditado"><div class="row"><button class="btn" id="tchk">Corrigir</button><button class="btn alt" id="tpt">Ver tradução</button></div><div class="fb" id="tfb"></div>`;
+    $('tplay').onclick=()=>say(s);$('tslow').onclick=()=>say(s,.55);say(s);$('tin').focus();
+    $('tpt').onclick=()=>{$('tpt').textContent=it.s[1];$('tpt').disabled=true};
+    const chk=()=>{const a=words(s).map(norm),b=words($('tin').value).map(norm);
+      const dp=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+      for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+      let i=0,j=0;const out=[];const orig=words(s);
+      while(i<a.length||j<b.length){if(i<a.length&&j<b.length&&a[i]===b[j]){out.push(`<span class="g">${esc(orig[i])}</span>`);i++;j++}else if(j<b.length&&(i>=a.length||dp[i][j+1]>=dp[i+1][j])){out.push(`<span class="r">${esc(words($('tin').value)[j])}</span>`);j++}else{out.push(`<span class="m">${esc(orig[i])}</span>`);i++}}
+      const ok=dp[0][0]===a.length&&b.length===a.length;
+      tDone(ok,`<div class="diff" lang="ru" style="font-size:19px;line-height:1.8">${out.join(' ')}</div>${ok?'Perfeito!':'<span style="color:var(--mut)">Verde = certo · amarelo = faltou · riscado = sobrando ou errado.</span>'}<div style="color:var(--ink)">${esc(s)}</div>`)};
+    $('tchk').onclick=chk;$('tin').onkeydown=e=>{if(e.key==='Enter')chk()};
+  }
+  if(T.m==='lacuna'){
+    const s=it.s[0],ws=words(s);const cand=ws.filter(w=>w.length>=4);const tgt=(cand.find(w=>DICT[norm(w)])||cand.sort((a,b)=>b.length-a.length)[0]||ws[0]);
+    const pool=[...new Set(it.all.flatMap(x=>words(x[0])).filter(w=>w.length>=3&&norm(w)!==norm(tgt)))];
+    const o=shuffle([tgt,...shuffle(pool).sort((a,b)=>Math.abs(a.length-tgt.length)-Math.abs(b.length-tgt.length)).slice(0,3)]);
+    const html=esc(s).replace(new RegExp('(^|[^А-Яа-яЁё])'+tgt+'(?![А-Яа-яЁё])'),'$1<b style="border-bottom:3px solid var(--red)">_____</b>');
+    box.innerHTML=tHead()+`<div class="big2" lang="ru" style="font-size:clamp(22px,3vw,30px)">${html}</div><div style="color:var(--mut)">${esc(it.s[1])}</div><div class="opts">${o.map(t=>`<button lang="ru">${esc(t)}</button>`).join('')}</div><div class="fb" id="tfb"></div>`;
+    box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(T.lock)return;const ok=b.textContent===tgt;b.classList.add(ok?'ok':'bad');tDone(ok,`<span lang="ru">${esc(s)}</span>`);say(s)});
+  }
+  if(T.m==='traduzir'){
+    const o=shuffle([it.s,...shuffle(it.all.filter(x=>x[0]!==it.s[0])).slice(0,3)]);
+    box.innerHTML=tHead()+`<div class="big2" style="font-size:clamp(22px,3vw,30px)">${esc(it.s[1])}</div><div class="opts" style="flex-direction:column">${o.map(x=>`<button lang="ru" style="text-align:left">${esc(x[0])}</button>`).join('')}</div><div class="fb" id="tfb"></div>`;
+    box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(T.lock)return;const ok=b.textContent===it.s[0];b.classList.add(ok?'ok':'bad');if(!ok)[...box.querySelectorAll('.opts button')].find(x=>x.textContent===it.s[0]).classList.add('ok');tDone(ok,ok?'Certo!':'A certa está em verde.');say(it.s[0])});
+  }
+  if(T.m==='ordem'){
+    const ws=words(it[0]);let sh=shuffle(ws);if(sh.join()===ws.join())sh=sh.reverse();
+    box.innerHTML=tHead()+`<div class="big2" style="font-size:clamp(20px,3vw,28px)">${esc(it[1])}</div><div class="built" id="tb"></div><div class="opts" id="tp">${sh.map(w=>`<button class="tok" lang="ru">${esc(w)}</button>`).join('')}</div><div class="row"><button class="btn" id="tchk">Verificar</button><button class="btn alt" id="tclr">Limpar</button></div><div class="fb" id="tfb"></div>`;
+    box.querySelectorAll('.tok').forEach(t=>t.onclick=()=>{(t.parentElement.id==='tp'?$('tb'):$('tp')).appendChild(t)});
+    $('tclr').onclick=()=>$('tb').querySelectorAll('.tok').forEach(t=>$('tp').appendChild(t));
+    $('tchk').onclick=()=>{const g=[...$('tb').querySelectorAll('.tok')].map(t=>norm(t.textContent)).join(' ');const ok=g===ws.map(norm).join(' ');if(!ok&&$('tp').children.length){const f=$('tfb');f.className='fb bad';f.textContent='Use todas as palavras.';return}tDone(ok,`<span lang="ru">${esc(it[0])}</span>`);say(it[0])};
+  }
+  if(T.m==='pares'){
+    const L2=shuffle(it.map((w,i)=>[w[0],i])),R=shuffle(it.map((w,i)=>[w[1],i]));let sel=null,left=it.length,err=0;const t0=Date.now();
+    box.innerHTML=tHead()+`<div class="ttop"><span>Toque numa palavra russa e depois no significado.</span><span id="ttime">0 s</span></div><div class="match"><div>${L2.map(([t,i])=>`<button data-i="${i}" data-s="l" lang="ru">${esc(strip(t))}</button>`).join('')}</div><div>${R.map(([t,i])=>`<button data-i="${i}" data-s="r">${esc(t)}</button>`).join('')}</div></div><div class="fb" id="tfb"></div>`;
+    const tm=setInterval(()=>{const e=$('ttime');if(!e||T.lock){clearInterval(tm);return}e.textContent=Math.round((Date.now()-t0)/1000)+' s'},500);
+    box.querySelectorAll('.match button').forEach(b=>b.onclick=()=>{if(b.classList.contains('ok'))return;
+      if(b.dataset.s==='l')say(it[+b.dataset.i][0],.8);
+      if(!sel||sel.dataset.s===b.dataset.s){if(sel)sel.classList.remove('sel');sel=b;b.classList.add('sel');return}
+      if(sel.dataset.i===b.dataset.i){sel.classList.add('ok');b.classList.add('ok');left--;sel=null;if(!left){clearInterval(tm);tDone(err<=1,`Todos ligados em ${Math.round((Date.now()-t0)/1000)} s, com ${err} erro${err===1?'':'s'}.`)}}
+      else{err++;const a=sel;a.classList.add('bad');b.classList.add('bad');setTimeout(()=>{a.classList.remove('bad','sel');b.classList.remove('bad')},450);sel=null}});
+  }
+}
+
+/* ---------- Teclado russo na tela ---------- */
+{
+  const rows=['ё й ц у к е н г ш щ з х ъ','ф ы в а п р о л д ж э','я ч с м и т ь б ю'];let tgt=null,caps=false;
+  const draw=()=>{$('kb').innerHTML=rows.map(r=>`<div class="r">${r.split(' ').map(c=>`<button data-c="${c}">${caps?c.toUpperCase():c}</button>`).join('')}</div>`).join('')+`<div class="r"><button class="wide" data-c="caps">⇧ Maiúsc.</button><button class="wide" data-c=" " style="max-width:260px;flex:4">espaço</button><button class="wide" data-c="bs">⌫</button><button class="wide" data-c="ok">↵ OK</button></div>`};
+  draw();
+  addEventListener('focusin',e=>{if(e.target.matches('input[lang=ru]'))tgt=e.target});
+  $('kb').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();const c=b.dataset.c;
+    if(c==='caps'){caps=!caps;draw();return}
+    if(!tgt||!document.body.contains(tgt)){tgt=document.querySelector('section:not([hidden]) input[lang=ru]');if(!tgt)return}
+    tgt.focus();const s=tgt.selectionStart??tgt.value.length,en=tgt.selectionEnd??s;
+    if(c==='ok'){tgt.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));return}
+    if(c==='bs'){if(s===en&&s>0)tgt.setRangeText('',s-1,s,'end');else tgt.setRangeText('',s,en,'end')}
+    else{tgt.setRangeText(caps?c.toUpperCase():c,s,en,'end');if(caps){caps=false;draw()}}
+    tgt.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  $('kbt').onclick=()=>{const on=$('kb').classList.toggle('on');document.body.classList.toggle('kbon',on);$('kbt').style.bottom=on?'210px':'14px';store.set('kb',on)};
+  if(store.get('kb',false))$('kbt').click();
+}
+
+/* ---------- Alfabeto ---------- */
+$('alpha').innerHTML=AB.map(a=>`<button class="al" data-w="${esc(a[2])}"><b>${a[0]}</b><span>som: ${esc(a[1])}</span><em lang="ru">${esc(a[2])}</em><span>${esc(a[3])}</span></button>`).join('');
+$('alpha').querySelectorAll('.al').forEach(b=>b.onclick=()=>say(b.dataset.w));
+
+/* ---------- Início ---------- */
+const start=d=>{if(d&&d.les)st.les=d.les;if(d&&d.view)st.view=d.view;
+  const h=location.hash.slice(1);if(tabs.some(b=>b.dataset.v===h))st.view=h;
+  chips();lesson();rInit();tInit();qSetup();kIdle();fDeck();loadV();ttsBar();stats();show(st.view)};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+};
+</script>
+<script>
+(async()=>{await DB.requireAuth();let d=await ProgressSync.load('ru1-prog','__russo_a1__');if(!d){d={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('ru1:'))d[k.slice(4)]=JSON.parse(localStorage.getItem(k))}}catch(e){}}window.__PROG=d;window.__APP()})();
+</script>
+<script>
+DB.getProfile().then(p=>{if(!p)return;const n=(p.name||p.email||'?').trim();const el=document.getElementById('navUser');
+ el.textContent=n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();el.title=n}).catch(()=>{});
+</script>
+</body>
+</html>

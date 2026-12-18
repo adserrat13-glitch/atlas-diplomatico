@@ -1,0 +1,1956 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alemão A1–B1 — Atlas Diplomático</title>
+<script src="icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="js/progress-sync.js"></script>
+
+<meta name="claude:search" content="Página de estudo de alemão para falantes de português (A1–B1) com dois livros: 20 lições de vocabulário com exercícios e 25 capítulos de leitura com áudio por voz sintetizada. Tem tradução e palavras clicáveis, ditado, lacunas, montar frases, treino de der/die/das, quiz cronometrado e flashcards com repetição espaçada. Visual em preto, vermelho e dourado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#161616,#f3f1ea);--mut:light-dark(#5f5b52,#aaa69b);--red:#d00c1b;--red2:light-dark(#b80a17,#ff6b70);--gold:#ffce00;--blue:light-dark(#1b5fc4,#78aaff);--card:light-dark(#f5f3ec,#1f1e1b);--line:light-dark(#dfdbcf,#37352f);--ok:light-dark(#11804f,#1c9a62);--okt:light-dark(#0e6e43,#55cf95);--bad:#d00c1b;--der:light-dark(#1b5fc4,#78aaff);--die:light-dark(#c00a4a,#ff7aa5);--das:light-dark(#11733f,#5fd08f)}
+.a-der{color:var(--der)}.a-die{color:var(--die)}.a-das{color:var(--das)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ── Atlas nav ── */
+nav.atlas-nav{position:sticky;top:0;z-index:200;height:52px;background:#000;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;padding:0 16px;gap:2px;overflow-x:auto;scrollbar-width:none;font-family:Inter,system-ui,sans-serif}
+nav.atlas-nav::-webkit-scrollbar{display:none}
+.nav-logo{font-size:13px;font-weight:900;letter-spacing:2.5px;margin-right:14px;white-space:nowrap;flex-shrink:0;color:#fff}
+.nav-logo span{text-decoration:underline}
+nav.atlas-nav a{color:#888;text-decoration:none;font-size:11px;font-weight:600;padding:5px 9px;border-radius:6px;transition:.15s;white-space:nowrap;flex-shrink:0;letter-spacing:.3px}
+nav.atlas-nav a:hover{color:#fff;background:rgba(255,255,255,0.06)}
+nav.atlas-nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;padding-bottom:3px}
+.nav-ham{background:none;border:none;color:#888;font-size:16px;cursor:pointer;padding:4px 8px;border-radius:6px;flex-shrink:0;margin-right:4px;min-height:auto}
+.nav-ham:hover{color:#fff;background:rgba(255,255,255,.07)}
+.nav-spacer{flex:1;min-width:8px}
+.nav-user{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-left:6px;color:#bbb}
+.sync-status{font-size:11px;font-weight:600;white-space:nowrap;flex-shrink:0;padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.1);color:#9ca3af}
+.sync-status.ok{color:#34d399;border-color:rgba(52,211,153,.3)}
+.sync-status.busy{color:#d4af37;border-color:rgba(212,175,55,.3)}
+.sync-status.err{color:#f87171;border-color:rgba(248,113,113,.35)}
+.sync-status:empty{display:none}
+#sidebar {
+  position: fixed !important;
+  top: 0; left: 0; bottom: 0;
+  width: 220px; z-index: 300;
+  background: #0d0f14 !important;
+  border-right: 1px solid rgba(255,255,255,0.07) !important;
+  transform: translateX(-100%);
+  transition: transform .22s ease;
+  overflow-y: auto; overflow-x: hidden;
+  display: flex !important; flex-direction: column;
+  padding: 0 0 24px;
+  scrollbar-width: none;
+}
+#sidebar::-webkit-scrollbar { display: none; }
+#sidebar.open { transform: translateX(0) !important; }
+
+#sidebar-overlay {
+  display: none;
+  position: fixed; inset: 0; z-index: 299;
+  background: rgba(0,0,0,.6);
+}
+#sidebar-overlay.open { display: block; }
+
+.sb-header {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 15px 16px 13px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  margin-bottom: 6px;
+  flex-shrink: 0;
+}
+.sb-brand {
+  font-size: 13px !important; font-weight: 900 !important;
+  letter-spacing: 2.5px !important; color: #fff !important;
+  font-family: 'SF Mono', 'JetBrains Mono', monospace !important;
+}
+.sb-brand span { text-decoration: underline; color: #fff !important; }
+.sb-close {
+  background: none; border: none; color: #5a5550;
+  font-size: 14px; cursor: pointer; line-height: 1;
+  padding: 4px; transition: color .12s;
+}
+.sb-close:hover { color: #fff; }
+
+.sb-group { padding: 2px 0; }
+.sb-label {
+  font-size: 9px !important; font-weight: 700 !important;
+  letter-spacing: 1.5px !important; color: rgba(255,255,255,0.10) !important;
+  text-transform: uppercase !important;
+  padding: 10px 16px 3px !important;
+  font-family: 'SF Mono', 'JetBrains Mono', monospace !important;
+}
+.sb-link {
+  display: flex !important; align-items: center !important;
+  gap: 10px !important; padding: 7px 16px !important;
+  color: #8a8078 !important; text-decoration: none !important;
+  font-size: 12px !important; font-weight: 600 !important;
+  transition: color .12s, background .12s !important;
+  border-left: 2px solid transparent;
+  font-family: 'SF Mono', 'JetBrains Mono', monospace !important;
+}
+.sb-link:hover { color: #f0ece6 !important; background: rgba(255,255,255,.04) !important; }
+.sb-link.active {
+  color: #d4af37 !important;
+  background: var(--gold-dim) !important;
+  border-left-color: #d4af37 !important;
+  padding-left: 14px !important;
+}
+.sb-icon {
+  width: 16px; height: 16px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  opacity: .5;
+}
+.sb-link:hover .sb-icon { opacity: .8; }
+.sb-link.active .sb-icon { opacity: 1; }
+.sb-icon svg { width: 16px; height: 16px; display: block; }
+
+.sb-link-indent {
+  padding-left: 32px !important;
+  font-size: 11px !important;
+  color: #5a5550 !important;
+}
+.sb-link-indent:hover { color: #f0ece6 !important; }
+.sb-link-indent.active {
+  color: #d4af37 !important;
+  padding-left: 29px !important;
+}
+
+.sb-close{border:0 !important;min-height:auto !important;background:none !important}
+#sidebar{font-family:Inter,system-ui,sans-serif}
+</style>
+</head>
+<body>
+<nav class="atlas-nav">
+  <button class="nav-ham" onclick="openSidebar()" aria-label="Menu">☰</button>
+  <span class="nav-logo">ATLAS <span>DIPL.</span></span>
+  <a href="/simulados.html">Simulados</a>
+  <a href="/rumo-c2.html">Rumo ao C2</a>
+  <a href="/alemao-a1b1.html" class="active">Alemão A1–B1</a>
+  <a href="/russo-a1.html">Russo A1</a>
+  <div class="nav-spacer"></div>
+  <span class="sync-status" id="syncStatus"></span>
+  <div class="nav-user" id="navUser">?</div>
+</nav>
+<aside id="sidebar"></aside>
+<script src="_sidebar.js"></script>
+
+<style>
+header{background:var(--gold);color:#161616;border-top:14px solid #161616;border-bottom:10px solid var(--red);position:relative;overflow:hidden}
+header .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:34px 30px}
+header h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+header p{margin:12px 0 0;max-width:50ch}
+.big svg{display:block;width:100%;height:auto}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:18px}
+.stats b{display:block;font-size:28px;font-weight:800}
+@media(max-width:700px){header .wrap{grid-template-columns:1fr}.big{max-width:420px}}
+div.tabs{position:sticky;top:52px;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+div.tabs .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:8px}
+div.tabs button{flex:none;border:0;background:none;padding:10px 16px;border-radius:999px;font-weight:600;min-height:44px}
+div.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>Alemão na prática</h1>
+      <p>Do A1 ao B1, com dois livros num lugar só: os 20 temas de <i>German Vocabulary</i> e os 8 contos de <i>Short Stories in German for Beginners</i>, em 25 capítulos. Leia e ouça os textos, treine por lição, jogue o quiz contra o relógio e revise com flashcards.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="big" aria-hidden="true"><svg viewBox="0 0 520 200"><g font-family="Barlow,sans-serif" font-weight="800" font-size="190" text-anchor="middle" fill="#161616"><text x="65" y="190">A</text><text x="200" y="190">O</text><text x="332" y="190">U</text><text x="458" y="190">ß</text></g><g fill="#d00c1b"><circle cx="40" cy="24" r="17"/><circle cx="90" cy="24" r="17"/><circle cx="175" cy="24" r="17"/><circle cx="225" cy="24" r="17"/><circle cx="307" cy="24" r="17"/><circle cx="357" cy="24" r="17"/></g></svg></div>
+  </div>
+</header>
+<div class="tabs" role="navigation" aria-label="Seções"><div class="wrap" role="tablist">
+  <button role="tab" data-v="exercicios" aria-selected="true">Livro 1 · Exercícios</button>
+  <button role="tab" data-v="leitura" aria-selected="false">Livro 2 · Leitura</button>
+  <button role="tab" data-v="treinos" aria-selected="false">Livro 2 · Treinos</button>
+  <button role="tab" data-v="quiz" aria-selected="false">Quiz</button>
+  <button role="tab" data-v="flashcards" aria-selected="false">Flashcards</button>
+  <button role="tab" data-v="alfabeto" aria-selected="false">Alfabeto e sons</button>
+</div></div>
+
+<style>
+main section.wrap{padding-block:28px 56px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.lhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;margin:22px 0 14px}
+.lhead h2{font-size:clamp(28px,4vw,44px);font-weight:800}
+.lhead .pt{color:var(--mut)}
+.score{font-size:15px;color:var(--mut);text-align:right}
+.score b{font-size:30px;color:var(--ink);display:block}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 0}
+.bar i{display:block;height:100%;background:var(--red);width:0;transition:width .3s}
+.gram{background:var(--card);border-left:6px solid var(--blue);border-radius:6px;padding:14px 18px;margin:0 0 18px}
+.gram h3{font-size:17px;margin-bottom:6px}
+.gram p{margin:4px 0}
+.exs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.ex{border:1.5px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.ex .k{font-size:13px;color:var(--mut)}
+.ex .q{font-size:19px;font-weight:500}
+.ex input{width:100%;font-size:17px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button,.tok{border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;min-height:44px;font-size:17px}
+.tok{background:var(--bg)}
+.built{min-height:48px;border:1.5px dashed var(--line);border-radius:8px;padding:6px;display:flex;flex-wrap:wrap;gap:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 16px;min-height:44px;font-weight:600}
+.btn.alt{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.btn.red{background:var(--red);color:#fff}
+.fb{font-size:15px;min-height:1px}
+.fb.ok{color:var(--okt)}.fb.bad{color:var(--red2)}
+.ex.ok{border-color:var(--ok)}.ex.bad{border-color:var(--bad)}
+.opts button.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opts button.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
+.say{border:0;background:none;font-size:18px;padding:4px 8px;min-height:36px;color:var(--blue)}
+</style>
+<style>
+.cbar{display:grid;grid-template-columns:48px minmax(0,1fr) 48px auto;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:10px}
+.cbar .nav{width:48px;height:48px;border-radius:50%;border:0;background:var(--card);font-size:18px}
+.cbar .nav:disabled{opacity:.3;cursor:default}
+.ccur small{display:block;color:var(--mut);font-size:13px}
+.ccur b{font-size:20px;font-weight:700}
+.ccur span{color:var(--mut);margin-left:8px}
+.cgrid[hidden]{display:none}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px;margin-top:10px}
+.cgrid button{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;min-height:64px}
+.cgrid button i{font-style:normal;font-weight:800;font-size:22px;color:var(--red2);text-align:center}
+.cgrid button b{display:block;font-weight:600;line-height:1.25}
+.cgrid button span{display:block;font-size:13px;color:var(--mut)}
+.cgrid button[aria-current=true]{border-color:var(--red);background:var(--red);color:#fff}
+.cgrid button[aria-current=true] i,.cgrid button[aria-current=true] span{color:#fff}
+@media(max-width:600px){.cbar{grid-template-columns:44px minmax(0,1fr) 44px}.cbar .all{grid-column:1/-1}.ccur span{display:block;margin:0}}
+</style>
+<main>
+<section id="exercicios" class="wrap">
+  <div id="lchips"></div>
+  <div id="lesson"></div>
+</section>
+
+<style>
+.tts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border-radius:10px;padding:10px 14px;margin:14px 0}
+.tts label{display:flex;gap:8px;align-items:center;font-size:15px}
+.tts select{padding:8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);min-height:40px;max-width:220px}
+.tts input[type=range]{width:120px;accent-color:var(--red)}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:26px;align-items:start}
+.sent{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:10px 6px;border-bottom:1px solid var(--line);border-radius:8px}
+.sent.on{background:light-dark(#fff3bf,#3d3410)}
+.sent .de{font-size:20px;line-height:1.5}
+.sent .tr{color:var(--mut);font-size:15px;margin-top:2px}
+.sent .tr.hide{filter:blur(5px);cursor:pointer;user-select:none}
+.play{width:40px;height:40px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:15px;display:grid;place-items:center}
+.w{cursor:pointer;border-radius:4px}
+#rtext .w:hover{background:light-dark(#ffe9a8,#5a4a10)}
+.pop{position:fixed;z-index:20;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;max-width:280px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:15px}
+.pop b{font-size:19px;display:block}
+.pop button{background:none;border:0;color:inherit;font-size:16px;padding:4px 0}
+.voc{max-height:520px;overflow:auto;border:1.5px solid var(--line);border-radius:10px}
+.voc div{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-size:15px}
+.voc div b{font-weight:500}
+.voc .say{padding:0}
+.cq{margin-top:22px}
+.cq .ex{margin-bottom:10px}
+@media(max-width:860px){.rgrid{grid-template-columns:1fr}}
+</style>
+<section id="leitura" class="wrap" hidden>
+  <div id="rchips"></div>
+  <div class="lhead"><div><h2 id="rtitle"></h2><div class="pt" id="rpt"></div></div>
+  <div class="score"><b id="rprog">0/0</b>frase atual</div></div>
+  <div class="tts" id="ttsbar"></div>
+  <div class="row" style="margin-bottom:12px">
+    <button class="btn red" id="rplay">▶ Ouvir o texto todo</button>
+    <button class="btn alt" id="rstop">■ Parar</button>
+    <label class="btn alt" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rrep"> Repetir cada frase 2×</label>
+    <select class="btn alt" id="rtrmode" aria-label="Tradução">
+      <option value="show">Tradução visível</option>
+      <option value="blur">Tradução escondida (toque para ver)</option>
+      <option value="none">Sem tradução</option>
+    </select>
+  </div>
+  <div class="rgrid">
+    <div>
+      <div id="rtext"></div>
+      <div class="cq"><h3 style="font-size:22px;margin-bottom:10px">Perguntas sobre o texto</h3><div id="rq"></div></div>
+    </div>
+    <div>
+      <h3 style="font-size:22px">Vocabulário do capítulo</h3>
+      <p class="hist" style="margin-top:4px">Toque numa palavra do texto para ver a tradução. <span id="rvn"></span></p>
+      <div class="voc" id="rvoc"></div>
+    </div>
+  </div>
+  <div class="cq"><div class="lhead" style="margin-top:8px"><div><h3 style="font-size:26px">Organize as frases</h3><div class="pt">Todas as frases do texto, na ordem: toque nas palavras para montar cada uma.</div></div><div class="score"><b id="rosc">0/0</b>certas<div class="bar"><i id="robar"></i></div></div></div>
+  <div class="row" style="margin-bottom:12px"><button class="btn alt" id="roreset">Embaralhar de novo</button></div>
+  <div class="exs" id="rord"></div></div>
+  <p class="hist">Histórias originais escritas para esta página, com o tema e o vocabulário de cada capítulo. Os contos do livro continuam no seu PDF.</p>
+</section>
+
+<style>
+.tmodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px;margin:14px 0 20px}
+.tmode{border:1.5px solid var(--line);border-radius:10px;padding:14px;background:var(--bg);text-align:left;min-height:84px}
+.tmode b{display:block;font-size:17px}
+.tmode span{font-size:14px;color:var(--mut)}
+.tmode[aria-pressed=true]{border-color:var(--red);background:var(--red);color:#fff}
+.tmode[aria-pressed=true] span{color:#ffe1e1}
+.tbox{border:1.5px solid var(--line);border-radius:14px;padding:22px;min-height:300px;display:flex;flex-direction:column;gap:14px}
+.tbox .big2{font-size:clamp(26px,4vw,40px);font-weight:700;line-height:1.2}
+.tbox input{font-size:20px;padding:12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);width:100%;min-height:48px}
+.ttop{display:flex;justify-content:space-between;gap:10px;color:var(--mut);font-size:15px;flex-wrap:wrap}
+.diff span{padding:1px 3px;border-radius:4px}
+.diff .g{background:#d6f5e3;color:#0b5e37}.diff .r{background:#fde0e0;color:#9b1c1f;text-decoration:line-through}.diff .m{background:#fff1c2;color:#7a5800}
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.match div{display:flex;flex-direction:column;gap:8px}
+.match button{border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:10px;min-height:48px;font-size:17px}
+.match button.sel{border-color:var(--blue);outline:2px solid var(--blue)}
+.match button.ok{background:var(--ok);color:#fff;border-color:var(--ok);visibility:hidden}
+.match button.bad{background:var(--bad);color:#fff}
+</style>
+<section id="treinos" class="wrap" hidden>
+  <h2 style="font-size:clamp(28px,4vw,44px);font-weight:800;margin-top:6px">Treinos do Livro 2</h2>
+  <div id="tchips" style="margin-top:12px"></div>
+  <div class="tmodes" id="tmodes"></div>
+  <div class="tbox" id="tbox" aria-live="polite"></div>
+</section>
+
+<style>
+.kb{position:fixed;left:0;right:0;bottom:0;z-index:30;background:light-dark(#efe7e7,#141414);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:none}
+.kb.on{display:block}
+.kb .r{display:flex;justify-content:center;gap:4px;margin:3px 0}
+.kb button{flex:1;max-width:52px;min-height:42px;border:0;border-radius:6px;background:var(--bg);font-size:18px;padding:0}
+.kb button.wide{max-width:140px;flex:2;font-size:14px}
+.kbt{position:fixed;right:14px;bottom:14px;z-index:29;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+body.kbon{padding-bottom:70px}
+body.kbon .kbt{display:none}
+body:not([data-v=exercicios]):not([data-v=treinos]) :is(.kb,.kbt){display:none!important}
+body:not([data-v=exercicios]):not([data-v=treinos]).kbon{padding-bottom:0}
+</style>
+<button class="btn kbt" id="kbt" title="Letras especiais na tela">ä ö ü ß</button>
+<div class="kb" id="kb" aria-label="Letras especiais do alemão"></div>
+
+<style>
+#quiz .setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+#quiz .setup h2{font-size:clamp(30px,4.4vw,48px);font-weight:800}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.pick .chip{min-width:48px}
+.kstage{background:#161616;color:#fff;border-radius:14px;padding:18px;min-height:480px;display:flex;flex-direction:column;gap:14px}
+.ktop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600}
+.timer{width:64px;height:64px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-size:26px;font-weight:800;flex:none}
+.kq{background:#fff;color:#1b1414;border-radius:10px;padding:22px 18px;font-size:clamp(22px,3.2vw,34px);font-weight:700;text-align:center;flex:1;display:grid;place-items:center}
+.kq small{display:block;font-size:15px;font-weight:500;color:#6b5f5f;margin-bottom:6px}
+.kans{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.kans button{border:0;border-radius:8px;color:#fff;font-size:20px;font-weight:700;padding:18px 14px;min-height:76px;display:flex;align-items:center;gap:12px;text-align:left;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25)}
+.kans button svg{flex:none;width:30px;height:30px;fill:#fff}
+.kans .c0{background:#d00c1b}.kans .c1{background:#1b5fc4}.kans .c2{background:#9a6b00}.kans .c3{background:#11733f}
+.kans button.dim{opacity:.3}
+.kans button.win{outline:5px solid #fff}
+.kres{text-align:center;padding:10px;border-radius:8px;font-weight:700;font-size:20px}
+.kres.ok{background:#11733f}.kres.bad{background:#b80a17}
+.podium{text-align:center;margin:auto}
+.podium b{font-size:64px;display:block;line-height:1}
+.hist{margin-top:12px;font-size:15px;color:var(--mut)}
+@media(max-width:760px){#quiz .setup{grid-template-columns:1fr}.kans button{font-size:17px;min-height:64px}}
+</style>
+<section id="quiz" class="wrap" hidden>
+  <div class="setup">
+    <div>
+      <h2>Quiz contra o relógio</h2>
+      <p>Estilo Kahoot: 20 segundos por pergunta, quanto mais rápido, mais pontos. Acertos seguidos dão bônus de sequência. No modo áudio, a palavra é só falada — treino de ouvido.</p>
+      <h3 style="font-size:17px;margin-top:16px">Livro 1 · lições</h3>
+      <div class="pick" id="qpick"></div>
+      <h3 style="font-size:17px;margin-top:12px">Livro 2 · capítulos</h3>
+      <div class="pick" id="qpick2"></div>
+      <div class="row">
+        <button class="btn alt" id="qall">Todas</button>
+        <button class="btn alt" id="qnone">Limpar</button>
+      </div>
+      <h3 style="font-size:17px;margin-top:16px">Perguntas</h3>
+      <div class="pick" id="qn"></div>
+      <h3 style="font-size:17px;margin-top:16px">Modo</h3>
+      <div class="pick" id="qmode"></div>
+      <div class="row" style="margin-top:16px"><button class="btn red" id="qstart">Começar quiz</button></div>
+      <div class="hist" id="qhist"></div>
+    </div>
+    <div class="kstage" id="kstage" aria-live="polite"></div>
+  </div>
+</section>
+
+<style>
+.fsetup{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.fsetup select{padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px;font-size:16px}
+.fgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+.fcard{perspective:1200px;height:340px;cursor:pointer}
+.fin{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+.fcard.flip .fin{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:16px;display:grid;place-items:center;text-align:center;padding:24px}
+.face.f{background:var(--gold);color:#161616}
+.face.b{background:#161616;color:#fff;transform:rotateY(180deg)}
+.face .w{font-size:clamp(28px,4.4vw,48px);overflow-wrap:anywhere;cursor:inherit;font-weight:800;line-height:1.1}
+.face small{display:block;margin-top:12px;opacity:.75;font-size:15px}
+.fbtn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.fbtn .btn{padding:14px}
+.boxes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-items:end;height:140px;margin-top:10px}
+.boxes div{background:var(--red);border-radius:6px 6px 0 0;position:relative;min-height:4px}
+.boxes span{position:absolute;top:-22px;left:0;right:0;text-align:center;font-size:13px;color:var(--mut)}
+.blab{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;font-size:12px;color:var(--mut);text-align:center;margin-top:4px}
+@media(max-width:760px){.fgrid{grid-template-columns:1fr}.fcard{height:280px}}
+</style>
+<section id="flashcards" class="wrap" hidden>
+  <div class="fsetup">
+    <select id="fdeck" aria-label="Baralho"></select>
+    <select id="fdir" aria-label="Direção">
+      <option value="de">Alemão → português</option>
+      <option value="pt">Português → alemão</option>
+    </select>
+    <button class="btn alt" id="fshuf">Embaralhar</button>
+    <button class="btn alt" id="freset">Zerar progresso do baralho</button>
+  </div>
+  <div class="fgrid">
+    <div>
+      <div class="fcard" id="fcard" tabindex="0" role="button" aria-label="Virar cartão">
+        <div class="fin"><div class="face f" id="ff"></div><div class="face b" id="fb"></div></div>
+      </div>
+      <div class="fbtn">
+        <button class="btn red" data-g="0">Errei</button>
+        <button class="btn alt" data-g="1">Difícil</button>
+        <button class="btn" data-g="2" style="background:var(--ok);color:#fff">Sabia</button>
+      </div>
+      <p class="hist">Espaço vira o cartão · 1, 2, 3 avaliam · cartões que você erra voltam antes.</p>
+    </div>
+    <div>
+      <h3 style="font-size:22px">Caixas de repetição</h3>
+      <p class="hist" style="margin-top:4px" id="finfo"></p>
+      <div class="boxes" id="fboxes"></div>
+      <div class="blab"><span>Nova</span><span>1</span><span>2</span><span>3</span><span>Dominada</span></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.alpha{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.al{border:1.5px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);text-align:left;display:flex;flex-direction:column;gap:2px}
+.al b{font-size:38px;font-weight:800;color:var(--red2);line-height:1}
+.al span{font-size:14px;color:var(--mut)}
+.al em{font-style:normal;font-size:15px}
+</style>
+<section id="alfabeto" class="wrap" hidden>
+  <h2 style="font-size:clamp(28px,4vw,44px);font-weight:800">Alfabeto e sons do alemão</h2>
+  <p style="color:var(--mut);max-width:70ch">As 26 letras, mais ä, ö, ü e ß, e as combinações que enganam quem fala português. Toque para ouvir a palavra de exemplo (usa a voz alemã do seu aparelho, se houver).</p>
+  <div class="alpha" id="alpha"></div>
+  <h3 style="font-size:24px;margin:28px 0 12px">Combinações de letras</h3>
+  <div class="alpha" id="alpha2"></div>
+</section>
+</main>
+
+<script>
+window.__APP=function(){
+const strip=s=>s;
+const norm=s=>s.normalize('NFC').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[.,!?¿¡«»"„“”‚‘’'—–\-:;…()]/g,' ').replace(/\s+/g,' ').trim();
+const noArt=s=>norm(s).replace(/^(der|die|das|sich) /,'');
+const art=s=>{const m=/^(der|die|das) /.exec(s);return m?m[1]:''};
+const tint=s=>{const a=art(s);return a?`<span class="a-${a}">${a}</span>${esc(s.slice(3))}`:esc(s)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const _P=window.__PROG;const store={get(k,d){return Object.prototype.hasOwnProperty.call(_P,k)?_P[k]:d},set(k,v){_P[k]=v;ProgressSync.save('de1-prog','__alemao_a1b1__',_P)}};
+let deVoice=null,deVoices=[];
+const tts={rate:store.get('rate',.85),voice:store.get('voice','')};
+const loadV=()=>{try{deVoices=speechSynthesis.getVoices().filter(v=>/^de/i.test(v.lang));deVoice=deVoices.find(v=>v.name===tts.voice)||deVoices[0]||null;ttsBar()}catch(e){}};
+const utt=(t,r)=>{const u=new SpeechSynthesisUtterance(strip(t).replace(/\(.*?\)/g,'').replace(/[—–]/g,',').replace(/…/g,' '));u.lang='de-DE';if(deVoice)u.voice=deVoice;u.rate=r||tts.rate;return u};
+const say=(t,r)=>{try{speechSynthesis.cancel();speechSynthesis.speak(utt(t,r))}catch(e){}};
+function ttsBar(){
+  const el=document.getElementById('ttsbar');if(!el)return;
+  const has=typeof speechSynthesis!=='undefined';
+  el.innerHTML=has?`<label>Voz <select id="tvoice">${deVoices.length?deVoices.map(v=>`<option ${deVoice&&v.name===deVoice.name?'selected':''}>${esc(v.name)}</option>`).join(''):'<option>Voz alemã padrão</option>'}</select></label>
+  <label>Velocidade <input type="range" id="trate" min=".5" max="1.3" step=".05" value="${tts.rate}"> <span id="trv">${Math.round(tts.rate*100)}%</span></label>
+  <span class="hist" style="margin:0">${deVoices.length?'':'Se não ouvir nada, instale uma voz alemã nas configurações de fala do seu sistema.'}</span>`:'Seu navegador não tem leitura em voz alta.';
+  const v=document.getElementById('tvoice');if(v)v.onchange=()=>{tts.voice=v.value;store.set('voice',v.value);deVoice=deVoices.find(x=>x.name===v.value)||deVoice;say('Hallo! Wie geht’s?')};
+  const r=document.getElementById('trate');if(r)r.oninput=()=>{tts.rate=+r.value;store.set('rate',tts.rate);document.getElementById('trv').textContent=Math.round(tts.rate*100)+'%'};
+}
+try{speechSynthesis.onvoiceschanged=loadV}catch(e){}
+
+/* ---------- Livro 1: as 20 lições. v: alemão=português; e: tipo|pergunta|opções (a 1ª é a certa)|dica ---------- */
+const L=[
+{de:'Familie und Freunde',pt:'Família e amigos — artigos, possessivos, “sein”',
+g:['Todo substantivo se escreve com maiúscula e tem gênero: <b>der</b> (masc.), <b>die</b> (fem.), <b>das</b> (neutro). No plural é sempre <b>die</b>. Aprenda a palavra junto com o artigo.','<b>sein</b> (ser/estar): ich bin, du bist, er/sie/es ist, wir sind, ihr seid, sie/Sie sind.','Possessivos: <b>mein</b> Bruder, <b>meine</b> Schwester, <b>mein</b> Kind, <b>meine</b> Eltern. Informal: <b>du</b>. Formal: <b>Sie</b>.'],
+v:`die Familie=família;der Vater=pai;die Mutter=mãe;die Eltern=pais;der Sohn=filho;die Tochter=filha;das Kind=criança, filho;der Bruder=irmão;die Schwester=irmã;die Geschwister=irmãos;der Großvater=avô;die Großmutter=avó;der Opa=vovô;die Oma=vovó;der Enkel=neto;die Enkelin=neta;der Onkel=tio;die Tante=tia;der Neffe=sobrinho;die Nichte=sobrinha;der Schwager=cunhado;die Schwiegermutter=sogra;die Verwandten=parentes;der Freund=amigo, namorado;die Freundin=amiga, namorada;der Nachbar=vizinho;der Kollege=colega de trabalho;das Mitglied=membro;jung=jovem;alt=velho;hübsch=bonito;hässlich=feio;klug=inteligente;fleißig=trabalhador, aplicado;faul=preguiçoso;glücklich=feliz;traurig=triste`,
+e:`m|___ Schwester ist sehr klug.|Meine;Mein;Meinen;Der|Schwester é feminino → meine.
+m|Die Mutter von meiner Mutter ist meine ___.|Großmutter;Tante;Nichte;Schwester|Mãe da mãe = avó.
+m|Qual é o artigo de “Kind”?|das;der;die;den|das Kind, neutro.
+m|Der Bruder von meinem Vater ist mein ___.|Onkel;Neffe;Enkel;Opa|Irmão do pai = tio.
+m|Oposto de “fleißig”:|faul;jung;traurig;hübsch|aplicado ↔ preguiçoso.
+f|Ich ___ 24 Jahre alt. (sein)|bin|ich bin
+f|Meine Eltern ___ nett. (sein)|sind|sie sind
+f|Wie alt ___ du? (sein)|bist|du bist
+f|Das ist ___ Bruder. (meu)|mein|Bruder é masculino → mein.
+o|Meine Schwester wohnt in Berlin|Minha irmã mora em Berlim
+o|Das ist mein neuer Nachbar|Este é meu novo vizinho`},
+{de:'Berufe',pt:'Profissões — feminino com -in, ferramentas e lugares de trabalho',
+g:['Feminino das profissões: <b>-in</b>, muitas vezes com trema: der Lehrer → die Lehrer<b>in</b>, der Arzt → die <b>Ä</b>rzt<b>in</b>.','Profissão vai sem artigo: <i>Ich bin Lehrer. Sie ist Ärztin.</i>','Verbos regulares: ich arbeit<b>e</b>, du arbeit<b>est</b>, er arbeit<b>et</b>, wir arbeit<b>en</b>, ihr arbeit<b>et</b>, sie arbeit<b>en</b>.'],
+v:`der Beruf=profissão;der Arbeiter=operário;der Arzt=médico;die Ärztin=médica;der Bauer=agricultor;der Briefträger=carteiro;der Bürgermeister=prefeito;der Dolmetscher=intérprete;der Fotograf=fotógrafo;der Gärtner=jardineiro;der Lehrer=professor;die Lehrerin=professora;der Makler=corretor de imóveis;der Mechaniker=mecânico;der Richter=juiz;der Sänger=cantor;der Schauspieler=ator;der Taxifahrer=taxista;der Verkäufer=vendedor;die Spritze=injeção;das Paket=pacote;das Rathaus=prefeitura;die Polizei=polícia;das Gesetz=lei;das Wörterbuch=dicionário;die Übersetzung=tradução;der Hammer=martelo;der Schraubenzieher=chave de fenda;die Prüfung=prova;das Gericht=tribunal;das Trinkgeld=gorjeta;die Quittung=recibo;arbeiten=trabalhar;verkaufen=vender;reparieren=consertar;übersetzen=traduzir`,
+e:`m|Der ___ repariert mein Auto.|Mechaniker;Bäcker;Richter;Sänger|Conserta carros → Mechaniker.
+m|Die ___ arbeitet im Krankenhaus.|Ärztin;Lehrerin;Verkäuferin;Sängerin|Krankenhaus = hospital.
+m|Wer bringt die Briefe?|Der Briefträger;Der Makler;Der Gärtner;Der Richter|Brief = carta.
+m|Feminino de “der Arzt”:|die Ärztin;die Arztin;die Arzte;das Ärztin|A → Ä e -in.
+m|Wo arbeitet der Bürgermeister?|Im Rathaus;Im Gericht;Im Garten;Im Theater|Rathaus = prefeitura.
+f|Sie ist ___. (professora)|Lehrerin|Sem artigo: Sie ist Lehrerin.
+f|Ich ___ in einer Firma. (arbeiten)|arbeite|ich arbeite
+f|Er ___ in einer Schule. (arbeiten)|arbeitet|er arbeitet (com -e- antes do t)
+f|Der Verkäufer ___ Schuhe. (verkaufen)|verkauft|er verkauft
+o|Was sind Sie von Beruf|Qual é a sua profissão?
+o|Mein Vater arbeitet als Taxifahrer|Meu pai trabalha como taxista`},
+{de:'Rund ums Haus',pt:'A casa — cômodos, móveis, acusativo e dativo de lugar',
+g:['Onde? (<b>Wo?</b>) → <b>dativo</b>: <i>in <b>der</b> Küche, i<b>m</b> Schlafzimmer, auf <b>dem</b> Tisch.</i>','Para onde? (<b>Wohin?</b>) → <b>acusativo</b>: <i>in <b>die</b> Küche, in<b>s</b> Bad, auf <b>den</b> Tisch.</i>','im = in dem · ins = in das · am = an dem. Verbos em par: <b>stehen/stellen</b> (em pé), <b>liegen/legen</b> (deitado), <b>hängen</b> (pendurado).'],
+v:`das Haus=casa;die Wohnung=apartamento;das Zimmer=quarto, cômodo;der Flur=corredor;das Wohnzimmer=sala de estar;das Esszimmer=sala de jantar;das Schlafzimmer=quarto de dormir;die Küche=cozinha;das Badezimmer=banheiro;der Keller=porão;die Dachkammer=sótão;die Toilette=vaso, toalete;die Möbel=móveis;der Tisch=mesa;der Stuhl=cadeira;das Sofa=sofá;das Bett=cama;der Schrank=armário;der Schreibtisch=escrivaninha;der Herd=fogão;der Kühlschrank=geladeira;die Waschmaschine=máquina de lavar;der Trockner=secadora;das Waschbecken=pia;die Dusche=chuveiro;die Badewanne=banheira;die Stehlampe=luminária de pé;die Garderobe=cabideiro;das Klavier=piano;geräumig=espaçoso;stehen=estar em pé;liegen=estar deitado;aufhängen=pendurar;kochen=cozinhar;wohnen=morar`,
+e:`m|Wir kochen in der ___.|Küche;Garderobe;Dusche;Toilette|kochen = cozinhar.
+m|Das Buch liegt auf ___ Tisch.|dem;den;der;das|Wo? → dativo: dem Tisch.
+m|Ich lege das Buch auf ___ Tisch.|den;dem;der;das|Wohin? → acusativo: den Tisch.
+m|Die Milch steht ___ Kühlschrank.|im;ins;in die;am|Wo? → im.
+m|Ich gehe jetzt ___ Bett.|ins;im;in der;am|Wohin? → ins Bett.
+m|Wo schläft man?|Im Schlafzimmer;Im Esszimmer;Im Flur;Im Keller|schlafen = dormir.
+f|Der Stuhl ___ in der Küche. (stehen)|steht|er steht
+f|Wir ___ in einem alten Haus. (wohnen)|wohnen|wir wohnen
+f|Das Sofa steht ___ Wohnzimmer. (em + o)|im|in dem → im
+o|Die Waschmaschine steht im Keller|A máquina de lavar fica no porão
+o|Wir frühstücken immer in der Küche|Sempre tomamos café da manhã na cozinha`},
+{de:'Tiere',pt:'Animais — domésticos, da fazenda e selvagens; acusativo',
+g:['Acusativo (objeto direto): só o masculino muda: der → <b>den</b>, ein → <b>einen</b>. <i>Ich habe <b>einen</b> Hund, <b>eine</b> Katze und <b>ein</b> Pferd.</i>','Negação de substantivo: <b>kein</b>: <i>Ich habe keinen Hund und keine Katze.</i>','Plurais comuns: der Hund → Hund<b>e</b>, die Katze → Katze<b>n</b>, das Huhn → H<b>ü</b>hn<b>er</b>, der Vogel → V<b>ö</b>gel.'],
+v:`das Tier=animal;das Haustier=animal de estimação;der Hund=cachorro;die Katze=gato, gata;der Kater=gato macho;das Kaninchen=coelho;die Maus=camundongo;der Hamster=hamster;der Igel=ouriço;die Schlange=cobra;der Papagei=papagaio;das Pferd=cavalo;die Kuh=vaca;der Esel=burro;das Schwein=porco;das Schaf=ovelha;die Ziege=cabra;die Ente=pato;die Gans=ganso;das Huhn=galinha;der Vogel=pássaro;der Affe=macaco;der Bär=urso;der Elefant=elefante;der Hirsch=veado;der Löwe=leão;der Wolf=lobo;der Fisch=peixe;der Frosch=sapo, rã;der Haifisch=tubarão;der Wal=baleia;die Schildkröte=tartaruga;der Schmetterling=borboleta;die Biene=abelha;die Ameise=formiga;die Fliege=mosca;die Spinne=aranha;füttern=alimentar;gefährlich=perigoso;giftig=venenoso`,
+e:`m|Ich habe ___ Hund.|einen;ein;eine;einem|Hund é masculino, objeto direto → einen.
+m|Sie hat ___ Katze.|eine;einen;ein;einer|Feminino não muda no acusativo.
+m|Welches Tier gibt Milch?|Die Kuh;Die Ente;Die Biene;Die Maus|Milch = leite.
+m|Welches Tier lebt im Meer?|Der Wal;Der Esel;Der Hirsch;Der Igel|Meer = mar.
+m|Die ___ macht Honig.|Biene;Fliege;Ameise;Spinne|Honig = mel.
+m|Plural de “der Hund”:|die Hunde;die Hunden;die Hünder;die Hunds|+e
+f|Wir haben ___ Haustiere. (nenhum)|keine|kein no plural → keine
+f|Der Junge füttert ___ Hund. (o)|den|der → den no acusativo
+f|Ich sehe ___ Pferd. (um)|ein|das Pferd → ein
+o|Der Bauer hat zwanzig Kühe|O agricultor tem vinte vacas
+o|Diese Schlange ist nicht giftig|Esta cobra não é venenosa`},
+{de:'Freizeit und Sport',pt:'Lazer e esporte — “gern”, verbos com mudança de vogal',
+g:['Gostar de fazer: <b>verbo + gern</b>: <i>Ich schwimme gern.</i> Preferir: <b>lieber</b>. Mais que tudo: <b>am liebsten</b>.','Alguns verbos mudam a vogal em du/er: fahren → du f<b>ä</b>hrst; laufen → er l<b>äu</b>ft; werfen → er w<b>i</b>rft; lesen → sie l<b>ie</b>st.','Com esportes e instrumentos use <b>spielen</b> sem artigo: <i>Ich spiele Fußball. Sie spielt Klavier.</i>'],
+v:`die Freizeit=tempo livre;das Hobby=hobby;der Sport=esporte;der Sportler=atleta;der Fußball=futebol;der Ball=bola;die Mannschaft=time, equipe;der Gegner=adversário;der Sieger=vencedor;der Schiedsrichter=árbitro;der Torwart=goleiro;das Tor=gol, portão;das Schach=xadrez;der Tanz=dança;die Kunst=arte;das Fitnesszentrum=academia;angeln=pescar;jagen=caçar;wandern=fazer trilha;malen=pintar;tanzen=dançar;schwimmen=nadar;laufen=correr;rennen=correr rápido;spazieren gehen=passear a pé;bergsteigen=escalar montanhas;klettern=escalar;segeln=velejar;tauchen=mergulhar;reiten=cavalgar;Rad fahren=andar de bicicleta;werfen=jogar, lançar;fangen=pegar, agarrar;gewinnen=ganhar;verlieren=perder;trainieren=treinar;sammeln=colecionar;spielen=jogar, tocar, brincar;der Spaß=diversão`,
+e:`m|Ich tanze sehr ___.|gern;lieber;Spaß;Hobby|verbo + gern = gostar de.
+m|Er ___ jeden Morgen im Park.|läuft;laufe;laufen;laufst|laufen → er läuft.
+m|Elf Spieler sind in einer ___.|Mannschaft;Freizeit;Kunst;Gegner|time = Mannschaft.
+m|Oposto de “gewinnen”:|verlieren;fangen;werfen;sammeln|ganhar ↔ perder.
+m|Wer steht im Tor?|Der Torwart;Der Schiedsrichter;Der Sieger;Der Tänzer|goleiro.
+m|___ du gern Rad?|Fährst;Fahrst;Fahrt;Fahre|du fährst
+f|Sie ___ Klavier. (spielen, ela)|spielt|sie spielt
+f|Ich gehe ___ spazieren, als zu Hause zu bleiben. (prefiro)|lieber|gern → lieber → am liebsten
+f|Wir ___ jeden Samstag. (nadar)|schwimmen|wir schwimmen
+o|In meiner Freizeit lese ich gern|No meu tempo livre eu gosto de ler
+o|Unsere Mannschaft hat gestern gewonnen|Nosso time ganhou ontem`},
+{de:'Schule und Ausbildung',pt:'Escola e estudo — sistema escolar, verbos modais',
+g:['Modais: <b>können</b> (poder/saber): kann; <b>müssen</b> (ter que): muss; <b>wollen</b> (querer): will; <b>dürfen</b> (ter permissão): darf; <b>sollen</b> (dever): soll. O outro verbo vai para o <b>final</b> no infinitivo.','<i>Ich <b>muss</b> heute Deutsch <b>lernen</b>.</i>','<b>lernen</b> = aprender, estudar para algo; <b>studieren</b> = fazer faculdade. Notas alemãs: 1 (sehr gut) a 6 (ungenügend).'],
+v:`die Schule=escola;das Gymnasium=escola que prepara para a faculdade;die Realschule=escola secundária;die Grundschule=escola primária;die Universität=universidade;der Schüler=aluno (escola);der Student=universitário;der Lehrling=aprendiz;lernen=aprender, estudar;studieren=fazer faculdade;lehren=ensinar;unterrichten=dar aula;besuchen=visitar, frequentar;durchfallen=reprovar;bestehen=passar (prova);die Geschichte=história;die Mathematik=matemática;die Erdkunde=geografia;die Fremdsprache=língua estrangeira;die Rechtschreibung=ortografia;der Bleistift=lápis;der Radiergummi=borracha;der Kuli=caneta;das Papier=papel;das Lineal=régua;die Kreide=giz;die Tafel=lousa, barra;die Landkarte=mapa;die Hausarbeit=tarefa de casa;die Note=nota;das Fach=matéria;das Lieblingsfach=matéria favorita;das Abitur=exame final do Gymnasium;leicht=fácil, leve;schwierig=difícil;wichtig=importante;die Entschuldigung=desculpa`,
+e:`m|Ich ___ heute für die Prüfung lernen.|muss;müssen;musst;müsst|ich muss
+m|Wir ___ gut Deutsch sprechen.|können;kann;könnt;kannst|wir können
+m|Anna ist 22 und ___ Medizin in Köln.|studiert;lernt;unterrichtet;lehrt|Faculdade → studieren.
+m|Der Lehrer schreibt an die ___.|Tafel;Kreide;Note;Landkarte|lousa.
+m|In Deutschland ist die beste Note eine ___.|Eins;Sechs;Zehn;Drei|1 = sehr gut.
+m|Er hat die Prüfung nicht bestanden. Er ist ___.|durchgefallen;gelernt;besucht;wichtig|durchfallen = reprovar.
+f|Du ___ hier nicht rauchen. (dürfen)|darfst|du darfst
+f|Er ___ Arzt werden. (wollen)|will|er will (sem -t)
+f|Mathematik ist mein ___. (matéria favorita)|Lieblingsfach|Liebling + s + Fach
+o|Ich will in Deutschland studieren|Quero fazer faculdade na Alemanha
+o|Kannst du mir bitte helfen|Você pode me ajudar, por favor?`},
+{de:'Feiertage',pt:'Feriados e festas — datas, ordinais, passado de “sein” e “haben”',
+g:['Data: <b>am</b> + ordinal: <i>am <b>dritten</b> Oktober</i>. De 1 a 19: <b>-ten</b> (am ersten, am dritten, am siebten); de 20 em diante: <b>-sten</b> (am zwanzigsten).','<b>an/zu</b>: <i>zu Weihnachten, an Ostern, zum Geburtstag</i>. Ano: <i>im Jahre 1990</i> ou só <i>1990</i> (nunca “in 1990”).','Passado: ich <b>war</b> (era/estava), ich <b>hatte</b> (tinha), ich <b>wurde</b> geboren (nasci).'],
+v:`der Feiertag=feriado;der Feierabend=fim do expediente;feiern=comemorar;das Fest=festa;der Geburtstag=aniversário;das Geschenk=presente;die Geburtstagstorte=bolo de aniversário;die Überraschung=surpresa;das Weihnachten=Natal;der Weihnachtsbaum=árvore de Natal;das Ostern=Páscoa;der Hase=lebre, coelho;das Silvester=Ano-Novo (31/12);das Neujahr=dia de Ano-Novo;der Fasching=carnaval;der Muttertag=Dia das Mães;das Oktoberfest=Oktoberfest;der Tag der Deutschen Einheit=Dia da Unidade Alemã;die Hochzeit=casamento;das Jubiläum=aniversário, jubileu;geboren=nascido;die Geburt=nascimento;das Leben=vida;leben=viver;sterben=morrer;der Tod=morte;die Trauerfeier=velório, cerimônia fúnebre;todmüde=morto de cansaço;gesetzlich=legal, por lei;kirchlich=religioso, da igreja;festlich=festivo;einladen=convidar;schenken=dar de presente;der Glückwunsch=parabéns, felicitação;fröhlich=alegre`,
+e:`m|Alles Gute ___ Geburtstag!|zum;am;im;ins|zu dem → zum.
+m|Weihnachten ist im ___.|Dezember;Oktober;April;Mai|Natal.
+m|Der Tag der Deutschen Einheit ist am ___ Oktober.|dritten;ersten;zehnten;letzten|3 de outubro.
+m|Wann feiert man Silvester?|Am 31. Dezember;Am 1. Januar;Am 24. Dezember;Im Februar|Silvester = véspera de Ano-Novo.
+m|Ich ___ 1998 geboren.|wurde;war;hatte;habe|ich wurde geboren = nasci.
+m|___ Weihnachten!|Fröhliche;Fröhlich;Glücklich;Alles|Fröhliche Weihnachten! = Feliz Natal!
+f|Gestern ___ ich sehr müde. (sein, passado)|war|ich war
+f|Früher ___ wir einen Hund. (haben, passado)|hatten|wir hatten
+f|Mein Geburtstag ist am ___ Mai. (1º, por extenso)|ersten|am ersten Mai
+o|Wir feiern heute den Geburtstag meiner Oma|Hoje comemoramos o aniversário da minha avó
+o|Herzlichen Glückwunsch zum Geburtstag|Parabéns pelo aniversário!`},
+{de:'Theater, Musik, Radio, Fernsehen',pt:'Teatro, música, rádio e TV — verbos separáveis',
+g:['Verbos separáveis: o prefixo vai para o <b>fim</b> da frase: an|sehen → <i>Ich <b>sehe</b> einen Film <b>an</b>.</i> fern|sehen → <i>Er <b>sieht</b> jeden Abend <b>fern</b>.</i>','Com modal, o verbo fica junto: <i>Ich will den Film <b>ansehen</b>.</i>','Ir a lugares: <b>ins</b> Kino, <b>ins</b> Theater, <b>ins</b> Konzert, <b>in die</b> Oper.'],
+v:`das Theater=teatro;die Bühne=palco;das Schauspiel=peça;das Theaterstück=peça de teatro;die Komödie=comédia;die Oper=ópera;das Ballett=balé;die Hauptrolle=papel principal;die Eintrittskarte=ingresso;der Beifall=aplauso;das Konzert=concerto, show;der Dirigent=maestro;das Orchester=orquestra;der Chor=coral;die Stimme=voz;die Geige=violino;die Flöte=flauta;die Posaune=trombone;das Lied=canção;das Kino=cinema;der Film=filme;die Kinokasse=bilheteria;der Regisseur=diretor de cinema;die Leinwand=tela (de cinema);das Radio=rádio;der Sender=emissora;die Sendung=programa (rádio, TV);das Fernsehen=televisão;der Fernseher=aparelho de TV;das Fernsehprogramm=programação de TV;fernsehen=ver TV;ansehen=assistir, olhar;zuhören=escutar com atenção;aufführen=apresentar, encenar;übertragen=transmitir;singen=cantar;langweilig=chato;spannend=emocionante`,
+e:`m|Ich sehe jeden Abend ___.|fern;an;auf;zu|fernsehen: o prefixo vai para o fim.
+m|Wir gehen heute ___ Kino.|ins;im;in die;am|Para onde? das Kino → ins.
+m|Sie geht gern ___ Oper.|in die;ins;im;in der|die Oper → in die.
+m|Der ___ leitet das Orchester.|Dirigent;Regisseur;Sänger;Sender|maestro.
+m|Die Schauspieler stehen auf der ___.|Bühne;Leinwand;Stimme;Geige|palco.
+m|Oposto de “langweilig”:|spannend;traurig;müde;leicht|chato ↔ emocionante.
+f|Hör mir bitte ___! (zuhören)|zu|prefixo no final
+f|Er ___ heute Abend fern. (fernsehen)|sieht|er sieht fern
+f|Ich möchte zwei ___ kaufen. (ingressos)|Eintrittskarten;Karten|die Karte → Karten
+o|Der neue Film war sehr spannend|O filme novo foi muito emocionante
+o|Ich höre gern Musik im Radio|Gosto de ouvir música no rádio`},
+{de:'Verkehr und Transport',pt:'Transporte — “mit” + dativo, verbos de movimento',
+g:['Meio de transporte: <b>mit + dativo</b>: mit <b>dem</b> Bus, mit <b>dem</b> Zug, mit <b>der</b> U-Bahn, mit <b>dem</b> Auto. A pé: <b>zu Fuß</b>.','<b>gehen</b> = ir a pé; <b>fahren</b> = ir de veículo; <b>fliegen</b> = ir de avião.','Para onde? Cidades e países sem artigo: <b>nach</b> Berlin, <b>nach</b> Deutschland. Com artigo: <b>in die</b> Schweiz. Para casa: <b>nach Hause</b>.'],
+v:`der Verkehr=trânsito;die Straße=rua;der Weg=caminho;die Autobahn=autoestrada;die Ausfahrt=saída (de carros);die Einbahnstraße=rua de mão única;das Fahrrad=bicicleta;das Motorrad=moto;das Auto=carro;der Wagen=carro;der Lastwagen=caminhão;der Bus=ônibus;das Taxi=táxi;parken=estacionar;der Parkplatz=vaga, estacionamento;die Straßenbahn=bonde;die U-Bahn=metrô;die S-Bahn=trem urbano;der Zug=trem;der Bahnhof=estação de trem;der Hauptbahnhof=estação central;die Haltestelle=ponto, parada;der Bahnsteig=plataforma;die Fahrkarte=passagem (trem);der Fahrschein=bilhete (ônibus);einsteigen=embarcar, subir;umsteigen=fazer baldeação;aussteigen=descer;das Schiff=navio;das Boot=barco;das Flugzeug=avião;der Hubschrauber=helicóptero;die Rakete=foguete;der Fußgänger=pedestre;fahren=ir (de veículo), dirigir;fliegen=voar;zu Fuß=a pé`,
+e:`m|Ich fahre mit ___ U-Bahn.|der;dem;die;den|mit + dativo: die → der.
+m|Wir fahren mit ___ Zug nach München.|dem;der;den;das|der → dem.
+m|Sie fliegt ___ Deutschland.|nach;in;zu;auf|País sem artigo → nach.
+m|Der Bus hält an der ___.|Haltestelle;Autobahn;Rakete;Fahrkarte|ponto de ônibus.
+m|Der Zug nach Köln fährt von ___ drei.|Bahnsteig;Parkplatz;Straße;Haltestelle|plataforma.
+m|Kein direkter Zug? Dann müssen wir ___.|umsteigen;aussteigen;parken;fliegen|baldeação.
+f|Ich gehe zu ___ zur Arbeit. (a pé)|Fuß|zu Fuß
+f|Wann fährst du ___ Hause?|nach|nach Hause = para casa
+f|Er ___ jeden Tag mit dem Bus. (fahren)|fährt|er fährt
+o|Wo ist die nächste Haltestelle|Onde fica o ponto mais próximo?
+o|Wir steigen am Hauptbahnhof aus|Nós descemos na estação central`},
+{de:'Reisen und Nationalität',pt:'Viagem, férias e nacionalidade — Perfekt com “haben” e “sein”',
+g:['Passado falado (<b>Perfekt</b>): haben/sein + particípio no fim: <i>Ich <b>habe</b> ein Hotel <b>gebucht</b>.</i>','Movimento e mudança usam <b>sein</b>: <i>Ich <b>bin</b> nach Wien <b>gefahren</b>. Wir <b>sind</b> früh <b>aufgestanden</b>.</i>','Origem: <b>Ich komme aus</b> Brasilien. Nacionalidade: <i>Ich bin Brasilianer / Brasilianerin.</i> Exceção: der Deutsche / die Deutsche.'],
+v:`die Reise=viagem;reisen=viajar;die Ferien=férias (escolares);der Urlaub=férias (do trabalho);das Reisebüro=agência de viagens;der Reisepass=passaporte;das Visum=visto;das Gepäck=bagagem;der Koffer=mala;der Reiseführer=guia de viagem;der Ausflug=passeio, excursão;der Besucher=visitante;der Tourist=turista;die Kreuzfahrt=cruzeiro;die Sehenswürdigkeiten=pontos turísticos;das Gemälde=quadro, pintura;das Denkmal=monumento;die Burg=castelo (fortaleza);das Schloss=palácio, fechadura;die Kirche=igreja;der Dom=catedral;die Brücke=ponte;das Stadion=estádio;der Fernsehturm=torre de TV;der Schwarzwald=Floresta Negra;die Seilbahn=teleférico;der Führerschein=carteira de motorista;die Staatsangehörigkeit=nacionalidade;der Ausländer=estrangeiro;Deutschland=Alemanha;Österreich=Áustria;die Schweiz=Suíça;Brasilien=Brasil;der Deutsche=alemão;der Brasilianer=brasileiro;buchen=reservar;übernachten=passar a noite`,
+e:`m|Ich ___ nach Wien gefahren.|bin;habe;war;werde|Movimento → sein.
+m|Wir ___ ein Hotel gebucht.|haben;sind;hat;seid|buchen → haben.
+m|Ich komme ___ Brasilien.|aus;von;nach;in|Origem → aus.
+m|Für die Reise brauche ich meinen ___.|Reisepass;Dom;Schwarzwald;Besucher|passaporte.
+m|Der Kölner ___ ist sehr berühmt.|Dom;Koffer;Urlaub;Ausflug|catedral de Colônia.
+m|Wir fahren im Sommer in ___ Schweiz.|die;der;den;das|Wohin? die Schweiz → in die.
+f|Was hast du im Urlaub ___? (machen)|gemacht|ge- + mach + -t
+f|Ich ___ zwei Tage in Berlin geblieben. (sein)|bin|bleiben usa sein
+f|Sie ist Brasilianerin, er ist ___. (brasileiro)|Brasilianer|masc. sem -in
+o|Wir haben viele Sehenswürdigkeiten besucht|Visitamos muitos pontos turísticos
+o|Wann hast du Urlaub|Quando você tem férias?`},
+{de:'Geographie und Geschichte',pt:'Geografia, clima e história — comparativo e superlativo',
+g:['Comparativo: <b>-er als</b>: <i>Der Rhein ist läng<b>er als</b> die Elbe.</i> Igualdade: <b>so … wie</b>.','Superlativo: <b>am …-sten</b>: <i>Hier ist es am kältesten.</i> Irregulares: gut → besser → am besten; viel → mehr → am meisten; hoch → höher → am höchsten.','Clima com <b>es</b>: <i>Es regnet. Es schneit. Es ist kalt.</i> Pontos cardeais: im Norden, im Süden, im Osten, im Westen.'],
+v:`die Erde=Terra, terra;die Welt=mundo;der Mond=lua;die Sonne=sol;der Stern=estrela;das Land=país, campo;die Wüste=deserto;der Berg=montanha;das Gebirge=serra, cordilheira;der Hügel=colina;das Tal=vale;der Wald=floresta;der Fluss=rio;das Meer=mar;der See=lago;die Insel=ilha;die Stadt=cidade;das Dorf=aldeia, vilarejo;das Bundesland=estado (da Alemanha);der Norden=norte;der Süden=sul;der Osten=leste;der Westen=oeste;das Wetter=tempo (clima);der Regen=chuva;der Schnee=neve;der Wind=vento;die Wolke=nuvem;das Gewitter=tempestade;kalt=frio;warm=quente;heiß=muito quente;trocken=seco;sonnig=ensolarado;der König=rei;die Königin=rainha;das Mittelalter=Idade Média;das Jahrhundert=século;der Krieg=guerra;die Wiedervereinigung=reunificação`,
+e:`m|Berlin ist ___ als Bonn.|größer;groß;am größten;großer|groß → größer.
+m|Im Winter ist es ___ als im Sommer.|kälter;kalt;kalter;am kältesten|kalt → kälter.
+m|Hamburg liegt im ___ von Deutschland.|Norden;Süden;Osten;Westen|norte.
+m|Nimm den Regenschirm, es ___!|regnet;schneit;scheint;warm|chove.
+m|Der Rhein ist ein ___.|Fluss;Berg;See;Dorf|rio.
+m|Wann war die deutsche Wiedervereinigung?|1990;1945;1961;1871|3 de outubro de 1990.
+f|Deutsch ist nicht so schwierig ___ Chinesisch. (como)|wie|so … wie
+f|Dieser Kaffee ist ___ als der andere. (gut)|besser|gut → besser
+f|Wie ist das ___ heute? (tempo/clima)|Wetter|das Wetter
+o|Im Süden gibt es hohe Berge|No sul há montanhas altas
+o|Heute scheint die Sonne|Hoje o sol está brilhando`},
+{de:'Bauernhof und Garten',pt:'Fazenda e jardim — plantas, flores e imperativo',
+g:['Imperativo: du → só o radical: <b>Komm! Pflanz!</b>; ihr → <b>Kommt!</b>; Sie → <b>Kommen Sie!</b> Vogal e → i: <i>Nimm! Gib! Iss!</i>','<b>es gibt + acusativo</b> = há: <i>Im Garten gibt es <b>einen</b> Baum.</i>','Substantivos compostos levam o gênero da <b>última</b> palavra: die Sonne + die Blume = <b>die</b> Sonnenblume; der Garten + <b>der</b> Zaun = der Gartenzaun.'],
+v:`der Bauernhof=fazenda, sítio;die Landwirtschaft=agricultura;das Feld=campo;die Scheune=celeiro;der Stall=estábulo;der Traktor=trator;ernten=colher;pflanzen=plantar;säen=semear;wachsen=crescer;schneiden=cortar;mähen=cortar (grama);das Gemüse=legumes, verduras;das Getreide=cereais;das Heu=feno;der Weizen=trigo;der Kohl=repolho;der Salat=alface, salada;die Bohne=feijão;die Erbse=ervilha;die Gurke=pepino;die Karotte=cenoura;die Tomate=tomate;die Zwiebel=cebola;der Baum=árvore;die Eiche=carvalho;die Tanne=pinheiro, abeto;das Blatt=folha;der Ast=galho;die Wurzel=raiz;das Obst=frutas;die Erdbeere=morango;die Weintraube=uva;der Garten=jardim;die Blume=flor;die Sonnenblume=girassol;die Tulpe=tulipa;der Rasen=gramado;das Unkraut=erva daninha;der Gartenzwerg=anão de jardim`,
+e:`m|Im Garten gibt es ___ Baum.|einen;ein;eine;einem|es gibt + acusativo.
+m|Qual é o artigo de “Sonnenblume”?|die;der;das;den|Vale a última palavra: die Blume.
+m|Die Kühe stehen im ___.|Stall;Rasen;Blatt;Obst|estábulo.
+m|Was ist kein Obst?|Die Zwiebel;Die Erdbeere;Die Weintraube;Die Banane|cebola.
+m|Der Bauer ___ im Herbst den Weizen.|erntet;sät nicht;schwimmt;kocht|colher.
+m|___ bitte die Blumen, Frau Klein!|Schneiden Sie;Schneide;Schneidet;Schneidest|Formal → Sie.
+f|___ mir bitte das Wasser! (geben, du)|Gib|geben → gib!
+f|Tomaten ___ schnell. (crescer)|wachsen|sie wachsen
+f|Opa ___ am Samstag den Rasen. (mähen)|mäht|er mäht
+o|Im Garten wachsen viele Blumen|No jardim crescem muitas flores
+o|Der Traktor steht in der Scheune|O trator está no celeiro`},
+{de:'Der Körper',pt:'O corpo humano — “wehtun”, verbos reflexivos, descrever pessoas',
+g:['Dor: <b>tut/tun + dativo + weh</b>: <i><b>Mir</b> tut der Kopf weh. Mir tun die Füße weh.</i> Ou: <i>Ich habe Kopfschmerzen.</i>','Reflexivos: ich wasche <b>mich</b>, du wäschst <b>dich</b>, er/sie wäscht <b>sich</b>. Com parte do corpo, dativo: <i>Ich wasche <b>mir</b> die Hände.</i>','Dativo dos pronomes: mir, dir, ihm, ihr, uns, euch, ihnen/Ihnen.'],
+v:`der Körper=corpo;der Kopf=cabeça;das Gesicht=rosto;das Haar=cabelo;die Stirn=testa;das Auge=olho;das Ohr=orelha, ouvido;die Nase=nariz;der Mund=boca;die Lippe=lábio;der Zahn=dente;die Zunge=língua;das Kinn=queixo;der Bart=barba;der Hals=pescoço, garganta;die Schulter=ombro;der Arm=braço;der Ellenbogen=cotovelo;die Hand=mão;der Finger=dedo da mão;die Brust=peito;der Bauch=barriga;der Magen=estômago;der Rücken=costas;das Bein=perna;das Knie=joelho;der Fuß=pé;die Zehe=dedo do pé;das Herz=coração;die Haut=pele;der Knochen=osso;das Blut=sangue;lachen=rir;lächeln=sorrir;flüstern=cochichar;niesen=espirrar;schnarchen=roncar;groß=grande, alto;klein=pequeno, baixo;dünn=magro, fino;dick=gordo, grosso;sich waschen=lavar-se`,
+e:`m|___ tut der Rücken weh.|Mir;Mich;Ich;Mein|Dativo: mir.
+m|Ich wasche ___ die Hände.|mir;mich;sich;ich|Parte do corpo como objeto → mir.
+m|Man sieht mit den ___.|Augen;Ohren;Händen;Füßen|ver = olhos.
+m|Man hört mit den ___.|Ohren;Augen;Knien;Zähnen|ouvir = ouvidos.
+m|Was ist zwischen Kopf und Schultern?|Der Hals;Das Knie;Der Bauch;Der Fuß|pescoço.
+m|Mir ___ die Füße weh.|tun;tut;tue;tust|Plural → tun.
+f|Er wäscht ___ jeden Morgen. (se)|sich|3ª pessoa → sich
+f|Tut ___ der Kopf weh? (a você, informal)|dir|du → dir
+f|Ich putze mir die ___. (dentes)|Zähne|der Zahn → die Zähne
+o|Mein Opa schnarcht sehr laut|Meu avô ronca muito alto
+o|Sie hat lange Haare und blaue Augen|Ela tem cabelo comprido e olhos azuis`},
+{de:'Essen und Trinken',pt:'Comida e bebida — pedir no restaurante, “möchten”',
+g:['Pedido educado: <b>ich möchte</b> / <b>ich hätte gern</b> + acusativo: <i>Ich hätte gern <b>einen</b> Kaffee.</i>','<b>essen</b>: ich esse, du <b>isst</b>, er <b>isst</b>. <b>nehmen</b>: ich nehme, du <b>nimmst</b>, er <b>nimmt</b>.','Quantidades sem “de”: <i>ein Glas Wasser, eine Tasse Tee, ein Kilo Äpfel</i>. A conta: <i>Die Rechnung, bitte! / Zahlen, bitte!</i>'],
+v:`das Essen=comida;das Getränk=bebida;das Frühstück=café da manhã;das Mittagessen=almoço;das Abendessen=jantar;die Gaststätte=restaurante simples;die Kneipe=bar;die Imbissbude=lanchonete de rua;der Kellner=garçom;die Speisekarte=cardápio;die Rechnung=conta;der Teller=prato;die Tasse=xícara;das Glas=copo;das Messer=faca;die Gabel=garfo;der Löffel=colher;das Brot=pão;das Brötchen=pãozinho;die Butter=manteiga;der Käse=queijo;das Ei=ovo;das Fleisch=carne;das Hähnchen=frango;das Rindfleisch=carne bovina;der Schinken=presunto;die Wurst=salsicha, embutido;die Kartoffel=batata;die Nudel=macarrão;der Reis=arroz;die Suppe=sopa;der Pilz=cogumelo;der Apfel=maçã;der Kuchen=bolo;die Brezel=pretzel;das Wasser=água;die Milch=leite;der Saft=suco;das Bier=cerveja;der Wein=vinho;das Salz=sal;der Zucker=açúcar;essen=comer;trinken=beber;bestellen=pedir;probieren=provar;schmecken=ter gosto bom`,
+e:`m|Ich hätte gern ___ Apfelsaft.|einen;ein;eine;der|der Saft → einen.
+m|Was ___ du zum Frühstück?|isst;esst;esse;isse|du isst
+m|Die Suppe isst man mit einem ___.|Löffel;Messer;Teller;Glas|colher.
+m|Entschuldigung, die ___, bitte!|Rechnung;Küche;Kneipe;Wurst|conta.
+m|Das Essen am Abend heißt ___.|Abendessen;Frühstück;Mittagessen;Getränk|jantar.
+m|Das Schnitzel ___ sehr gut.|schmeckt;probiert;bestellt;trinkt|está gostoso.
+f|Ich möchte ein Glas ___. (água)|Wasser|sem “de”
+f|Er ___ die Tomatensuppe. (nehmen)|nimmt|er nimmt
+f|Wir ___ jeden Morgen Kaffee. (beber)|trinken|wir trinken
+o|Ich möchte bitte die Speisekarte|Eu gostaria do cardápio, por favor
+o|Zum Frühstück esse ich Brot mit Käse|No café da manhã como pão com queijo`},
+{de:'Tage, Monate, Jahre',pt:'Dias, meses e anos — tempo com “am”, “im”, “um”; ordem da frase',
+g:['<b>am</b> + dia/parte do dia: am Montag, am Abend (mas: <b>in der</b> Nacht). <b>im</b> + mês/estação: im Mai, im Winter. <b>um</b> + hora: um acht Uhr.','O verbo é sempre o <b>2º elemento</b>: <i>Heute <b>gehe</b> ich ins Kino.</i> (não “Heute ich gehe”).','Atenção: <b>halb acht</b> = 7h30. <b>heute Morgen</b> = hoje de manhã; <b>morgen früh</b> = amanhã cedo. <b>vor</b> zwei Jahren = há dois anos.'],
+v:`der Tag=dia;die Woche=semana;das Wochenende=fim de semana;der Monat=mês;das Jahr=ano;der Montag=segunda-feira;der Dienstag=terça-feira;der Mittwoch=quarta-feira;der Donnerstag=quinta-feira;der Freitag=sexta-feira;der Samstag=sábado;der Sonntag=domingo;der Januar=janeiro;der Februar=fevereiro;der März=março;der April=abril;der Mai=maio;der Juni=junho;der Juli=julho;der August=agosto;der September=setembro;der Oktober=outubro;der November=novembro;der Dezember=dezembro;der Frühling=primavera;der Sommer=verão;der Herbst=outono;der Winter=inverno;der Morgen=manhã;der Vormittag=fim da manhã;der Mittag=meio-dia;der Nachmittag=tarde;der Abend=noite (fim do dia);die Nacht=noite, madrugada;heute=hoje;gestern=ontem;morgen=amanhã;vorgestern=anteontem;übermorgen=depois de amanhã;die Stunde=hora (duração);die Uhr=relógio, horas;täglich=diariamente;das Jahrzehnt=década`,
+e:`m|___ Montag habe ich Deutschkurs.|Am;Im;Um;In|Dia → am.
+m|___ Sommer fahren wir ans Meer.|Im;Am;Um;An|Estação → im.
+m|Der Film beginnt ___ acht Uhr.|um;am;im;an|Hora → um.
+m|“Halb acht” são…|7h30;8h30;8h00;7h15|meia hora antes das oito.
+m|Que dia vem depois de “Mittwoch”?|Donnerstag;Dienstag;Freitag;Montag|quarta → quinta.
+m|Heute ___ nach Hause.|gehe ich;ich gehe;gehen ich;ich gehen|Verbo em 2º lugar.
+m|Wir haben ___ zwei Jahren geheiratet.|vor;seit;nach;für|há (passado) → vor.
+f|In der ___ schlafen wir. (noite)|Nacht|die Nacht → in der Nacht
+f|Heute ist Freitag, ___ ist Samstag. (amanhã)|morgen|morgen minúsculo = amanhã
+o|Am Wochenende schlafe ich lange|No fim de semana durmo até tarde
+o|Im Dezember ist es sehr kalt|Em dezembro faz muito frio`},
+{de:'Gesundheit',pt:'Saúde — doenças, remédios, “wenn” e “weil”',
+g:['<b>weil</b> (porque) e <b>wenn</b> (se, quando) mandam o verbo para o <b>final</b>: <i>Ich bleibe zu Hause, <b>weil</b> ich krank <b>bin</b>.</i>','Conselho: <b>Sie sollten</b> / <b>du solltest</b> + infinitivo: <i>Du solltest zum Arzt gehen.</i>','Ir ao médico: <b>zum</b> Arzt / <b>zur</b> Ärztin gehen. Desejar melhoras: <b>Gute Besserung!</b> Saúde (espirro): <b>Gesundheit!</b>'],
+v:`die Gesundheit=saúde;gesund=saudável;krank=doente;die Krankheit=doença;das Fieber=febre;der Husten=tosse;der Schnupfen=coriza, resfriado;die Erkältung=resfriado;die Grippe=gripe;das Halsweh=dor de garganta;die Kopfschmerzen=dor de cabeça;der Schmerz=dor;schmerzhaft=doloroso;heiser=rouco;blind=cego;taub=surdo;der Herzanfall=ataque cardíaco;der Krebs=câncer, caranguejo;die Praxis=consultório;die Klinik=clínica, hospital;das Krankenhaus=hospital;der Krankenwagen=ambulância;die Krankenschwester=enfermeira;der Zahnarzt=dentista;der Notarzt=médico de emergência;die Apotheke=farmácia;das Rezept=receita;das Medikament=remédio;die Tablette=comprimido;die Tropfen=gotas;die Salbe=pomada;das Pflaster=curativo adesivo;die Impfung=vacina;die Brille=óculos;das Hörgerät=aparelho auditivo;untersuchen=examinar;behandeln=tratar;heilen=curar;verletzt=ferido;tot=morto`,
+e:`m|Ich gehe nicht zur Arbeit, weil ich krank ___.|bin;ist;sein;habe|weil → verbo no final.
+m|Medikamente kauft man in der ___.|Apotheke;Praxis;Brille;Grippe|farmácia.
+m|Jemand niest. Man sagt: „___!“|Gesundheit;Guten Appetit;Prost;Besserung|Saúde!
+m|Mein Freund ist krank. Ich sage: „Gute ___!“|Besserung;Gesundheit;Reise;Nacht|melhoras.
+m|Er hat 39 Grad ___.|Fieber;Husten;Schnupfen;Schmerz|febre.
+m|Du ___ zum Arzt gehen.|solltest;sollen;sollte;sollt|du solltest
+f|Ich gehe ___ Arzt. (ao)|zum|zu dem → zum
+f|Wenn du müde ___, geh ins Bett! (sein)|bist|verbo no final da oração com wenn
+f|Der Arzt ___ den Patienten. (examinar)|untersucht|er untersucht
+o|Ich habe seit gestern Kopfschmerzen|Estou com dor de cabeça desde ontem
+o|Nehmen Sie diese Tabletten zweimal am Tag|Tome estes comprimidos duas vezes ao dia`},
+{de:'Zahlen und Maße',pt:'Números e medidas — contar, preços, peso e tamanho',
+g:['De 21 a 99, a unidade vem <b>antes</b>: 21 = <b>ein</b>und<b>zwanzig</b>, 45 = fünfundvierzig. Tudo junto numa palavra.','Irregulares: sech<b>z</b>ehn, sieb<b>z</b>ehn, dreiß<b>ig</b>, sechzig, siebzig.','Preço: <i>Das kostet 3,50 €</i> = drei Euro fünfzig. Cálculo: plus, minus, mal, durch → <b>ist</b>. Altura: <i>Ich bin 1,75 m groß.</i>'],
+v:`die Zahl=número;null=zero;eins=um;zwei=dois;drei=três;vier=quatro;fünf=cinco;sechs=seis;sieben=sete;acht=oito;neun=nove;zehn=dez;elf=onze;zwölf=doze;dreizehn=treze;sechzehn=dezesseis;siebzehn=dezessete;zwanzig=vinte;einundzwanzig=vinte e um;dreißig=trinta;vierzig=quarenta;fünfzig=cinquenta;sechzig=sessenta;siebzig=setenta;achtzig=oitenta;neunzig=noventa;hundert=cem;tausend=mil;die Million=milhão;die Milliarde=bilhão;der erste=o primeiro;der zweite=o segundo;der dritte=o terceiro;die Hälfte=metade;das Viertel=um quarto;anderthalb=um e meio;zählen=contar;rechnen=calcular;das Gewicht=peso;die Höhe=altura;die Tiefe=profundidade;wiegen=pesar;messen=medir;zahlreich=numeroso`,
+e:`m|Que número é “siebenundachtzig”?|87;78;77;88|sieben (7) und achtzig (80).
+m|Como se diz 34?|vierunddreißig;dreiundvierzig;vierzigunddrei;dreißigvier|unidade antes da dezena.
+m|Eine “Milliarde” são…|1.000.000.000;1.000.000;1.000;1.000.000.000.000|bilhão em português.
+m|Zwölf minus vier ist ___.|acht;neun;sechs;sieben|12 − 4 = 8
+m|Wie viel ___ das? – Neun Euro.|kostet;zählt;wiegt;misst|preço.
+m|Mein Koffer ___ 20 Kilo.|wiegt;misst;kostet;zählt|peso.
+f|7 + 5 = ___ (por extenso)|zwölf|12
+f|16 = ___ (por extenso)|sechzehn|sem o -s de sechs
+f|70 = ___ (por extenso)|siebzig|sem o -en de sieben
+f|21 = ___ (por extenso)|einundzwanzig|ein + und + zwanzig
+o|Ich bin ein Meter siebzig groß|Tenho um metro e setenta de altura`},
+{de:'Kleidung und Mode',pt:'Roupas e moda — adjetivos antes do substantivo',
+g:['Adjetivo antes do substantivo ganha terminação. Com <b>der/die/das</b>: der rot<b>e</b> Rock, die rot<b>e</b> Bluse, das rot<b>e</b> Kleid; acusativo masc. <b>den</b> rot<b>en</b> Rock; plural <b>die</b> rot<b>en</b> Schuhe.','Com <b>ein</b>: ein rot<b>er</b> Rock, eine rot<b>e</b> Bluse, ein rot<b>es</b> Kleid; acusativo masc. ein<b>en</b> rot<b>en</b> Rock.','Vestir: <b>an|ziehen</b> (pôr), <b>aus|ziehen</b> (tirar), <b>tragen</b> (usar: er trägt), <b>an|probieren</b> (provar). Cai bem: <i>Das <b>steht dir</b> gut!</i>'],
+v:`die Kleidung=roupa;das Hemd=camisa;das T-Shirt=camiseta;die Bluse=blusa;der Pullover=suéter;die Hose=calça;die Jeans=jeans;der Rock=saia;das Kleid=vestido;der Anzug=terno;die Jacke=jaqueta;der Mantel=casaco, sobretudo;der Schuh=sapato;der Stiefel=bota;der Turnschuh=tênis;die Socke=meia;der Hut=chapéu;die Mütze=gorro;der Schal=cachecol;der Handschuh=luva;der Gürtel=cinto;die Krawatte=gravata;die Tasche=bolsa, bolso;der Regenschirm=guarda-chuva;der Schmuck=joias;der Badeanzug=maiô;die Mode=moda;die Größe=tamanho;der Stoff=tecido;die Wolle=lã;die Seide=seda;eng=apertado;weit=largo, longe;bequem=confortável;modisch=na moda;anziehen=vestir, pôr;ausziehen=tirar (roupa);anprobieren=provar (roupa);tragen=usar, carregar;passen=servir (tamanho)`,
+e:`m|Ich kaufe den ___ Mantel.|schwarzen;schwarze;schwarzer;schwarzes|acusativo masc. → -en
+m|Das ist ein ___ Kleid.|schönes;schöner;schöne;schönen|ein + neutro → -es
+m|Die ___ Schuhe sind zu teuer.|roten;rote;roter;rotes|die + plural → -en
+m|Im Winter trage ich ___ an den Händen.|Handschuhe;Stiefel;Socken;Gürtel|luvas.
+m|Die Hose ist zu klein. Sie ist zu ___.|eng;weit;bequem;modisch|apertada.
+m|Die Jacke ___ dir sehr gut!|steht;trägt;zieht;geht|cai bem → stehen.
+f|Er ___ einen Anzug. (tragen)|trägt|er trägt
+f|Es ist kalt. Zieh deine Jacke ___! (anziehen)|an|prefixo no final
+f|Kann ich das Hemd ___? (provar)|anprobieren|modal + infinitivo no fim
+o|Welche Größe haben Sie|Qual é o seu tamanho?
+o|Sie trägt heute einen roten Rock|Hoje ela está usando uma saia vermelha`},
+{de:'Farben und Gegensätze',pt:'Cores e opostos — adjetivos depois do verbo',
+g:['Depois de <b>sein</b> o adjetivo não muda: <i>Das Auto ist <b>rot</b>. Die Autos sind <b>rot</b>.</i>','Tons: <b>hell-</b> (claro) e <b>dunkel-</b> (escuro): hellblau, dunkelgrün. A cor como substantivo é neutra: <b>das</b> Rot.','Muitos opostos com <b>un-</b>: glücklich → <b>un</b>glücklich, möglich → <b>un</b>möglich; e “sem” com <b>-los</b>: arbeitslos. Intensidade: <b>zu</b> (demais), <b>sehr</b> (muito).'],
+v:`die Farbe=cor;rot=vermelho;blau=azul;grün=verde;gelb=amarelo;schwarz=preto;weiß=branco;grau=cinza;braun=marrom;rosa=rosa;lila=lilás;orange=laranja (cor);bunt=colorido;hellblau=azul-claro;dunkelgrün=verde-escuro;hell=claro;dunkel=escuro;lang=comprido;kurz=curto;hoch=alto;niedrig=baixo;schnell=rápido;langsam=lento;neu=novo;gut=bom;schlecht=ruim;teuer=caro;billig=barato;reich=rico;arm=pobre;voll=cheio;leer=vazio;laut=barulhento, alto (som);leise=baixo (som), quieto;sauber=limpo;schmutzig=sujo;stark=forte;schwach=fraco;schwer=pesado, difícil;richtig=certo;falsch=errado;nass=molhado;früh=cedo;spät=tarde;offen=aberto;geschlossen=fechado`,
+e:`m|Oposto de “teuer”:|billig;reich;voll;neu|caro ↔ barato.
+m|Oposto de “laut”:|leise;langsam;leer;kurz|barulhento ↔ quieto.
+m|Oposto de “schmutzig”:|sauber;nass;schwach;hell|sujo ↔ limpo.
+m|Schnee ist ___.|weiß;schwarz;rot;braun|neve = branca.
+m|Die deutsche Flagge ist schwarz, rot und ___.|gold;weiß;blau;grün|Schwarz-Rot-Gold.
+m|Die Häuser sind ___.|alt;alte;alten;altes|Depois de sein não muda.
+f|Das Glas ist nicht voll, es ist ___. (vazio)|leer|voll ↔ leer
+f|Die Antwort ist nicht richtig, sie ist ___. (errada)|falsch|richtig ↔ falsch
+f|Azul + amarelo = ___|grün|Blau und Gelb ergeben Grün.
+o|Dieser Koffer ist viel zu schwer|Esta mala está pesada demais
+o|Meine Lieblingsfarbe ist Dunkelgrün|Minha cor favorita é verde-escuro`},
+{de:'Besondere Ausdrücke',pt:'Expressões especiais — gar, also, zwar, mal, doch',
+g:['<b>gar nicht / gar kein</b> = de jeito nenhum / nenhum mesmo: <i>Das ist gar nicht teuer.</i> <b>also</b> = então, bem (não é “also” do inglês!): <i>Also, gehen wir!</i>','<b>doch</b> responde “sim” a uma pergunta negativa: <i>— Kommst du nicht? — <b>Doch!</b></i> Na frase, reforça: <i>Komm doch mit!</i>','<b>mal</b> suaviza um pedido: <i>Komm mal her! Warte mal!</i> <b>zwar … aber</b> = é verdade que… mas: <i>Das Hotel ist zwar klein, aber schön.</i>'],
+v:`gar nicht=de jeito nenhum;gar kein=nenhum mesmo;also=então, bem;also gut=está bem, então;na also=viu só?;zwar=é verdade que, na verdade;mal=(suaviza pedidos), vezes;doch=sim (contradizendo), mas;Hör mal zu!=Escuta só!;Komm mal her!=Vem cá!;Wie bitte?=Como? Perdão?;Wieso denn?=Mas por quê?;Und wie!=E como!;Was ist los?=O que foi?;Das ist nicht zu glauben!=É inacreditável!;Das kommt darauf an.=Depende.;Ausgezeichnet!=Excelente!;Großartig!=Magnífico!;Donnerwetter!=Caramba!;Erstaunlich!=Surpreendente!;Du spinnst!=Você está doido!;Kaum zu glauben.=Difícil de acreditar.;Keine Ahnung.=Não faço ideia.;Keine Ursache.=Não há de quê.;Das macht nichts.=Não tem problema.;Das ist mir egal.=Tanto faz para mim.;Viel Glück!=Boa sorte!;Viel Spaß!=Divirta-se!;Schade!=Que pena!;Natürlich!=Claro!;vielleicht=talvez;eigentlich=na verdade;ungefähr=mais ou menos;endlich=finalmente`,
+e:`m|— Hast du keinen Hunger? — ___! Ich habe großen Hunger.|Doch;Ja;Nein;Also|Sim a uma pergunta negativa → doch.
+m|Das Zimmer ist ___ klein, aber sehr schön.|zwar;gar;doch;mal|zwar … aber
+m|Ich habe ___ kein Geld.|gar;zwar;also;mal|gar kein = nenhum mesmo.
+m|Komm ___ her!|mal;gar;zwar;kaum|mal suaviza o pedido.
+m|— Wo ist Peter? — Keine ___.|Ahnung;Ursache;Glück;Spaß|Não faço ideia.
+m|— Vielen Dank! — Keine ___.|Ursache;Ahnung;Schade;Ende|Não há de quê.
+m|Você não ouviu bem. Você diz:|Wie bitte?;Und wie!;Na also!;Du spinnst!|Como? Perdão?
+f|___, was machen wir jetzt? (Então)|Also|also = então
+f|Das ist gar ___ so teuer. (não)|nicht|gar nicht
+f|Du hast morgen eine Prüfung? Viel ___! (sorte)|Glück|Viel Glück!
+o|Das ist doch nicht zu glauben|Isso é mesmo inacreditável
+o|Das Hotel ist gar nicht so übel|O hotel não é nada mau`}
+];
+const B2=['Die verrückte Currywurst','Das Wesen','Der Ritter','Die Uhr','Die Truhe','Unbekannte Länder','Laura, die Unsichtbare','Die Kapsel'];
+const R2=[
+{c:0,k:1,t:'Das Flugzeug',pt:'O avião',s:`Bruno und Marina sind Geschwister aus São Paulo.|Bruno e Marina são irmãos de São Paulo.
+Heute fliegen sie zum ersten Mal nach Deutschland.|Hoje eles voam pela primeira vez para a Alemanha.
+Bruno packt schnell seinen Rucksack.|Bruno arruma rápido a mochila.
+— Beeil dich! Das Taxi ist schon da!|— Anda logo! O táxi já chegou!
+— Wo ist mein Pass? Ich finde ihn nicht!|— Cadê meu passaporte? Não estou achando!
+Marina lacht. Der Pass liegt auf dem Tisch.|Marina ri. O passaporte está em cima da mesa.
+Am Flughafen ist Bruno sehr nervös.|No aeroporto, Bruno está muito nervoso.
+Die Mutter winkt an der Sicherheitskontrolle.|A mãe acena no controle de segurança.
+— Gebt mir Bescheid, wenn ihr in Berlin seid!|— Me avisem quando estiverem em Berlim!
+Im Flugzeug übt Marina ein bisschen Deutsch.|No avião, Marina pratica um pouco de alemão.
+Bruno hat nur einen Plan: Er will Currywurst essen.|Bruno só tem um plano: ele quer comer currywurst.`,
+q:`Woher kommen die Geschwister?|Aus São Paulo|Aus Berlin|Aus London|Aus Köln
+Wo liegt der Pass?|Auf dem Tisch|Im Rucksack|Im Taxi|Am Flughafen
+Wie ist Bruno am Flughafen?|Nervös|Müde|Ruhig|Traurig
+Was will Bruno in Deutschland machen?|Currywurst essen|Arbeiten|Schlafen|Fußball spielen`,
+v:`der Austauschstudent=intercambista;vorbereiten=preparar;breit=largo;der Elektriker=eletricista;die Firma=empresa;die Geschäftsfrau=mulher de negócios;üben=praticar;sich beeilen=apressar-se;überrascht=surpreso;Geld sparen=economizar dinheiro;anschauen=olhar para;nützlich=útil;der Flughafen=aeroporto;das Flugzeug=avião;nervös=nervoso;merken=perceber, notar;winken=acenar;die Sicherheitskontrolle=controle de segurança;Bescheid geben=avisar;der Rucksack=mochila;packen=arrumar (mala), agarrar;die Reise=viagem;ruhig=calmo;der Pass=passaporte`},
+{c:0,k:2,t:'Deutschland',pt:'Alemanha',s:`Das Flugzeug landet am Morgen in Berlin.|O avião pousa de manhã em Berlim.
+Die Geschwister haben großen Hunger.|Os irmãos estão com muita fome.
+— Gibt es hier in der Nähe eine Imbissbude?|— Tem alguma lanchonete aqui por perto?
+— Ja, gleich um die Ecke. Sie heißt „Kalles Wurst“.|— Tem, logo ali na esquina. Ela se chama “Kalles Wurst”.
+Bruno bestellt zweimal Currywurst mit Pommes.|Bruno pede duas currywursts com batata frita.
+Der Kellner fragt neugierig: — Mögt ihr es scharf?|O garçom pergunta, curioso: — Vocês gostam de apimentado?
+— Na klar! Wir kommen aus Brasilien!|— Claro! Nós somos do Brasil!
+Die Soße ist sehr scharf. Bruno wird ganz rot.|O molho é muito apimentado. Bruno fica todo vermelho.
+Marina lacht laut. Wie peinlich!|Marina ri alto. Que vergonha!
+Dann klingelt Brunos Handy, aber der Akku ist leer.|Então o celular de Bruno toca, mas a bateria acabou.
+Müde, aber glücklich fahren sie ins Hotel.|Cansados, mas felizes, eles vão para o hotel.`,
+q:`Wann landet das Flugzeug?|Am Morgen|Am Abend|In der Nacht|Am Mittag
+Wo ist die Imbissbude?|Um die Ecke|Am Flughafen|Im Hotel|Am Bahnhof
+Wie ist die Soße?|Sehr scharf|Sehr süß|Kalt|Salzig
+Was ist mit Brunos Handy?|Der Akku ist leer|Es ist neu|Es liegt im Taxi|Marina hat es`,
+v:`landen=pousar, aterrissar;neugierig=curioso;schüchtern=tímido;Hunger haben=estar com fome;in der Nähe=por perto;besorgt=preocupado;keine Lust haben=não estar a fim;vergleichen=comparar;das Handy=celular;die Kopfhörer=fones de ouvido;müde=cansado;der Akku=bateria;die Telefonzelle=cabine telefônica;um die Ecke=virando a esquina;billig=barato;der Kellner=garçom;kein Wunder=não é de admirar;peinlich=constrangedor;klingeln=tocar (campainha, telefone);die Übernachtung=pernoite;scharf=apimentado, afiado;bestellen=pedir;die Soße=molho;die Pommes=batatas fritas`},
+{c:0,k:3,t:'Die Landstraße',pt:'A estrada',s:`Am nächsten Tag wollen sie nach Leipzig fahren.|No dia seguinte eles querem ir para Leipzig.
+Aber sie verpassen den letzten Bus.|Mas eles perdem o último ônibus.
+Sie stehen auf der Landstraße und haben keine Ahnung, was sie tun sollen.|Eles estão na estrada e não fazem ideia do que fazer.
+Plötzlich hält ein Lastwagen an.|De repente, um caminhão para.
+Auf dem Schild steht: „Kalles Wurst“.|Na placa está escrito: “Kalles Wurst”.
+— Was für eine Überraschung! Ihr seid die Brasilianer!|— Que surpresa! Vocês são os brasileiros!
+Es ist der Kellner aus Berlin.|É o garçom de Berlim.
+— Steigt ein! Ich fahre auch nach Leipzig.|— Subam! Eu também vou para Leipzig.
+Im Lastwagen stehen viele Kisten mit Soße.|No caminhão há muitas caixas com molho.
+— Das Rezept ist ein Geheimnis, sagt Kalle.|— A receita é um segredo, diz Kalle.
+Bruno zögert. Dann fragt er: — Ist da Chili aus Brasilien drin?|Bruno hesita. Depois pergunta: — Tem pimenta do Brasil aí dentro?
+Kalle schweigt und lächelt.|Kalle fica calado e sorri.`,
+q:`Was verpassen die Geschwister?|Den letzten Bus|Das Flugzeug|Das Frühstück|Den Film
+Wer fährt den Lastwagen?|Der Kellner aus Berlin|Ein Polizist|Marina|Ein alter Freund
+Was ist in den Kisten?|Soße|Bücher|Geld|Brot
+Wohin fährt Kalle?|Nach Leipzig|Nach Köln|Nach Hamburg|Nach Brasilien`,
+v:`die Landstraße=estrada (rural);der Flur=corredor;die Kiste=caixa, caixote;der Lastwagen=caminhão;das Schild=placa;den Mund halten=calar a boca;die Lösung=solução;zögern=hesitar;sich bewegen=mexer-se;die Überraschung=surpresa;anhalten=parar;keine Ahnung haben=não fazer ideia;die Hintertür=porta dos fundos;sich verstecken=esconder-se;das Lenkrad=volante;Gott sei Dank=graças a Deus;vor Kurzem=há pouco tempo;herausfinden=descobrir;anstarren=encarar;das Rezept=receita;das Geheimnis=segredo;verpassen=perder (ônibus, trem);einsteigen=subir, embarcar;lächeln=sorrir`},
+{c:0,k:4,t:'Die Rückkehr',pt:'A volta',s:`Kalle lädt die Geschwister zum Abendessen ein.|Kalle convida os irmãos para jantar.
+Sie nehmen den Aufzug in die dritte Etage.|Eles pegam o elevador até o terceiro andar.
+Dort wartet Kalles Großmutter.|Lá a avó de Kalle está esperando.
+— Ihr kommt aus Brasilien? Das gibt es doch nicht!|— Vocês são do Brasil? Não é possível!
+Sie holt ein altes Foto aus dem Schrank.|Ela tira uma foto antiga do armário.
+— Ich habe als Kind in São Paulo gelebt.|— Eu morei em São Paulo quando criança.
+— Das Rezept für die Soße kommt von meiner Nachbarin dort.|— A receita do molho é da minha vizinha de lá.
+Bruno sieht das Foto an und wird ganz still.|Bruno olha a foto e fica bem quieto.
+— Die Frau kenne ich! Das ist unsere Oma!|— Eu conheço essa mulher! É a nossa avó!
+Alle umarmen sich und feiern bis Mitternacht.|Todos se abraçam e comemoram até meia-noite.
+Am Sonntag fliegen die Geschwister zurück.|No domingo os irmãos voltam de avião.
+Im Koffer haben sie zehn Flaschen Soße.|Na mala eles levam dez garrafas de molho.`,
+q:`Wer wartet in der Wohnung?|Kalles Großmutter|Die Nachbarin|Ein Kellner|Brunos Mutter
+Wo hat sie als Kind gelebt?|In São Paulo|In Berlin|In Leipzig|In Wien
+Wer ist die Frau auf dem Foto?|Brunos und Marinas Oma|Kalles Mutter|Eine Sängerin|Die Lehrerin
+Was haben die Geschwister im Koffer?|Soße|Würste|Fotos|Bier`,
+v:`sich bedanken=agradecer;die Fahrt=viagem, trajeto;Mach’s gut!=Fique bem! Tchau!;das Abendessen=jantar;selten=raramente;persönlich=pessoalmente;ich bin mir nicht sicher=não tenho certeza;der Aufzug=elevador;die Etage=andar;der Schlüssel=chave;das Ladegerät=carregador;spazieren gehen=passear a pé;es tut mir leid=sinto muito, desculpe;die Erlaubnis=permissão;der Fremde=estranho, desconhecido;umarmen=abraçar;plötzlich=de repente;feiern=comemorar;einverstanden=de acordo;genug=bastante, suficiente;die Rückkehr=volta, retorno;zurück=de volta;still=quieto;die Flasche=garrafa`},
+{c:1,k:1,t:'Der Ausflug',pt:'O passeio',s:`Nina und Paul machen einen Ausflug in den Schwarzwald.|Nina e Paul fazem um passeio na Floresta Negra.
+Wandern ist dort sehr beliebt.|Fazer trilha lá é muito popular.
+Im Rucksack haben sie Butterbrote und Wasser.|Na mochila eles têm sanduíches e água.
+Der Wald ist dicht und dunkel.|A floresta é densa e escura.
+Nach drei Stunden sehen sie eine alte Hütte.|Depois de três horas eles veem uma cabana velha.
+Die Hütte ist verlassen. Überall liegt Staub.|A cabana está abandonada. Há poeira por toda parte.
+— Schau mal, da sind Abdrücke auf dem Boden!|— Olha, tem pegadas no chão!
+— Sie sind sehr groß, sagt Paul leise.|— Elas são muito grandes, diz Paul baixinho.
+Plötzlich hören sie ein Geräusch.|De repente eles ouvem um barulho.
+Hinter dem Holz bewegt sich etwas.|Atrás da lenha alguma coisa se mexe.
+Es ist groß, weiß und behaart.|É grande, branco e peludo.
+Das Wesen grunzt und rennt in den Wald.|A criatura grunhe e corre para a floresta.`,
+q:`Wo wandern Nina und Paul?|Im Schwarzwald|Im Harz|An der Nordsee|In Berlin
+Wie ist die Hütte?|Verlassen|Neu|Teuer|Sauber
+Was sehen sie auf dem Boden?|Abdrücke|Butterbrote|Blumen|Geld
+Wie sieht das Wesen aus?|Groß, weiß und behaart|Klein und schwarz|Grün und lang|Dünn und grau`,
+v:`das Wesen=ser, criatura;wandern=fazer trilha;bekannt=conhecido;die Freizeitaktivität=atividade de lazer;beliebt=popular, querido;der Ausflug=passeio, excursão;sich auf den Weg machen=pôr-se a caminho;das Energiegetränk=energético;behaart=peludo;ungewöhnlich=incomum;dicht=denso;das Holz=madeira, lenha;der Steg=píer, passarela;das Ruder=remo, leme;das Butterbrot=sanduíche, pão com manteiga;das Geräusch=barulho;verlassen=abandonado, deixar;die Hütte=cabana;der Schritt=passo;der Staub=poeira;der Abdruck=pegada, marca;inzwischen=enquanto isso;grunzen=grunhir;rennen=correr`},
+{c:1,k:2,t:'Die Suche',pt:'A busca',s:`Nina will das Wesen suchen.|Nina quer procurar a criatura.
+— Bist du verrückt? Das ist gefährlich!|— Você ficou louca? Isso é perigoso!
+Aber Nina ist schon unterwegs.|Mas Nina já está a caminho.
+Im Wald gibt es keinen Empfang.|Na floresta não tem sinal.
+Nach einer Stunde ist Nina allein. Wo ist Paul?|Depois de uma hora Nina está sozinha. Onde está Paul?
+Sie ruft laut seinen Namen, aber niemand antwortet.|Ela chama o nome dele em voz alta, mas ninguém responde.
+Nina macht sich große Sorgen.|Nina fica muito preocupada.
+Sie geht ins Dorf und setzt sich auf eine Bank.|Ela vai ao vilarejo e se senta num banco.
+Dort hängt ein Zettel: „Wer hat Schneeball gesehen?“|Lá há um papel pendurado: “Quem viu o Schneeball?”
+Auf dem Foto ist ein weißes, behaartes Tier.|Na foto há um animal branco e peludo.
+Nina wählt sofort die Nummer.|Nina disca o número na hora.
+Endlich nimmt jemand ab. Es ist Paul!|Finalmente alguém atende. É o Paul!`,
+q:`Was will Nina?|Das Wesen suchen|Nach Hause fahren|Schlafen|Essen gehen
+Warum kann sie Paul nicht anrufen?|Es gibt keinen Empfang|Der Akku ist leer|Sie hat kein Handy|Paul schläft
+Wohin geht Nina?|Ins Dorf|In die Hütte|Ins Hotel|An den See
+Wer nimmt am Telefon ab?|Paul|Der Bauer|Die Polizei|Ninas Mutter`,
+v:`die Suche=busca;suchen=procurar;hässlich=feio;verfolgen=perseguir;sich trennen=separar-se;frei herumlaufen=andar solto;die Nachrichten=notícias;echt=real, de verdade;verstecken=esconder;der Empfang=sinal (celular), recepção;einschlafen=adormecer;sich Sorgen machen=preocupar-se;das Dorf=vilarejo;Lust haben=ter vontade;eine Nummer wählen=discar um número;abnehmen=atender (telefone), emagrecer;die Bank=banco;beschließen=decidir;Was für ein Glück!=Que sorte!;das Viertel=bairro, um quarto;ratlos=perdido, sem saber o que fazer;ausgeschaltet=desligado;der Zettel=papelzinho, bilhete;jemand=alguém;niemand=ninguém`},
+{c:1,k:3,t:'Die Überraschung',pt:'A surpresa',s:`Nina traut ihren Ohren nicht.|Nina não acredita no que ouve.
+— Paul? Warum hast du dieses Telefon?|— Paul? Por que você está com este telefone?
+— Komm zum Bauernhof am Waldrand. Schnell!|— Venha ao sítio na beira da floresta. Rápido!
+Es ist schon dämmrig. Nina nimmt die Taschenlampe.|Já está escurecendo. Nina pega a lanterna.
+Vor dem Haus stehen viele Leute.|Na frente da casa há muitas pessoas.
+— Herzlichen Glückwunsch zum Geburtstag!|— Feliz aniversário!
+Alle klatschen. Auch Ninas Eltern sind da.|Todos aplaudem. Os pais de Nina também estão lá.
+Neben Paul steht das Wesen. Es ist ein Alpaka!|Ao lado de Paul está a criatura. É uma alpaca!
+— Das ist Schneeball. Er ist heute Morgen weggelaufen.|— Este é o Schneeball. Ele fugiu hoje de manhã.
+— Die Feier war geplant, aber das Alpaka nicht!|— A festa estava planejada, mas a alpaca não!
+Nina lacht und gibt Schneeball ein Butterbrot.|Nina ri e dá um sanduíche ao Schneeball.`,
+q:`Wo ist Paul?|Auf dem Bauernhof|In der Hütte|Im Hotel|Im Zug
+Was feiern die Leute?|Ninas Geburtstag|Weihnachten|Eine Hochzeit|Silvester
+Was ist das Wesen?|Ein Alpaka|Ein Bär|Ein Hund|Ninas Vater
+Was war nicht geplant?|Das Alpaka|Die Feier|Der Besuch der Eltern|Der Ausflug`,
+v:`sich nähern=aproximar-se;dämmrig=à meia-luz;der Verwandte=parente;um Hilfe bitten=pedir ajuda;die Taschenlampe=lanterna;das kommt mir spanisch vor=isso me parece estranho;der Waldrand=beira da floresta;weder … noch=nem … nem;zitternd=tremendo;anknipsen=acender (luz);einholen=alcançar;die Verkleidung=fantasia, disfarce;der Streich=pegadinha, travessura;renovieren=reformar;das Ferienhaus=casa de férias;klatschen=aplaudir;die Pause=pausa;der Bauernhof=sítio, fazenda;weglaufen=fugir;geplant=planejado;die Feier=festa;trauen=confiar;die Leute=pessoas;das Alpaka=alpaca`},
+{c:2,k:1,t:'Das Gold',pt:'O ouro',s:`Ottilie ist die jüngste Ritterin im Königreich.|Ottilie é a cavaleira mais jovem do reino.
+Heute steht sie im großen Saal der Burg.|Hoje ela está no grande salão do castelo.
+Die Königin trägt eine schwere Krone.|A rainha usa uma coroa pesada.
+— Ich habe eine Lieferung für meinen Bruder, sagt sie.|— Tenho uma entrega para o meu irmão, diz ela.
+Zwei Wächter bringen eine Kiste aus Holz.|Dois guardas trazem uma caixa de madeira.
+Auf der Kiste ist ein rotes Siegel.|Na caixa há um selo vermelho.
+— Ist das Gold? fragt Ottilie.|— Isso é ouro? pergunta Ottilie.
+— Es ist mehr wert als Gold. Mach sie nicht auf!|— Vale mais do que ouro. Não a abra!
+Der Weg ist lang und gefährlich.|O caminho é longo e perigoso.
+Auf dem Marktplatz kauft Ottilie Brot und Äpfel.|Na praça do mercado Ottilie compra pão e maçãs.
+Dann beginnt das Abenteuer.|Então começa a aventura.`,
+q:`Wer ist Ottilie?|Eine junge Ritterin|Die Königin|Eine Händlerin|Eine Bäuerin
+Für wen ist die Kiste?|Für den Bruder der Königin|Für den Wächter|Für Ottilie|Für den Bäcker
+Welche Farbe hat das Siegel?|Rot|Blau|Gold|Schwarz
+Was darf Ottilie nicht tun?|Die Kiste aufmachen|Äpfel kaufen|Brot essen|Allein reiten`,
+v:`der Ritter=cavaleiro;das Königreich=reino;der Marktplatz=praça do mercado;der Obsthändler=vendedor de frutas;der Zaubertrank=poção mágica;die Stärke=força;zubereiten=preparar (comida);die Zutat=ingrediente;berühmt=famoso;der Feind=inimigo;das Haupttor=portão principal;die Burg=castelo;der Wächter=guarda;das Siegel=selo, lacre;die Einladung=convite;der Saal=salão;misstrauisch=desconfiado;die Krone=coroa;die Lieferung=entrega;betrügen=enganar, trair;das Abenteuer=aventura;gefährlich=perigoso;begleiten=acompanhar;stehlen=roubar;aufmachen=abrir;wert=valioso, que vale`},
+{c:2,k:2,t:'Der Wald',pt:'A floresta',s:`Ottilie reitet durch einen stillen Wald.|Ottilie cavalga por uma floresta silenciosa.
+Kein Vogel singt. Nur der Wind bewegt die Äste.|Nenhum pássaro canta. Só o vento mexe os galhos.
+An einer Steinbrücke sitzt ein alter Soldat.|Junto a uma ponte de pedra está sentado um velho soldado.
+— Hier war vor vielen Jahren eine Schlacht, erzählt er.|— Aqui houve uma batalha há muitos anos, conta ele.
+— Zwei Geschwister haben um diese Quelle gekämpft.|— Dois irmãos lutaram por esta fonte.
+— War das unsere Königin? — Ja, und ihr Bruder.|— Foi a nossa rainha? — Sim, e o irmão dela.
+Seit dem Krieg sprechen sie nicht mehr miteinander.|Desde a guerra eles não se falam mais.
+Ottilie schaut die Kiste an. Was ist das Geheimnis?|Ottilie olha para a caixa. Qual é o segredo?
+In der Nacht will ein Dieb die Kiste stehlen.|À noite um ladrão quer roubar a caixa.
+Das Pferd ist wach und wird laut.|O cavalo está acordado e faz barulho.
+Der Dieb bekommt Angst und läuft weg.|O ladrão fica com medo e foge.`,
+q:`Wo sitzt der alte Soldat?|An einer Steinbrücke|In der Burg|Auf dem Markt|Im Baum
+Worum haben die Geschwister gekämpft?|Um eine Quelle|Um ein Pferd|Um eine Krone|Um Brot
+Wer will die Kiste stehlen?|Ein Dieb|Der Soldat|Die Königin|Der Bruder
+Wer hilft Ottilie in der Nacht?|Das Pferd|Der Wächter|Ein Vogel|Niemand`,
+v:`der Wald=floresta;bevorstehen=estar por vir;das Ungeheuer=monstro;die Steinbrücke=ponte de pedra;ähnlich=parecido;die Schlacht=batalha;sich vertrauen=confiar um no outro;das Tageslicht=luz do dia;der Ast=galho;stattfinden=acontecer, realizar-se;die Quelle=fonte, nascente;friedlich=pacífico;schweigen=calar-se;verleihen=conceder, emprestar;die Zauberkraft=poder mágico;reiten=cavalgar;der Soldat=soldado;baden=tomar banho;übrigbleiben=sobrar;das Geheimnis=segredo;beunruhigen=inquietar;gut vorankommen=avançar bem;zufrieden=satisfeito;der Dieb=ladrão;kämpfen=lutar;die Angst=medo;wach=acordado`},
+{c:2,k:3,t:'Das Geheimnis',pt:'O segredo',s:`Am dritten Tag sieht Ottilie die Felder des Königs.|No terceiro dia Ottilie vê os campos do rei.
+Die Bauern sind besorgt. Es hat lange nicht geregnet.|Os camponeses estão preocupados. Faz tempo que não chove.
+Der König wartet schon am Tor.|O rei já espera no portão.
+— Was schickt mir meine Schwester? Einen neuen Krieg?|— O que minha irmã me manda? Uma nova guerra?
+Ottilie überreicht ihm die Kiste.|Ottilie lhe entrega a caixa.
+Der König öffnet sie langsam.|O rei a abre devagar.
+Darin liegen Samen und ein kurzer Brief.|Dentro há sementes e uma carta curta.
+— Mein Volk hat genug Weizen. Nimm diese Samen.|— Meu povo tem trigo suficiente. Aceite estas sementes.
+— Ich will keinen Krieg mehr. Komm nach Hause.|— Não quero mais guerra. Volte para casa.
+Der König weint und lacht zugleich.|O rei chora e ri ao mesmo tempo.
+— Das ist wirklich mehr wert als Gold, sagt Ottilie.|— Isso vale mesmo mais do que ouro, diz Ottilie.`,
+q:`Warum sind die Bauern besorgt?|Es hat nicht geregnet|Es ist Krieg|Sie haben kein Pferd|Es ist zu kalt
+Was ist in der Kiste?|Samen und ein Brief|Gold|Eine Krone|Ein Zaubertrank
+Was will die Königin?|Frieden|Krieg|Mehr Gold|Ein neues Schloss
+Was macht der König am Ende?|Er weint und lacht|Er schläft|Er kämpft|Er läuft weg`,
+v:`der Hang=encosta;der Bauer=agricultor;das Feld=campo;schicken=enviar;nichts Schlimmes=nada grave;Keine Sorge!=Não se preocupe!;besorgt=preocupado;bekannt vorkommen=parecer conhecido;vereinen=unir;abladen=descarregar;Du hast es geschafft!=Você conseguiu!;überreichen=entregar;Angst bekommen=ficar com medo;fortfahren=continuar;belügen=mentir para;der Frieden=paz;bewahren=preservar;brüllen=berrar, rugir;der Samen=semente;der Weizen=trigo;das Volk=povo;öffnen=abrir;der Brief=carta;zugleich=ao mesmo tempo;weinen=chorar`},
+{c:3,k:1,t:'Die Piratengeschichte',pt:'A história de piratas',s:`Emma repariert Uhren in einer kleinen Werkstatt in Lübeck.|Emma conserta relógios numa pequena oficina em Lübeck.
+Nach der Arbeit geht sie gern zum Hafen.|Depois do trabalho ela gosta de ir ao porto.
+Eines Abends findet sie eine uralte Uhr im Sand.|Certa noite ela encontra um relógio antiquíssimo na areia.
+Seltsam: Die Zeiger laufen rückwärts.|Estranho: os ponteiros andam para trás.
+Ihr Freund Jan kennt viele Geschichten über Piraten.|O amigo dela, Jan, conhece muitas histórias de piratas.
+— Diese Uhr hat magische Kräfte, sagt er.|— Este relógio tem poderes mágicos, diz ele.
+— So ein Quatsch! antwortet Emma.|— Que bobagem! responde Emma.
+Sie nimmt ihr Werkzeug und öffnet die Uhr.|Ela pega as ferramentas e abre o relógio.
+Plötzlich wird es im Zimmer dunkel.|De repente o quarto fica escuro.
+Emma und Jan hören das Meer und laute Stimmen.|Emma e Jan ouvem o mar e vozes altas.
+Sie sind nicht mehr in Lübeck.|Eles não estão mais em Lübeck.`,
+q:`Was macht Emma beruflich?|Sie repariert Uhren|Sie verkauft Fisch|Sie schreibt Bücher|Sie fährt Taxi
+Wo findet sie die Uhr?|Im Sand|In der Werkstatt|Auf einem Schiff|Bei Jan
+Was ist seltsam an der Uhr?|Die Zeiger laufen rückwärts|Sie ist neu|Sie spricht|Sie hat keine Zeiger
+Was passiert, als Emma die Uhr öffnet?|Es wird dunkel|Es regnet|Jan schläft ein|Nichts`,
+v:`der Pirat=pirata;der Uhrmacher=relojoeiro;die Werkstatt=oficina;der Schritt=passo;der Hafen=porto;überwachen=vigiar;uralt=antiquíssimo;das Werkzeug=ferramenta;das Nebenzimmer=quarto ao lado;handeln von=tratar de (assunto);magische Kräfte=poderes mágicos;der Quatsch=bobagem;stehlen=roubar;die Spur=rastro;stämmig=robusto;der Schatten=sombra;einholen=alcançar;stoßen=empurrar;seltsam=estranho;die Kleidung=roupa;im Auge behalten=ficar de olho;der Sand=areia;der Zeiger=ponteiro;rückwärts=para trás;die Stimme=voz`},
+{c:3,k:2,t:'Die Karibik',pt:'O Caribe',s:`Die Sonne scheint und das Wasser ist hellblau.|O sol brilha e a água é azul-clara.
+— Wo sind wir? — In der Karibik, glaube ich!|— Onde estamos? — No Caribe, eu acho!
+Am Strand stehen viele Zelte.|Na praia há muitas barracas.
+Die Piraten sind beschäftigt. Sie laden Kanonen auf ein Schiff.|Os piratas estão ocupados. Eles carregam canhões num navio.
+Die Kapitänin heißt Rosa und ist sehr wütend.|A capitã se chama Rosa e está muito brava.
+— Wer hat meine Uhr berührt?|— Quem tocou no meu relógio?
+Emma versteckt die Uhr in ihrer Tasche.|Emma esconde o relógio no bolso.
+— Wir haben keine Ahnung! lügt Jan.|— Não fazemos ideia! mente Jan.
+— Ohne die Uhr kann ich nicht nach Hause zurückkehren, sagt Rosa.|— Sem o relógio não posso voltar para casa, diz Rosa.
+Emma ist überrascht. — Woher kommst du denn?|Emma fica surpresa. — Mas de onde você é?
+— Aus Lübeck, aus dem Jahr 2026!|— De Lübeck, do ano de 2026!`,
+q:`Was steht am Strand?|Viele Zelte|Ein Hotel|Autos|Eine Kirche
+Was laden die Piraten auf das Schiff?|Kanonen|Uhren|Bücher|Tiere
+Wie ist Rosa?|Wütend|Müde|Glücklich|Krank
+Woher kommt Rosa?|Aus Lübeck|Aus Spanien|Aus Brasilien|Aus der Karibik`,
+v:`beschäftigt=ocupado;berühmt=famoso;bewachen=vigiar, guardar;wütend=furioso;verändern=mudar, alterar;das kommt nicht in Frage=nem pensar;berühren=tocar;das Lager=acampamento;loslassen=soltar;jubeln=vibrar, festejar;die Schlacht=batalha;das Zelt=barraca;benutzen=usar;Bescheid wissen=estar por dentro;angreifen=atacar;besiegen=derrotar;der Donner=trovão;die Kanone=canhão;keine Ahnung haben=não fazer ideia;zurückkehren=voltar;eine Lösung finden=achar uma solução;die Karibik=Caribe;der Strand=praia;das Schiff=navio;laden=carregar;die Kapitänin=capitã`},
+{c:3,k:3,t:'Der Raub',pt:'O roubo',s:`In der Nacht ist die Uhr plötzlich weg.|À noite o relógio some de repente.
+— Das ist ein Raub! ruft Emma.|— Isso é um roubo! grita Emma.
+Alle sind misstrauisch. Wer lügt?|Todos estão desconfiados. Quem está mentindo?
+Da sieht Jan oben auf dem Mast einen Papagei.|Então Jan vê um papagaio no alto do mastro.
+Er hält die Uhr im Schnabel!|Ele segura o relógio no bico!
+Emma wirft ihm ein Stück Brot zu.|Emma joga um pedaço de pão para ele.
+Der Papagei fängt das Brot und lässt die Uhr fallen.|O papagaio pega o pão e deixa o relógio cair.
+Rosa fängt sie mit einer Hand.|Rosa o pega com uma só mão.
+— Unglaublich! Schnell, stell die Uhr um!|— Incrível! Rápido, acerte o relógio!
+Alle drei berühren die Uhr und schließen die Augen.|Os três tocam no relógio e fecham os olhos.
+Als sie die Augen öffnen, stehen sie im Hafen von Lübeck.|Quando abrem os olhos, estão no porto de Lübeck.
+Nur der Papagei ist jetzt auch da.|Só que agora o papagaio também está lá.`,
+q:`Wer hat die Uhr gestohlen?|Ein Papagei|Jan|Rosa|Ein Soldat
+Was wirft Emma dem Papagei zu?|Brot|Fisch|Einen Stein|Geld
+Wer fängt die Uhr?|Rosa|Emma|Jan|Niemand
+Wo sind sie am Ende?|In Lübeck|In der Karibik|In Hamburg|Auf dem Schiff`,
+v:`der Raub=roubo;das Ruder=leme, remo;das Prachtstück=joia, preciosidade;unglaublich=inacreditável;auffallen=chamar a atenção;die Wolke=nuvem;einfallen=vir à cabeça;der Horizont=horizonte;zögern=hesitar;vorhaben=pretender, planejar;misstrauisch=desconfiado;lügen=mentir;umstellen=ajustar, trocar;schießen=atirar;einschlagen=atingir, bater;werfen=jogar, lançar;fangen=pegar, agarrar;eingreifen=intervir;die Bedingung=condição;zerstören=destruir;der Reparaturauftrag=ordem de conserto;der Papagei=papagaio;der Schnabel=bico;der Mast=mastro;fallen=cair;schließen=fechar`},
+{c:4,k:1,t:'Zahlen',pt:'Números',s:`Jonas findet im Keller eine alte, staubige Truhe.|Jonas encontra no porão um baú velho e empoeirado.
+Sie gehörte seiner Großmutter Helga.|Ele era da avó dele, Helga.
+Das Schloss hat drei Zahlen, aber alle fehlen.|A fechadura tem três números, mas faltam todos.
+Neben der Truhe liegt ein Brief.|Ao lado do baú há uma carta.
+— Lieber Jonas, drei Freunde kennen je eine Zahl.|— Querido Jonas, três amigos sabem um número cada um.
+Der erste Freund heißt Otto und wohnt in München.|O primeiro amigo se chama Otto e mora em Munique.
+Jonas spart nicht lange und kauft eine Fahrkarte.|Jonas não fica economizando e compra uma passagem.
+Otto hat einen langen Bart und liest im Park Zeitung.|Otto tem uma barba longa e lê jornal no parque.
+— Helga! Natürlich erinnere ich mich an sie!|— Helga! Claro que me lembro dela!
+Er holt ein Taschentuch aus der Jacke.|Ele tira um lenço da jaqueta.
+Auf dem Taschentuch steht eine Sieben.|No lenço está um sete.`,
+q:`Wo findet Jonas die Truhe?|Im Keller|Im Garten|In München|Im Park
+Wem gehörte die Truhe?|Seiner Großmutter|Otto|Seinem Vater|Einem Nachbarn
+Was macht Otto im Park?|Er liest Zeitung|Er schläft|Er spielt Schach|Er isst
+Welche Zahl steht auf dem Taschentuch?|Sieben|Drei|Null|Neun`,
+v:`die Truhe=baú;die Zahl=número;reisen=viajar;die Gegend=região, área;die Mission=missão;sparen=economizar;Geld ausgeben=gastar dinheiro;erfüllen=cumprir, realizar;der Bart=barba;die Grünfläche=área verde;die Zeitung=jornal;staubig=empoeirado;die Null=zero;fehlen=faltar;der Gegenstand=objeto;sich unterhalten=conversar;ordentlich=arrumado;aufbewahren=guardar;das Taschentuch=lenço;die Halskette=colar;der Brief=carta;die Nordsee=Mar do Norte;gehören=pertencer;das Schloss=fechadura, palácio;sich erinnern=lembrar-se;der Keller=porão`},
+{c:4,k:2,t:'Sylt',pt:'Sylt',s:`Die zweite Freundin wohnt auf der Insel Sylt.|A segunda amiga mora na ilha de Sylt.
+Jonas fährt mit dem Zug über das Meer.|Jonas vai de trem por cima do mar.
+Am Strand ist es windig und kalt.|Na praia está ventando e frio.
+Das Haus von Frau Petersen ist riesig.|A casa da senhora Petersen é enorme.
+Jonas klingelt. Ein Gärtner öffnet das Tor.|Jonas toca a campainha. Um jardineiro abre o portão.
+Frau Petersen trägt eine rote Sonnenbrille.|A senhora Petersen usa óculos de sol vermelhos.
+— Komm herein! Möchtest du Tee und Kuchen?|— Entre! Quer chá e bolo?
+Sie folgen der Treppe in ein helles Zimmer.|Eles seguem a escada até um quarto claro.
+In einem Kästchen liegt ein altes Foto.|Numa caixinha há uma foto antiga.
+Helga und Frau Petersen haben zusammen eine Firma gegründet.|Helga e a senhora Petersen fundaram uma empresa juntas.
+Auf dem Foto steht eine Zwei.|Na foto está um dois.
+Jonas verabschiedet sich. Er ist nah am Ziel.|Jonas se despede. Ele está perto do objetivo.`,
+q:`Was ist Sylt?|Eine Insel|Ein Fluss|Ein Berg|Ein Hotel
+Wer öffnet das Tor?|Ein Gärtner|Frau Petersen|Otto|Ein Taxifahrer
+Was liegt im Kästchen?|Ein Foto|Ein Ring|Ein Schlüssel|Geld
+Was haben die zwei Frauen gegründet?|Eine Firma|Eine Schule|Einen Klub|Ein Restaurant`,
+v:`der Strand=praia;der Taxifahrer=taxista;teuer aussehen=parecer caro;der Gärtner=jardineiro;klingeln=tocar a campainha;einstecken=pôr no bolso;die Sonnenbrille=óculos de sol;das Garagentor=portão da garagem;die Fernbedienung=controle remoto;folgen=seguir;riesig=enorme;eingerichtet=mobiliado;gründen=fundar;die Treppe=escada;geschmackvoll=de bom gosto;das Tablett=bandeja;ungeduldig=impaciente;das Ziel=objetivo, destino;betreten=entrar em;das Gebäude=prédio;das Kunstwerk=obra de arte;das Kästchen=caixinha;auf keinen Fall=de jeito nenhum;sich verabschieden=despedir-se;die Insel=ilha;windig=com vento`},
+{c:4,k:3,t:'Die Antwort',pt:'A resposta',s:`Der dritte Freund lebt in Berlin und ist Künstler.|O terceiro amigo mora em Berlim e é artista.
+Jonas muss zweimal umsteigen.|Jonas precisa fazer baldeação duas vezes.
+Am Bahnhof beschreibt ihm eine Frau den Weg.|Na estação, uma mulher lhe explica o caminho.
+Mitten im Raum steht ein blauer Stuhl.|No meio da sala há uma cadeira azul.
+— Den hat Helga gemalt, sagt der Künstler stolz.|— Foi a Helga que pintou, diz o artista com orgulho.
+Unter dem Stuhl findet Jonas eine Null.|Embaixo da cadeira Jonas encontra um zero.
+Zu Hause stellt er die Zahlen ein: sieben, zwei, null.|Em casa ele ajusta os números: sete, dois, zero.
+Seine Hände zittern. Die Truhe geht auf.|As mãos dele tremem. O baú se abre.
+Darin sind drei Tassen und noch ein Brief.|Dentro há três xícaras e mais uma carta.
+— Jetzt kennst du meine besten Freunde.|— Agora você conhece meus melhores amigos.
+— Lade sie zum Kaffee ein. Das ist mein Geschenk.|— Convide-os para um café. Este é o meu presente.`,
+q:`Was ist der dritte Freund von Beruf?|Künstler|Arzt|Gärtner|Lehrer
+Wo ist die dritte Zahl?|Unter dem Stuhl|Auf einem Foto|Im Ring|Am Bahnhof
+Wie ist die richtige Kombination?|7 – 2 – 0|2 – 7 – 0|7 – 0 – 2|0 – 2 – 7
+Was ist in der Truhe?|Tassen und ein Brief|Gold|Nichts|Alte Bücher`,
+v:`der Bahnhof=estação de trem;umsteigen=fazer baldeação;aufwachen=acordar;die Kunst=arte;sich konzentrieren=concentrar-se;die Karte=mapa, cartão;der Fluss=rio;markieren=marcar;den Weg beschreiben=explicar o caminho;gesund=saudável;mieten=alugar;der Ring=anel;duzen=tratar por “du”;erfahren=ficar sabendo;das Regal=estante;mitten im Raum=no meio da sala;adoptiert=adotado;zittern=tremer;der Unfall=acidente;die Geburt=nascimento;liebevoll=carinhoso;der Künstler=artista;stolz=orgulhoso;die Tasse=xícara;das Geschenk=presente;die Antwort=resposta`},
+{c:5,k:1,t:'Neue Länder',pt:'Novas terras',s:`Runa lebt in einem kleinen Dorf zwischen zwei Bergen.|Runa mora num pequeno vilarejo entre duas montanhas.
+Die Menschen hier sind Wikinger.|As pessoas aqui são vikings.
+Runas Vater ist Bauer. Er baut Getreide an.|O pai de Runa é agricultor. Ele cultiva cereais.
+Runa aber liebt das Meer und Karten.|Mas Runa ama o mar e os mapas.
+Jeden Abend zeichnet sie Inseln, die sie nicht kennt.|Toda noite ela desenha ilhas que não conhece.
+Der Winter steht vor der Tür und es gibt wenig Fleisch.|O inverno está chegando e há pouca carne.
+Der Häuptling ruft alle zu einer Versammlung.|O chefe chama todos para uma reunião.
+Er ist streng, aber alle haben Respekt vor ihm.|Ele é severo, mas todos o respeitam.
+— Wir brauchen neues, fruchtbares Land, sagt er.|— Precisamos de terra nova e fértil, diz ele.
+— Wer kennt den Weg nach Westen?|— Quem conhece o caminho para o oeste?
+Runa hebt langsam die Hand.|Runa levanta a mão devagar.`,
+q:`Wo liegt das Dorf?|Zwischen zwei Bergen|Auf einer Insel|In der Wüste|Im Wald
+Was liebt Runa?|Das Meer und Karten|Die Jagd|Getreide|Den Winter
+Was braucht das Dorf?|Neues Land|Einen König|Mehr Schiffe|Bücher
+Was macht Runa am Ende?|Sie hebt die Hand|Sie geht weg|Sie weint|Sie schläft ein`,
+v:`unbekannt=desconhecido;der Berg=montanha;fruchtbar=fértil;das Territorium=território;das Dorf=vilarejo;markant=marcante;die Jagd=caça;der Kundschafter=batedor, explorador;unterwegs=a caminho;Respekt haben=ter respeito;der Häuptling=chefe;streng=severo;das Gesetz=lei;die Regel=regra;schicken=enviar;erlegen=abater (caça);das Fleisch=carne;anbauen=cultivar;das Getreide=cereais;vor der Tür stehen=estar às portas;die Versammlung=reunião, assembleia;die Statue=estátua;der Wikinger=viking;zeichnen=desenhar;brauchen=precisar;der Westen=oeste`},
+{c:5,k:2,t:'Das Meer',pt:'O mar',s:`Die Schiffbauer arbeiten drei Monate lang.|Os construtores de navios trabalham por três meses.
+Im Frühling sticht das Schiff in See.|Na primavera o navio parte para o mar.
+Runa verabschiedet sich von ihrem Vater.|Runa se despede do pai.
+Am Anfang ist die Stimmung sehr gut.|No começo o clima a bordo é muito bom.
+Die Mannschaft rudert und singt.|A tripulação rema e canta.
+Dann kommt ein schwerer Sturm.|Depois vem uma tempestade forte.
+Das Schiff verliert den Kurs.|O navio perde o rumo.
+Nach vier Wochen gibt es fast kein Wasser mehr.|Depois de quatro semanas quase não há mais água.
+Viele zweifeln an Runa und ihrer Karte.|Muitos duvidam de Runa e do mapa dela.
+Aber am Morgen sieht sie einen Vogel am Horizont.|Mas de manhã ela vê um pássaro no horizonte.
+— Wo Vögel sind, ist auch Land!|— Onde há pássaros, também há terra!
+Runa lächelt. Land in Sicht!|Runa sorri. Terra à vista!`,
+q:`Wann fährt das Schiff los?|Im Frühling|Im Winter|Im Herbst|Im Sommer
+Was passiert nach dem Anfang?|Ein Sturm kommt|Ein Dieb kommt|Es schneit|Das Schiff brennt
+Was fehlt nach vier Wochen?|Wasser|Holz|Wind|Eine Karte
+Was sieht Runa am Horizont?|Einen Vogel|Ein Schiff|Einen Wal|Feuer`,
+v:`die Erkundung=exploração;die Vorbereitung=preparação;in See stechen=zarpar;der Schiffbauer=construtor de navios;der Krieger=guerreiro;Kurs nehmen=tomar o rumo;die Stimmung=clima, ânimo;Land in Sicht=terra à vista;der Vogel=pássaro;zweifeln=duvidar;der Anführer=líder;die Mannschaft=tripulação, time;das Stück Stoff=pedaço de tecido;die Zeichnung=desenho;rudern=remar;der Sturm=tempestade;der Horizont=horizonte;aufwachen=acordar;lächeln=sorrir;anlegen=atracar;der Vorrat=provisão, estoque;der Kurs=rumo, curso;der Anfang=começo;das Meer=mar;sich verabschieden=despedir-se`},
+{c:5,k:3,t:'Die Entscheidung',pt:'A decisão',s:`Das neue Land ist grün und still.|A nova terra é verde e silenciosa.
+Die Wikinger überqueren einen Fluss und einen Hügel.|Os vikings atravessam um rio e uma colina.
+Dahinter liegt ein Dorf mit runden Hütten.|Atrás dela há um vilarejo com cabanas redondas.
+Ein Mann hebt die Waffe, aber Runa hebt die leere Hand.|Um homem levanta a arma, mas Runa levanta a mão vazia.
+— Wir tun euch nichts, sagt sie langsam.|— Não vamos fazer mal a vocês, diz ela devagar.
+Die Dorfbewohner bieten ihnen Fisch und Wasser an.|Os moradores lhes oferecem peixe e água.
+Die Wikinger nehmen das Essen dankbar an.|Os vikings aceitam a comida, agradecidos.
+Nach einem Monat müssen sie eine Entscheidung treffen.|Depois de um mês eles precisam tomar uma decisão.
+Bleiben oder zurückfahren?|Ficar ou voltar?
+Die Hälfte der Mannschaft will nach Hause.|Metade da tripulação quer ir para casa.
+Runa bleibt. Sie zeichnet die erste Karte vom neuen Land.|Runa fica. Ela desenha o primeiro mapa da nova terra.
+Ihr Vater bekommt ein Jahr später einen Brief mit dieser Karte.|Um ano depois o pai dela recebe uma carta com esse mapa.`,
+q:`Was liegt hinter dem Hügel?|Ein Dorf|Das Meer|Eine Burg|Ein Schiff
+Wie sind die Dorfbewohner?|Freundlich|Böse|Krank|Arm
+Wer will nach Hause?|Die Hälfte der Mannschaft|Runa|Alle|Niemand
+Was zeichnet Runa?|Eine Karte|Ein Tier|Ihren Vater|Ein Schiff`,
+v:`die Entscheidung=decisão;aufstehen=levantar-se;der Zweifel=dúvida;die Erschöpfung=exaustão;riskieren=arriscar;die Waffe=arma;überqueren=atravessar;der Hügel=colina;die Hand heben=levantar a mão;dunkel=escuro;folgen=seguir;der Dorfbewohner=morador do vilarejo;die Hütte=cabana;Wir tun euch nichts.=Não vamos fazer mal a vocês.;anbieten=oferecer;annehmen=aceitar;die Krankheit=doença;eine Entscheidung treffen=tomar uma decisão;überleben=sobreviver;beschädigen=danificar;gründen=fundar;die Hälfte=metade;dankbar=agradecido;rund=redondo;bleiben=ficar;leer=vazio`},
+{c:6,k:1,t:'Das Ereignis',pt:'O acontecimento',s:`Mia ist Projektleiterin und hat nie Zeit.|Mia é gerente de projetos e nunca tem tempo.
+Am Samstag grillt sie endlich mit Freunden am Fluss.|No sábado ela finalmente faz churrasco com amigos no rio.
+Ihr Chef ruft trotzdem dreimal an.|Mesmo assim o chefe dela liga três vezes.
+Mia geht ein paar Schritte weg und telefoniert.|Mia se afasta alguns passos e fala ao telefone.
+Hinter einem Baum liegt ein seltsamer Hut.|Atrás de uma árvore há um chapéu estranho.
+Sie setzt ihn auf. Er passt genau.|Ela o coloca. Serve certinho.
+— Schaut mal, mein neuer Hut! ruft sie.|— Olhem só, meu chapéu novo! grita ela.
+Aber niemand sieht sie an.|Mas ninguém olha para ela.
+— Wo ist Mia? Sie war doch gerade noch hier, sagt Tom.|— Cadê a Mia? Ela estava aqui agora mesmo, diz Tom.
+Mia winkt direkt vor seinem Gesicht. Nichts!|Mia acena bem na frente do rosto dele. Nada!
+Sie ist unsichtbar.|Ela está invisível.`,
+q:`Was ist Mia von Beruf?|Projektleiterin|Kellnerin|Ärztin|Lehrerin
+Was machen die Freunde am Samstag?|Sie grillen|Sie arbeiten|Sie schwimmen|Sie reisen
+Was findet Mia?|Einen Hut|Einen Ring|Ein Handy|Eine Brille
+Was passiert mit Mia?|Sie wird unsichtbar|Sie schläft ein|Sie wird krank|Sie fliegt`,
+v:`unsichtbar=invisível;verheiratet=casado;die Projektleiterin=gerente de projetos;das Gehalt=salário;verdienen=ganhar (dinheiro), merecer;grillen=fazer churrasco;die Grillkohle=carvão;anzünden=acender (fogo);ausruhen=descansar;es dauert nicht lange=não demora;das Gespräch=conversa;beenden=terminar;der Gegenstand=objeto;anfassen=pegar, tocar;erlöschen=apagar-se;winken=acenar;sich anstrengen=esforçar-se;übertreiben=exagerar;unterstützen=apoiar;das schlechte Gewissen=peso na consciência;belauschen=escutar escondido;der Schrott=sucata;überlegen=refletir;das Ereignis=acontecimento;der Hut=chapéu;aufsetzen=pôr (chapéu, óculos);trotzdem=mesmo assim`},
+{c:6,k:2,t:'Die Lüge',pt:'A mentira',s:`Mia geht unsichtbar durch die Stadt.|Mia anda invisível pela cidade.
+In einem Café nimmt sie ein Stück Kuchen. Niemand merkt es.|Num café ela pega uma fatia de bolo. Ninguém percebe.
+Dann geht sie ins Büro in der vierten Etage.|Depois ela vai ao escritório no quarto andar.
+Ihr Kollege Ralf spricht gerade mit dem Chef.|O colega dela, Ralf, está falando com o chefe.
+— Das Projekt war allein meine Idee, sagt er.|— O projeto foi ideia só minha, diz ele.
+— Dafür möchte ich eine Gehaltserhöhung.|— Por isso quero um aumento de salário.
+Das ist eine Lüge! Es war Mias Idee.|Isso é mentira! A ideia foi da Mia.
+Mia holt leise ihre Unterlagen und Notizen.|Mia busca os documentos e anotações sem fazer barulho.
+Sie legt alles auf den Schreibtisch vom Chef.|Ela põe tudo em cima da mesa do chefe.
+Der Chef blättert und wird rot.|O chefe folheia e fica vermelho.
+— Ralf, hier steht überall Mias Name!|— Ralf, aqui está o nome da Mia em todo lugar!`,
+q:`Was nimmt Mia im Café?|Kuchen|Geld|Kaffee|Eine Zeitung
+In welcher Etage ist das Büro?|In der vierten|In der ersten|In der dritten|In der zehnten
+Was will Ralf?|Eine Gehaltserhöhung|Urlaub|Ein neues Büro|Einen Hut
+Wessen Idee war das Projekt?|Mias Idee|Ralfs Idee|Toms Idee|Die Idee vom Chef`,
+v:`die Lüge=mentira;spazieren gehen=passear a pé;berühren=tocar;der Eingang=entrada;der Mitarbeiter=funcionário, colega;die Etage=andar;das Unternehmen=empresa;zufrieden=satisfeito;der Umsatz=faturamento;der Gewinn=lucro;besonders=especialmente;die Gehaltserhöhung=aumento de salário;verlangen=exigir;schade=pena;der Schreibtisch=escrivaninha;die Unterlagen=documentos;kalkulieren=calcular;teuer=caro;blättern=folhear;die Notiz=anotação;das Wohnzimmer=sala de estar;weinen=chorar;das Büro=escritório;die Idee=ideia;merken=perceber;leise=baixinho, em silêncio`},
+{c:6,k:3,t:'Der Gegenstand',pt:'O objeto',s:`Am Abend will Mia den Hut abnehmen, aber es geht nicht.|À noite Mia quer tirar o chapéu, mas não consegue.
+Inzwischen suchen alle nach ihr.|Enquanto isso, todos a procuram.
+Ihr Mann steht weinend am Ufer.|O marido dela está na margem, chorando.
+— Sie kann sich doch nicht in Luft auflösen!|— Ela não pode ter sumido no ar!
+Mia spürt ein Kribbeln im ganzen Körper.|Mia sente um formigamento no corpo todo.
+Sie kommt näher und küsst ihn vorsichtig.|Ela chega mais perto e o beija com cuidado.
+In diesem Moment fällt der Hut ins Wasser.|Nesse momento o chapéu cai na água.
+— Mia! Wo bist du gewesen?|— Mia! Onde você estava?
+Sie holt tief Luft. — Das glaubt mir niemand.|Ela respira fundo. — Ninguém vai acreditar em mim.
+Das Telefon klingelt. Es ist der Chef.|O telefone toca. É o chefe.
+Mia schaltet das Handy aus und lächelt.|Mia desliga o celular e sorri.
+— Heute bin ich für ihn unsichtbar.|— Hoje eu sou invisível para ele.`,
+q:`Was kann Mia nicht abnehmen?|Den Hut|Den Ring|Die Brille|Die Jacke
+Wo steht ihr Mann?|Am Ufer|Im Büro|Zu Hause|Im Café
+Wohin fällt der Hut?|Ins Wasser|Ins Gras|Ins Feuer|Auf den Tisch
+Was macht Mia mit dem Handy?|Sie schaltet es aus|Sie wirft es weg|Sie ruft den Chef an|Sie verkauft es`,
+v:`der Busch=arbusto;das Ufer=margem (de rio);auftauchen=aparecer;sich in Luft auflösen=sumir no ar;unglaublich=inacreditável;nachsehen=verificar;erkennen=reconhecer;näher kommen=aproximar-se;die Zauberei=magia;spüren=sentir;das Kribbeln=formigamento;der Zweifel=dúvida;der Beweis=prova;zugleich=ao mesmo tempo;küssen=beijar;inzwischen=enquanto isso;tief Luft holen=respirar fundo;offensichtlich=evidentemente;für verrückt halten=achar (alguém) louco;abnehmen=tirar, atender, emagrecer;vorsichtig=com cuidado;ausschalten=desligar;der Körper=corpo;glauben=acreditar, achar;das Verschwinden=desaparecimento`},
+{c:7,k:1,t:'Zwei Imperien',pt:'Dois impérios',s:`Im Jahr 2500 gibt es zwei große Imperien: Erde und Mars.|No ano de 2500 há dois grandes impérios: a Terra e Marte.
+Seit zwanzig Jahren führen sie Krieg.|Há vinte anos eles estão em guerra.
+Niemand weiß mehr, warum.|Ninguém mais sabe por quê.
+Lea wohnt allein auf einem Bauernhof.|Lea mora sozinha num sítio.
+Eines Nachts fliegt etwas Helles durch das All.|Certa noite algo brilhante voa pelo espaço.
+Es landet mitten in ihrem Maisfeld.|Aquilo pousa bem no meio do milharal dela.
+— Ist das ein Angriff? denkt Lea.|— Será um ataque? pensa Lea.
+Es ist eine kleine, silberne Kapsel.|É uma cápsula pequena e prateada.
+Die Tür ist offen und warmes Licht kommt heraus.|A porta está aberta e sai uma luz quente.
+Darin liegt ein Mädchen. Es ist bewusstlos.|Lá dentro está uma menina. Ela está inconsciente.
+Lea trägt das Kind ins Haus und ruft die Regierung nicht an.|Lea leva a criança para dentro de casa e não liga para o governo.`,
+q:`Wie lange dauert der Krieg schon?|Zwanzig Jahre|Zwei Jahre|Hundert Jahre|Einen Monat
+Wo landet die Kapsel?|Im Maisfeld|In der Stadt|Im Meer|Auf dem Dach
+Wer liegt in der Kapsel?|Ein Mädchen|Ein Soldat|Ein Hund|Niemand
+Wen ruft Lea nicht an?|Die Regierung|Ihre Mutter|Den Nachbarn|Den Bäcker`,
+v:`die Kapsel=cápsula;das Imperium=império;der Frieden=paz;die Gemeinschaft=comunidade;die Bevölkerung=população;Krieg führen=travar guerra;die Regierung=governo;wählen=eleger, escolher;siegen=vencer;vertrauen=confiar;angreifen=atacar;wütend=furioso;der Bauernhof=sítio, fazenda;der Angriff=ataque;seltsam=estranho;offen=aberto;bewusstlos=inconsciente;das All=espaço (sideral);das Raumschiff=nave espacial;traurig=triste;der Kuchen=bolo;einrichten=mobiliar, montar;aufwachen=acordar;die Erde=Terra;der Mars=Marte;silbern=prateado;das Licht=luz;das Maisfeld=milharal`},
+{c:7,k:2,t:'Das Mädchen',pt:'A menina',s:`Am Morgen wacht das Mädchen auf und schreit.|De manhã a menina acorda e grita.
+— Keine Angst. Ich tue dir nichts, sagt Lea.|— Não tenha medo. Não vou te fazer mal, diz Lea.
+Das Mädchen schaut aus dem Fenster auf das Feld.|A menina olha pela janela para o campo.
+— Alles ist grün! Bei uns ist alles rot.|— Tudo é verde! Lá em casa é tudo vermelho.
+Sie heißt Suri und kommt vom Mars.|Ela se chama Suri e vem de Marte.
+Lea ist geduldig und kocht ihr eine Suppe.|Lea é paciente e faz uma sopa para ela.
+— Warum bist du von zu Hause weggelaufen?|— Por que você fugiu de casa?
+Suri seufzt. — Die Erwachsenen reden nur vom Krieg.|Suri suspira. — Os adultos só falam da guerra.
+— Ich wollte den Feind einmal selbst sehen.|— Eu queria ver o inimigo com meus próprios olhos.
+— Und? fragt Lea. Wie ist der Feind?|— E aí? pergunta Lea. Como é o inimigo?
+Suri ist ein bisschen verlegen.|Suri fica um pouco sem jeito.
+— Er kocht sehr gute Suppe.|— Ele faz uma sopa muito boa.`,
+q:`Woher kommt Suri?|Vom Mars|Vom Mond|Aus Berlin|Aus der Stadt
+Was kocht Lea?|Suppe|Fisch|Eier|Reis
+Was wollte Suri sehen?|Den Feind|Das Meer|Ihren Vater|Den Regen
+Wie ist Lea?|Geduldig|Streng|Wütend|Faul`,
+v:`die Aufgabe=tarefa, função;betreten=entrar em;schreien=gritar;untersuchen=examinar;müde=cansado;das Medikament=remédio;das Fenster=janela;das Feld=campo;in der Nähe=por perto;der Betreuer=cuidador;weglaufen=fugir;verlegen=sem jeito, envergonhado;frische Luft=ar fresco;seufzen=suspirar;der Feind=inimigo;herausfinden=descobrir;geduldig=paciente;befehlen=ordenar;der Spion=espião;den Kopf schütteln=balançar a cabeça;das Mädchen=menina;die Erwachsenen=adultos;reden=falar;die Suppe=sopa;selbst=próprio, mesmo`},
+{c:7,k:3,t:'Die Wahrheit',pt:'A verdade',s:`Zwei Tage später stehen Soldaten vor der Tür.|Dois dias depois há soldados na porta.
+— Geben Sie uns das Mädchen! Sie ist eine Spionin.|— Entregue-nos a menina! Ela é uma espiã.
+— Sie ist ein Kind, antwortet Lea ruhig.|— Ela é uma criança, responde Lea calmamente.
+Da nimmt Suri mit ihrem Vater Kontakt auf.|Então Suri entra em contato com o pai.
+Er ist der Präsident vom Mars.|Ele é o presidente de Marte.
+Auch die Präsidentin der Erde hört zu.|A presidente da Terra também está ouvindo.
+— Papa, sie haben hier Suppe, Kühe und Regen, sagt Suri.|— Pai, aqui eles têm sopa, vacas e chuva, diz Suri.
+— Sie haben auch Angst, genau wie wir.|— Eles também têm medo, igual a nós.
+Lange sagt niemand ein Wort.|Por um bom tempo ninguém diz uma palavra.
+Dann beginnen endlich die Verhandlungen.|Então finalmente começam as negociações.
+Suri hat nur eine Bedingung: Sie will wiederkommen.|Suri só tem uma condição: ela quer voltar.
+Im Sommer gibt es Frieden und Suppe für alle.|No verão há paz e sopa para todos.`,
+q:`Wer steht vor der Tür?|Soldaten|Suris Vater|Nachbarn|Ein Arzt
+Wer ist Suris Vater?|Der Präsident vom Mars|Ein Bauer|Ein Spion|Ein Soldat
+Was haben beide Seiten?|Angst|Regen|Kühe|Hunger
+Was ist Suris Bedingung?|Sie will wiederkommen|Sie will Geld|Sie will ein Raumschiff|Sie will schlafen`,
+v:`die Verantwortung=responsabilidade;klug=inteligente;schlagen=bater;festnehmen=prender;dumm=burro, bobo;blind=cego;die Verhandlung=negociação;erpressen=chantagear;die Skrupel=escrúpulos;die Verachtung=desprezo;sich umdrehen=virar-se;entspannt=relaxado;verwirrt=confuso;die Raumstation=estação espacial;versprechen=prometer;abheben=decolar;Kontakt aufnehmen=entrar em contato;übergeben=entregar;die Bedingung=condição;einverstanden=de acordo;die Wahrheit=verdade;der Präsident=presidente;die Präsidentin=presidente (mulher);zuhören=escutar;das Wort=palavra;genau wie=igual a;wiederkommen=voltar`}
+];
+/* ---------- Converte os textos acima em listas ---------- */
+const pv=v=>v.split(';').map(x=>x.split('='));
+L.forEach((l,i)=>{l.n=i+1;l.v=pv(l.v);l.e=l.e.split('\n').map(x=>{const p=x.split('|');return p[0]==='m'?{t:'m',q:p[1],o:p[2].split(';'),a:0,h:p[3]}:p[0]==='f'?{t:'f',q:p[1],a:p[2].split(';'),h:p[3]}:{t:'o',a:p[1],h:p[2]}})});
+R2.forEach(c=>{c.v=pv(c.v);c.s=c.s.split('\n').map(x=>x.split('|'));c.q=c.q.split('\n').map(x=>{const p=x.split('|');return [p[0],p.slice(1)]})});
+
+/* ---------- Alfabeto e sons ---------- */
+const AB=[['A a','a','der Apfel','maçã'],['B b','b (p no fim)','der Baum','árvore'],['C c','k ou ts','der Computer','computador'],['D d','d (t no fim)','das Dorf','vilarejo'],['E e','ê / é; fraco no fim','der Esel','burro'],['F f','f','der Fisch','peixe'],['G g','g de gato','der Garten','jardim'],['H h','rr aspirado (carro)','das Haus','casa'],['I i','i','die Insel','ilha'],['J j','i de iate','das Jahr','ano'],['K k','k','der Käse','queijo'],['L l','l de lua, sempre','die Lampe','luminária'],['M m','m','der Mond','lua'],['N n','n','die Nase','nariz'],['O o','ô / ó','das Ohr','orelha'],['P p','p','der Pilz','cogumelo'],['Q q','kv (qu)','die Quelle','fonte'],['R r','r da garganta','der Regen','chuva'],['S s','z antes de vogal','die Sonne','sol'],['T t','t, nunca tch','der Tisch','mesa'],['U u','u','die Uhr','relógio'],['V v','f (quase sempre)','der Vogel','pássaro'],['W w','v','das Wasser','água'],['X x','ks','die Axt','machado'],['Y y','ü','das Ypsilon','ípsilon'],['Z z','ts','der Zug','trem'],['Ä ä','é aberto','die Äpfel','maçãs'],['Ö ö','ê com lábios de ô','schön','bonito'],['Ü ü','i com lábios de u','die Tür','porta'],['ß','ss (nunca z)','die Straße','rua']];
+const AC=[['ei','ai','das Ei','ovo'],['ie','i longo','die Liebe','amor'],['eu, äu','ói','heute','hoje'],['au','au','das Auto','carro'],['ch','chiado suave, depois de e, i, ä, ö, ü','ich','eu'],['ch','raspado na garganta, depois de a, o, u','das Buch','livro'],['sch','ch de chá','die Schule','escola'],['sp-','chp','spielen','jogar, brincar'],['st-','cht','der Stein','pedra'],['tsch','tch','Deutsch','alemão (língua)'],['pf','p + f juntos','das Pferd','cavalo'],['-ig','como ich','wichtig','importante'],['-er','a fraco','der Lehrer','professor'],['ng','ng de manga, sem soltar o g','singen','cantar'],['vogal + h','h mudo; vogal longa','fahren','dirigir, ir'],['-tion','tsiôn','die Nation','nação']];
+
+/* ---------- Dicionário de formas: formas=base=tradução ---------- */
+const GX=`der,die,das,den,dem,des=der / die / das=o, a, os, as; também “que”, “esse”
+ab==fora; a partir de (prefixo de verbo)
+Abdrücke=der Abdruck=pegadas
+Abend,abends=der Abend=noite (fim do dia)
+aber==mas
+Ahnung=die Ahnung=ideia, noção (keine Ahnung = nem ideia)
+alle,allen,alles=alle / alles=todos / tudo
+allein==sozinho
+als==quando (no passado); do que; como
+alt,alte,alter,altes,alten=alt=velho, antigo
+am=an + dem=no, na, em
+an,ans=an=em, junto a; também prefixo de verbo
+antwortet=antworten=responde
+Äpfel=der Apfel=maçãs
+Arbeit=die Arbeit=trabalho
+Äste=der Ast=galhos
+auch==também
+auf==sobre, em cima de; prefixo de verbo (abrir, levantar)
+auflösen=sich auflösen=dissolver-se, sumir
+Augen=das Auge=olhos
+aus==de (origem), para fora
+Bauern=der Bauer=camponeses, agricultores
+baut=anbauen=cultiva (baut … an)
+Beeil=sich beeilen=apressar-se (Beeil dich! = Anda logo!)
+beginnen,beginnt=beginnen=começar
+behaartes=behaart=peludo
+bei==em, na casa de, junto a
+bekommt=bekommen=recebe, fica com
+Bergen=der Berg=montanhas
+Berlin==Berlim
+berührt=berühren=tocou, tocado
+Bescheid=Bescheid geben=aviso (Bescheid geben = avisar)
+beschreibt=beschreiben=descreve, explica
+bestellt=bestellen=pede
+besten=gut → besser → best-=melhores
+bewegt=bewegen=move, mexe
+bieten=anbieten=oferecem (bieten … an)
+bin,bist,ist,sind,seid,war,waren,gewesen=sein=ser, estar
+bis==até
+bisschen=ein bisschen=um pouco
+blättert=blättern=folheia
+blauer=blau=azul
+bleibt=bleiben=fica
+Boden=der Boden=chão
+bringen=bringen=trazer, levar
+Butterbrote=das Butterbrot=sanduíches
+Café=das Café=café (lugar)
+Chef=der Chef=chefe
+Chili=der Chili=pimenta
+da==aí, lá; então
+dafür==por isso, para isso
+dahinter==atrás disso
+dann==então, depois
+darin,drin=darin=dentro (disso)
+denkt=denken=pensa
+denn==(reforça a pergunta) afinal; pois
+Deutsch=das Deutsch=alemão (língua)
+dich,dir,du=du=você; te, para você
+diese,diesem,dieser,dieses=dieser / diese / dieses=este, esta
+direkt==direto, bem
+dort==lá, ali
+dreimal==três vezes
+dritten=dritter=terceiro
+durch==através de, por
+Ecke=die Ecke=esquina, canto
+ein,eine,einem,einen,einer,eines=ein / eine=um, uma
+einmal==uma vez
+er,ihm,ihn=er=ele; o, para ele
+erinnere=sich erinnern=lembro
+ersten=erster=primeiro
+erzählt=erzählen=conta
+es==ele/ela (neutro); sujeito impessoal
+etwas==algo, alguma coisa
+ihr,euch=ihr=vocês; também “dela”, “para ela”
+fahre,fährt,fahren=fahren=ir (de veículo), dirigir
+fällt=fallen=cai
+fängt=fangen=pega, agarra
+fast==quase
+Felder=das Feld=campos
+finde,findet,finden=finden=encontrar, achar
+Flaschen=die Flasche=garrafas
+fliegen,fliegt=fliegen=voar
+Foto=das Foto=foto
+fragt=fragen=pergunta
+Frau=die Frau=mulher; senhora
+Freund,Freunde,Freunden=der Freund=amigo(s)
+fruchtbares=fruchtbar=fértil
+führen=führen=conduzir, travar (guerra)
+für==para, por
+ganz,ganzen=ganz=inteiro; bem, totalmente
+geben,gebt,gibt=geben=dar (es gibt = há)
+gegründet=gründen=fundado
+gehen,geht=gehen=ir (a pé); funcionar (es geht nicht = não dá)
+gehörte=gehören=pertencia
+gekämpft=kämpfen=lutado
+gelebt=leben=vivido
+gemalt=malen=pintado
+genau==exatamente
+gerade==agora mesmo
+geregnet=regnen=chovido
+gern==com prazer (verbo + gern = gostar de)
+Geschichten=die Geschichte=histórias
+gesehen=sehen=visto
+glaube,glaubt=glauben=acredita, acho
+gleich==logo, já
+Gold=das Gold=ouro
+grillt=grillen=faz churrasco
+groß,große,großen=groß=grande
+grunzt=grunzen=grunhe
+gute=gut=boa
+habe,haben,hast,hat=haben=ter; auxiliar do passado
+hält=halten=segura; hält … an = para
+Hände,Hand=die Hand=mão, mãos
+hängt=hängen=está pendurado
+Hause=das Haus=casa (nach Hause = para casa; zu Hause = em casa)
+hebt=heben=levanta
+heißt=heißen=chama-se
+helles,hell=hell=claro, brilhante
+heraus==para fora
+herein==para dentro (Komm herein! = Entre!)
+herzlichen=herzlich=cordial, de coração
+hier==aqui
+hinter==atrás de
+holt=holen=busca, pega
+hören,hört=hören=ouvir (hört … zu = escuta)
+Hotel=das Hotel=hotel
+Hunger=der Hunger=fome
+Hütten=die Hütte=cabanas
+ich,mich,mir=ich=eu; me, para mim
+ihnen=sie → ihnen=para eles, a eles
+ihre,ihrem,ihren,ihrer=ihr / ihre=dela, deles; seu, sua
+im=in + dem=no, na (onde?)
+Imperien=das Imperium=impérios
+in==em; para dentro de
+ins=in + das=para o, para a (aonde?)
+Inseln=die Insel=ilhas
+ja==sim
+Jahr,Jahren=das Jahr=ano(s)
+je==cada um; já
+jede,jeden=jeder=cada, todo
+jetzt==agora
+jüngste=jung → jünger → jüngst-=a mais jovem
+Kaffee=der Kaffee=café
+kann=können=pode, consegue
+Kanonen=die Kanone=canhões
+Karten=die Karte=mapas, cartas
+kauft=kaufen=compra
+kein,keine,keinen=kein=nenhum, não (com substantivo)
+kenne,kennen,kennst,kennt=kennen=conhecer
+Kisten=die Kiste=caixas
+klar==claro
+klein,kleine,kleinen=klein=pequeno
+klingelt=klingeln=toca (campainha, telefone)
+kocht=kochen=cozinha
+komm,kommen,kommst,kommt=kommen=vir
+König,Königs=der König=rei
+Kontakt=der Kontakt=contato
+Kräfte=die Kraft=poderes, forças
+Kühe=die Kuh=vacas
+kurzer=kurz=curto
+küsst=küssen=beija
+lächelt=lächeln=sorri
+lacht=lachen=ri
+lade,lädt=einladen=convida (lädt … ein)
+landet=landen=pousa
+lang,lange,langen=lang=longo; por muito tempo
+langsam==devagar
+lässt=lassen=deixa
+läuft,laufen=laufen=corre, anda (läuft weg = foge)
+laut,laute=laut=alto (som), barulhento
+lebt=leben=vive, mora
+leere=leer=vazia
+legt=legen=põe (deitado)
+Leipzig==Leipzig (cidade)
+letzten=letzter=último
+lieber=lieb=querido; também: de preferência
+liebt=lieben=ama
+liegt,liegen=liegen=está (deitado), fica
+liest=lesen=lê
+Lübeck==Lübeck (cidade)
+Luft=die Luft=ar
+lügt=lügen=mente
+mach,machen,macht=machen=fazer
+magische=magisch=mágico
+Mann=der Mann=homem; marido
+mehr==mais (nicht mehr = não mais)
+mein,meine,meinen,meiner=mein=meu, minha
+Menschen=der Mensch=pessoas
+merkt=merken=percebe
+mit==com; de (transporte)
+miteinander==um com o outro
+mitten==no meio
+Mitternacht=die Mitternacht=meia-noite
+möchte,möchtest=möchten=gostaria, quer
+mögt=mögen=gostam
+Moment=der Moment=momento
+Monat,Monate=der Monat=mês, meses
+München==Munique
+muss,müssen=müssen=ter que, precisar
+na==ora, bem (Na klar! = Claro!)
+nach==para (cidades, países); depois de
+Nachbarin=die Nachbarin=vizinha
+nächsten=nächster=próximo, seguinte
+Nacht,nachts=die Nacht=noite, madrugada
+nah,näher=nah=perto, mais perto
+Nähe=die Nähe=proximidade (in der Nähe = por perto)
+Name,Namen=der Name=nome
+natürlich==claro, naturalmente
+neben==ao lado de
+nehmen,nimm,nimmt=nehmen=pegar, tomar (an|nehmen = aceitar; ab|nehmen = atender)
+neu,neue,neuen,neuer,neues=neu=novo
+nicht==não
+nichts==nada
+nie==nunca
+noch==ainda; mais
+Notizen=die Notiz=anotações
+Nummer=die Nummer=número
+nur==só, apenas
+oben==em cima, no alto
+oder==ou
+öffnet=öffnen=abre
+ohne==sem
+Ohren=das Ohr=ouvidos
+Oma=die Oma=vó
+paar=ein paar=alguns
+packt=packen=arruma (mala)
+Papa=der Papa=papai
+Park=der Park=parque
+passt=passen=serve (tamanho)
+Piraten=der Pirat=piratas
+Plan=der Plan=plano
+Projekt=das Projekt=projeto
+Raum=der Raum=sala, espaço
+reitet=reiten=cavalga
+rennt=rennen=corre
+repariert=reparieren=conserta
+Respekt=der Respekt=respeito
+Ritterin=die Ritterin=cavaleira
+rot,rote,rotes=rot=vermelho
+rudert=rudern=rema
+ruft=rufen=chama, grita (ruft … an = telefona)
+runden=rund=redondas
+sagt=sagen=diz
+schaltet=ausschalten=desliga (schaltet … aus)
+schau,schaut=schauen=olhar (Schau mal! = Olha!)
+scheint=scheinen=brilha
+schickt=schicken=manda, envia
+schnell==rápido
+schon==já
+schreit=schreien=grita
+Schritte=der Schritt=passos
+schweigt=schweigen=cala-se
+schwer,schwere,schwerer=schwer=pesado, forte, difícil
+sehen,sieht=sehen=ver
+sehr==muito
+sein,seine,seinem,seinen,seiner=sein=dele, seu, sua; também “ser”
+seit==desde, há
+seltsamer=seltsam=estranho
+setzt=setzen=setzt sich = senta-se; setzt … auf = põe (chapéu)
+seufzt=seufzen=suspira
+sich==se (reflexivo)
+Sicht=die Sicht=vista (Land in Sicht! = Terra à vista!)
+sie=sie / Sie=ela, eles; o senhor, a senhora
+silberne=silbern=prateada
+singt=singen=canta
+sitzt=sitzen=está sentado
+so==assim, tão
+sofort==imediatamente
+Soldaten=der Soldat=soldados
+sollen=sollen=dever
+Sorgen=die Sorge=preocupações
+spart=sparen=economiza
+spät,später=spät=tarde, mais tarde
+Spionin=die Spionin=espiã
+sprechen,spricht=sprechen=falar
+spürt=spüren=sente
+staubige=staubig=empoeirado
+steht,stehen=stehen=está (em pé); está escrito
+steigt=einsteigen=subam (Steigt ein!)
+stell,stellt=stellen=pôr em pé; stellt … ein/um = ajusta
+sticht=in See stechen=zarpa (sticht in See)
+stillen=still=silenciosa
+Stimmen=die Stimme=vozes
+Stück=das Stück=pedaço
+Stunde,Stunden=die Stunde=hora(s)
+Tag,Tage=der Tag=dia(s)
+Tassen=die Tasse=xícaras
+Tee=der Tee=chá
+Telefon=das Telefon=telefone
+telefoniert=telefonieren=fala ao telefone
+tief==fundo
+Tor=das Tor=portão
+trägt=tragen=usa, carrega
+traut=trauen=confia (traut ihren Ohren nicht = não acredita no que ouve)
+treffen=treffen=encontrar; tomar (decisão)
+tue,tun=tun=fazer
+Tür=die Tür=porta
+über==sobre, por cima de
+überall==em todo lugar
+überreicht=überreichen=entrega
+übt=üben=pratica
+Uhr,Uhren=die Uhr=relógio(s)
+um==em volta de; às (hora); por
+und==e
+uns,wir=wir=nós; nos
+unser,unsere=unser=nosso, nossa
+unter==embaixo de
+uralte=uralt=antiquíssimo
+verabschiedet=sich verabschieden=despede-se
+Verhandlungen=die Verhandlung=negociações
+verliert=verlieren=perde
+verrückt,verrückte=verrückt=louco
+versteckt=verstecken=esconde
+viel,viele,vielen=viel=muito(s)
+vierten=vierter=quarto (ordinal)
+Vögel=der Vogel=pássaros
+vom=von + dem=do, da
+von==de
+vor==na frente de; antes de; há (tempo)
+wacht=aufwachen=acorda (wacht … auf)
+wählt=wählen=disca, escolhe
+warmes=warm=quente
+wartet=warten=espera
+warum==por quê
+was==o que
+weg==embora, sumido
+weggelaufen=weglaufen=fugido
+weinend,weint=weinen=chora, chorando
+weiß,weißes=weiß=branco; também “sabe” (wissen)
+wenig==pouco
+wenn==quando, se
+wer==quem
+wie==como
+will,wollen,wollte=wollen=querer
+winkt=winken=acena
+wird=werden=torna-se, fica
+wirft=werfen=joga
+wirklich==de verdade, realmente
+wo==onde
+Woche,Wochen=die Woche=semana(s)
+woher==de onde
+wohnt=wohnen=mora
+Zahlen=die Zahl=números
+zeichnet=zeichnen=desenha
+Zeit=die Zeit=tempo
+Zelte=das Zelt=barracas
+zögert=zögern=hesita
+zu==para; demais; prefixo de verbo
+zum=zu + dem=para o, ao
+zurückfahren=zurückfahren=voltar (de veículo)
+zusammen==juntos
+zweimal==duas vezes
+zwischen==entre`;
+
+/* ---------- Estado ---------- */
+const st=Object.assign({view:'exercicios',les:1},store.get('ui',{}));
+const done=store.get('done',{}); // "l-i": 1 ok / 0 errado
+const saveUI=()=>{store.set('ui',{view:st.view,les:st.les});try{window.claude?.hot?.snapshot?.(()=>({view:st.view,les:st.les}))}catch(e){}};
+const $=id=>document.getElementById(id);
+
+function stats(){
+  const nEx=L.reduce((s,l)=>s+l.e.length,0),nV=new Set(U.flatMap(u=>u.v.map(w=>strip(w[0])))).size;
+  const ok=Object.values(done).filter(x=>x===1).length;
+  const box=store.get('box',{});const mast=Object.values(box).filter(b=>b>=4).length;
+  $('stats').innerHTML=[[ok+'/'+nEx,'exercícios certos'],[mast+'/'+nV,'palavras dominadas'],[store.get('best',0),'recorde no quiz']].map(([b,s])=>`<div><b>${b}</b><small>${s}</small></div>`).join('');
+}
+
+/* ---------- Abas ---------- */
+const tabs=[...document.querySelectorAll('[role=tab]')];
+let first=true;
+function show(v){
+  st.view=v;document.body.dataset.v=v;tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  ['exercicios','leitura','treinos','quiz','flashcards','alfabeto'].forEach(id=>$(id).hidden=id!==v);
+  if(v!=='leitura')rStop();
+  if(!first&&location.hash!=='#'+v)try{history.replaceState(null,'','#'+v)}catch(e){}
+  if(v==='flashcards')fRender();
+  saveUI();
+}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.v));
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(tabs.some(b=>b.dataset.v===h))show(h)});
+
+/* ---------- Seletor de lição/capítulo ---------- */
+const openP={};
+function picker(id,items,cur,unit,note,pick){
+  const n=items.length,c=items[cur-1];
+  $(id).innerHTML=`<div class="cbar"><button class="nav" data-d="-1" aria-label="${unit} anterior" ${cur<=1?'disabled':''}>◀</button>
+  <div class="ccur"><small>${unit} ${cur} de ${n} · ${note}</small><b lang="de">${esc(c.de)}</b><span>${esc(c.pt)}</span></div>
+  <button class="nav" data-d="1" aria-label="Próximo" ${cur>=n?'disabled':''}>▶</button>
+  <button class="btn alt all" aria-expanded="${!!openP[id]}">${openP[id]?'Fechar lista ▴':'Ver todos ▾'}</button></div>
+  <div class="cgrid" ${openP[id]?'':'hidden'}>${items.map((x,i)=>`<button data-i="${i+1}" aria-current="${i+1===cur}"><i>${i+1}</i><div><b lang="de">${esc(x.de)}</b><span>${esc(x.pt)}</span></div></button>`).join('')}</div>`;
+  $(id).querySelectorAll('.nav').forEach(b=>b.onclick=()=>pick(cur+ +b.dataset.d));
+  $(id).querySelector('.all').onclick=()=>{openP[id]=!openP[id];picker(id,items,cur,unit,note,pick)};
+  $(id).querySelectorAll('.cgrid button').forEach(b=>b.onclick=()=>{openP[id]=false;pick(+b.dataset.i)});
+}
+const L1items=()=>L.map(l=>({de:strip(l.de),pt:l.pt.split(' — ')[0]}));
+const R2items=()=>R2.map(c=>({de:c.t,pt:B2[c.c]+' · '+c.pt}));
+
+/* ---------- Exercícios ---------- */
+function chips(){
+  picker('lchips',L1items(),st.les,'Lição','cada lição tem seus próprios exercícios',n=>{st.les=n;chips();lesson();saveUI()});
+}
+function lesson(){
+  const l=L[st.les-1];
+  const okN=l.e.filter((_,i)=>done[l.n+'-'+i]===1).length;
+  $('lesson').innerHTML=`<div class="lhead"><div><h2>Lektion ${l.n}. ${esc(l.de)}</h2><div class="pt">${esc(l.pt)}</div></div>
+  <div class="score"><b id="lsc">${okN}/${l.e.length}</b>certos<div class="bar"><i id="lbar" style="width:${okN/l.e.length*100}%"></i></div></div></div>
+  <div class="gram"><h3>Gramática da lição</h3>${l.g.map(p=>`<p>${p}</p>`).join('')}</div>
+  <div class="row" style="margin-bottom:14px"><button class="btn alt" id="lreset">Refazer lição</button><button class="btn alt" id="lfc">Estudar o vocabulário em flashcards</button></div>
+  <div class="exs">${l.e.map((x,i)=>exHTML(l,x,i)).join('')}</div>`;
+  $('lreset').onclick=()=>{l.e.forEach((_,i)=>delete done[l.n+'-'+i]);store.set('done',done);lesson();stats()};
+  $('lfc').onclick=()=>{$('fdeck').value='a'+l.n;fDeck();show('flashcards')};
+  l.e.forEach((x,i)=>bindEx(l,x,i));
+}
+const kinds={m:'Escolha a resposta',f:'Escreva a resposta',o:'Monte a frase'};
+function exHTML(l,x,i){
+  const id=`x${l.n}-${i}`;let body='';
+  if(x.t==='m')body=`<div class="opts">${shuffle(x.o.map((o,j)=>[o,j])).map(([o,j])=>`<button data-j="${j}">${esc(o)}</button>`).join('')}</div>`;
+  if(x.t==='f')body=`<input id="${id}-in" autocomplete="off" autocapitalize="off" spellcheck="false" lang="de" placeholder="Digite em alemão…" aria-label="Resposta"><div class="row"><button class="btn" data-a="chk">Verificar</button><button class="btn alt" data-a="show">Ver resposta</button></div>`;
+  if(x.t==='o'){const w=x.a.split(' ');let s=shuffle(w);if(s.join(' ')===x.a&&w.length>1)s=s.reverse();body=`<div class="built" data-b></div><div class="opts" data-p>${s.map(t=>`<button class="tok">${esc(t)}</button>`).join('')}</div><div class="row"><button class="btn" data-a="chk">Verificar</button><button class="btn alt" data-a="clr">Limpar</button></div>`}
+  const q=x.t==='o'?`“${esc(x.h)}”`:esc(x.q);
+  return `<div class="ex" id="${id}"><div class="k">${i+1} · ${kinds[x.t]}</div><div class="q">${q}</div>${body}<div class="fb" aria-live="polite"></div></div>`;
+}
+function mark(l,i,ok,msg){
+  const el=$(`x${l.n}-${i}`);el.classList.remove('ok','bad');el.classList.add(ok?'ok':'bad');
+  const fb=el.querySelector('.fb');fb.className='fb '+(ok?'ok':'bad');fb.innerHTML=msg;
+  if(done[l.n+'-'+i]!==1)done[l.n+'-'+i]=ok?1:0;store.set('done',done);
+  const okN=l.e.filter((_,k)=>done[l.n+'-'+k]===1).length;$('lsc').textContent=okN+'/'+l.e.length;$('lbar').style.width=okN/l.e.length*100+'%';stats();
+}
+function bindEx(l,x,i){
+  const el=$(`x${l.n}-${i}`);
+  if(x.t==='m')el.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{
+    const ok=+b.dataset.j===x.a;el.querySelectorAll('.opts button').forEach(o=>{o.classList.remove('ok','bad');if(+o.dataset.j===x.a&&ok)o.classList.add('ok')});
+    if(!ok)b.classList.add('bad');
+    mark(l,i,ok,ok?'Certo! '+esc(x.h):'Tente de novo. Dica: '+esc(x.h));
+    if(ok)say(x.o[x.a]);
+  });
+  if(x.t==='f'){
+    const inp=$(`x${l.n}-${i}-in`);
+    const chk=()=>{const ok=x.a.some(a=>norm(a)===norm(inp.value));mark(l,i,ok,ok?'Certo! '+esc(x.h):'Ainda não. Dica: '+esc(x.h));if(ok)say(/___/.test(x.q)&&!/=/.test(x.q)?x.q.replace('___',x.a[0]):x.a[0])};
+    el.querySelector('[data-a=chk]').onclick=chk;inp.onkeydown=e=>{if(e.key==='Enter')chk()};
+    el.querySelector('[data-a=show]').onclick=()=>{const fb=el.querySelector('.fb');fb.className='fb';fb.innerHTML='Resposta: <b>'+esc(x.a[0])+'</b> — '+esc(x.h)};
+  }
+  if(x.t==='o'){
+    const b=el.querySelector('[data-b]'),p=el.querySelector('[data-p]');
+    const mv=t=>t.onclick=()=>{(t.parentElement===p?b:p).appendChild(t)};
+    p.querySelectorAll('.tok').forEach(mv);
+    el.querySelector('[data-a=clr]').onclick=()=>b.querySelectorAll('.tok').forEach(t=>p.appendChild(t));
+    el.querySelector('[data-a=chk]').onclick=()=>{const s=[...b.querySelectorAll('.tok')].map(t=>t.textContent).join(' ');const ok=norm(s)===norm(x.a);mark(l,i,ok,ok?'Certo! '+esc(x.a)+'.':'A ordem não está certa ainda.');if(ok)say(x.a)};
+  }
+}
+
+/* ---------- Fontes de vocabulário (2 livros) ---------- */
+const U=[...L.map(l=>({k:'a'+l.n,b:1,n:l.n,name:strip(l.de),v:l.v,e:l.e})),...R2.map((c,i)=>({k:'b'+(i+1),b:2,n:i+1,name:B2[c.c]+' '+c.k+': '+c.t,pt:c.pt,v:c.v,s:c.s,q:c.q}))];
+const uName=u=>(u.b===1?'Lição ':'Cap. ')+u.n;
+/* ---------- Quiz estilo Kahoot ---------- */
+const shapes=['<svg viewBox="0 0 30 30"><path d="M15 3 28 27H2z"/></svg>','<svg viewBox="0 0 30 30"><path d="M15 2 28 15 15 28 2 15z"/></svg>','<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="13"/></svg>','<svg viewBox="0 0 30 30"><rect x="3" y="3" width="24" height="24"/></svg>'];
+const qsel=new Set(store.get('qsel2',['b1','b2']));let qN=store.get('qN',10),qMode=store.get('qmode','texto');
+function qSetup(){
+  [['qpick',1],['qpick2',2]].forEach(([id,b])=>{
+    $(id).innerHTML=U.filter(u=>u.b===b).map(u=>`<button class="chip" data-k="${u.k}" aria-pressed="${qsel.has(u.k)}" title="${esc(u.name)}">${u.n}</button>`).join('');
+    $(id).querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const k=c.dataset.k;qsel.has(k)?qsel.delete(k):qsel.add(k);store.set('qsel2',[...qsel]);qSetup()});
+  });
+  $('qn').innerHTML=[5,10,15,20,30].map(n=>`<button class="chip" data-n="${n}" aria-pressed="${n===qN}">${n}</button>`).join('');
+  $('qn').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{qN=+c.dataset.n;store.set('qN',qN);qSetup()});
+  $('qmode').innerHTML=[['texto','Ler'],['audio','Ouvir (áudio)'],['misto','Misto']].map(([m,t])=>`<button class="chip" data-m="${m}" aria-pressed="${m===qMode}">${t}</button>`).join('');
+  $('qmode').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{qMode=c.dataset.m;store.set('qmode',qMode);qSetup()});
+  const h=store.get('qhist',[]);$('qhist').innerHTML=h.length?'Últimas partidas: '+h.slice(-5).reverse().map(r=>`${r.s} pts (${r.c}/${r.n})`).join(' · '):'';
+}
+$('qall').onclick=()=>{U.forEach(u=>qsel.add(u.k));store.set('qsel2',[...qsel]);qSetup()};
+$('qnone').onclick=()=>{qsel.clear();store.set('qsel2',[]);qSetup()};
+function buildQ(){
+  const pool=[];
+  U.filter(u=>qsel.has(u.k)).forEach(u=>{
+    const nm=uName(u);
+    if(qMode!=='audio'){
+      if(u.e)u.e.filter(x=>x.t==='m'&&x.o.length>=3).forEach(x=>pool.push({k:nm,q:x.q,o:x.o.slice(0,4),a:x.a,h:x.h}));
+      if(u.q)u.q.forEach(x=>pool.push({k:nm+' · sobre o texto',q:x[0],o:x[1],a:0}));
+    }
+    if(qMode!=='audio')u.v.filter(w=>isN(w)).forEach(w=>{if(Math.random()<.25){const n=w[0].slice(4),a=art(w[0]);pool.push({k:nm+' · qual é o artigo?',q:'___ '+n,o:['der','die','das'],a:['der','die','das'].indexOf(a),h:w[0]+' = '+w[1],sayA:w[0]})}});
+    const uv=u.b===1?u.v:u.v.filter(w=>w[0].length>2);
+    uv.forEach((w,i)=>{
+      const others=shuffle(uv.filter((_,j)=>j!==i&&uv[j][1]!==w[1]&&uv[j][0]!==w[0])).slice(0,3);
+      const audio=qMode==='audio'||(qMode==='misto'&&Math.random()<.4);
+      if(audio)pool.push({k:nm+' · ouça e escolha',q:'🔊',o:[w[1],...others.map(o=>o[1])],a:0,say:w[0],audio:1,reveal:strip(w[0])});
+      else if(Math.random()<.5)pool.push({k:nm+' · o que significa?',q:w[0],o:[w[1],...others.map(o=>o[1])],a:0,say:w[0]});
+      else pool.push({k:nm+' · como se diz em alemão?',q:w[1],o:[strip(w[0]),...others.map(o=>strip(o[0]))],a:0,sayA:w[0]});
+    });
+  });
+  return shuffle(pool).slice(0,qN).map(q=>{const ix=shuffle([...q.o.keys()]);return {...q,o:ix.map(i=>q.o[i]),a:ix.indexOf(q.a)}});
+}
+let K=null,tick=null;
+function kIdle(msg){$('kstage').innerHTML=`<div class="podium"><b>Los!</b><p style="font-size:20px;font-weight:700">${msg||'Escolha lições ou capítulos e aperte “Começar quiz”.'}</p></div>`}
+$('qstart').onclick=()=>{if(!qsel.size){kIdle('Escolha pelo menos uma lição ou capítulo.');return}K={qs:buildQ(),i:0,score:0,streak:0,correct:0};kQ()};
+function kQ(){
+  clearInterval(tick);const q=K.qs[K.i];let t=20;const t0=Date.now();K.locked=false;
+  $('kstage').innerHTML=`<div class="ktop"><span>${K.i+1} / ${K.qs.length}</span><div class="timer" id="kt">20</div><span>${K.score} pts${K.streak>1?' · 🔥'+K.streak:''}</span></div>
+  <div class="kq"><div><small>${esc(q.k)}</small>${q.audio?'<button class="btn" id="krep" style="font-size:22px;background:#161616;color:#fff">🔊 Ouvir de novo</button>':esc(q.q)}</div></div>
+  <div class="kans">${q.o.map((o,j)=>`<button class="c${j}" data-j="${j}">${shapes[j]}<span>${esc(o)}</span></button>`).join('')}</div>`;
+  if(q.say)say(q.say);
+  if(q.audio)$('krep').onclick=()=>say(q.say,.7);
+  $('kstage').querySelectorAll('.kans button').forEach(b=>b.onclick=()=>kAns(+b.dataset.j,(Date.now()-t0)/1000));
+  tick=setInterval(()=>{t--;const e=$('kt');if(e)e.textContent=t;if(t<=0)kAns(-1,20)},1000);
+}
+function kAns(j,sec){
+  if(K.locked)return;K.locked=true;clearInterval(tick);const q=K.qs[K.i];const ok=j===q.a;
+  let pts=0;if(ok){K.streak++;K.correct++;pts=Math.round(1000*(1-Math.min(sec,20)/40))+(K.streak>1?Math.min(K.streak-1,5)*100:0);K.score+=pts}else K.streak=0;
+  $('kstage').querySelectorAll('.kans button').forEach(b=>{const k=+b.dataset.j;if(k===q.a)b.classList.add('win');else b.classList.add('dim')});
+  if(q.sayA)say(q.sayA);
+  const r=document.createElement('div');r.className='kres '+(ok?'ok':'bad');
+  r.innerHTML=(ok?`Certo! +${pts}${K.streak>1?' (sequência '+K.streak+')':''}`:j<0?'Tempo esgotado!':'Errou!')+(q.h||q.reveal?`<div style="font-weight:500;font-size:15px">${esc(q.reveal?'A palavra era: '+q.reveal:q.h)}</div>`:'')+`<div style="margin-top:8px"><button class="btn" id="knext" style="background:#fff;color:#161616">${K.i+1<K.qs.length?'Próxima':'Ver resultado'}</button></div>`;
+  $('kstage').appendChild(r);$('knext').focus();
+  $('knext').onclick=()=>{K.i++;K.i<K.qs.length?kQ():kEnd()};
+}
+function kEnd(){
+  const best=store.get('best',0),rec=K.score>best;if(rec)store.set('best',K.score);
+  const h=store.get('qhist',[]);h.push({s:K.score,c:K.correct,n:K.qs.length});store.set('qhist',h.slice(-20));
+  $('kstage').innerHTML=`<div class="podium"><p style="font-size:18px">${rec?'Novo recorde!':'Fim do quiz'}</p><b>${K.score}</b><p style="font-size:20px;font-weight:700">${K.correct} de ${K.qs.length} certas</p><p>Recorde: ${Math.max(best,K.score)} pts</p><button class="btn" id="kagain" style="background:#fff;color:#161616">Jogar de novo</button></div>`;
+  $('kagain').onclick=()=>$('qstart').click();K=null;qSetup();stats();
+}
+
+/* ---------- Flashcards (Leitner) ---------- */
+const box=store.get('box',{});let fq=[],fcur=null,fflip=false;
+$('fdeck').innerHTML=[1,2].map(b=>`<optgroup label="${b===1?'Livro 1 — German Vocabulary':'Livro 2 — Short Stories in German'}"><option value="all${b}">Todo o livro ${b}</option>${U.filter(u=>u.b===b).map(u=>`<option value="${u.k}">${uName(u)} — ${esc(u.name)}</option>`).join('')}</optgroup>`).join('');
+{const sv=String(store.get('fdeck','a1'));$('fdeck').value=/^\d+$/.test(sv)?'a'+sv:sv==='all'?'all1':sv;if(!$('fdeck').value)$('fdeck').value='a1'}
+$('fdir').value=store.get('fdir','de');
+const cards=()=>{const d=$('fdeck').value;const seen=new Set();return U.filter(u=>d==='all'+u.b||u.k===d).flatMap(u=>u.v.map(w=>({id:strip(w[0]),de:w[0],pt:w[1],l:uName(u)}))).filter(c=>!seen.has(c.id)&&seen.add(c.id))};
+function fDeck(){store.set('fdeck',$('fdeck').value);const c=cards();fq=shuffle(c).sort((a,b)=>(box[a.id]||0)-(box[b.id]||0));fNext()}
+function fNext(){
+  const c=fq.filter(x=>(box[x.id]||0)<4);fcur=c[0]||null;fflip=false;$('fcard').classList.remove('flip');fRender();
+}
+function fRender(){
+  const dir=$('fdir').value;
+  if(!fcur){$('ff').innerHTML='<div><div class="w">Sehr gut!</div><small>Você dominou todo este baralho. Zere o progresso ou escolha outro.</small></div>';$('fb').innerHTML=''}
+  else{
+    const de=`<div><div class="w" lang="de">${esc(fcur.de)}</div><small>${fcur.l} · toque no 🔊 para ouvir</small><button class="say" data-say style="color:inherit">🔊</button></div>`;
+    const pt=`<div><div class="w">${esc(fcur.pt)}</div><small>${fcur.l}</small></div>`;
+    $('ff').innerHTML=dir==='de'?de:pt+'<small style="position:absolute;bottom:16px;left:0;right:0">toque para ver em alemão</small>';
+    $('fb').innerHTML=dir==='de'?pt:de;
+    document.querySelectorAll('[data-say]').forEach(b=>b.onclick=e=>{e.stopPropagation();say(fcur.de)});
+  }
+  const c=cards(),cnt=[0,0,0,0,0];c.forEach(x=>cnt[Math.min(box[x.id]||0,4)]++);const mx=Math.max(1,...cnt);
+  $('fboxes').innerHTML=cnt.map(n=>`<div style="height:${n/mx*100}%"><span>${n}</span></div>`).join('');
+  $('finfo').textContent=`${c.length} palavras · ${cnt[4]} dominadas · faltam ${c.length-cnt[4]}`;
+}
+function flip(){if(!fcur)return;fflip=!fflip;$('fcard').classList.toggle('flip',fflip);if(fflip&&$('fdir').value==='pt')say(fcur.de)}
+function grade(g){
+  if(!fcur)return;const b=box[fcur.id]||0;box[fcur.id]=g===2?Math.min(b+1,4):g===1?Math.max(b,1):0;store.set('box',box);
+  fq=fq.filter(x=>x!==fcur);const pos=g===0?Math.min(3,fq.length):g===1?Math.min(7,fq.length):fq.length;fq.splice(pos,0,fcur);
+  fNext();stats();
+}
+$('fcard').onclick=flip;
+$('fcard').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}};
+document.querySelectorAll('.fbtn [data-g]').forEach(b=>b.onclick=()=>grade(+b.dataset.g));
+addEventListener('keydown',e=>{if(st.view!=='flashcards'||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key===' '&&e.target.id!=='fcard'){e.preventDefault();flip()}if('123'.includes(e.key)&&e.key.length===1)grade(+e.key-1)});
+$('fdeck').onchange=fDeck;$('fdir').onchange=()=>{store.set('fdir',$('fdir').value);fflip=false;$('fcard').classList.remove('flip');fRender()};
+$('fshuf').onclick=()=>{fq=shuffle(fq);fNext()};
+$('freset').onclick=()=>{cards().forEach(c=>delete box[c.id]);store.set('box',box);fDeck();stats()};
+
+/* ---------- Dicionário para tocar nas palavras ---------- */
+const DICT={};
+GX.split('\n').forEach(l=>{const [k,b,...t]=l.split('=');k.split(',').forEach(x=>DICT[norm(x)]=[b||x,t.join('=')])});
+U.forEach(u=>u.v.forEach(w=>{const k=noArt(w[0]);if(k&&!DICT[k])DICT[k]=w}));
+const look=w=>{const d=DICT[norm(w)];return d?{e:d,x:1}:null};
+const wrapW=t=>esc(t).replace(/[A-Za-zÀ-ÖØ-öø-ÿ]+(?:-[A-Za-zÀ-ÖØ-öø-ÿ]+)?/g,m=>`<span class="w">${m}</span>`);
+let pop=null;
+function showPop(el){
+  hidePop();const w=el.textContent,r=look(w);const b=el.getBoundingClientRect();
+  pop=document.createElement('div');pop.className='pop';
+  pop.innerHTML=`<b lang="de">${esc(w)}</b>${r?`<i>${esc(r.e[0])}</i> — ${esc(r.e[1])}`:'Nome próprio ou palavra fora do vocabulário.'}<br><button>🔊 ouvir</button>`;
+  document.body.appendChild(pop);
+  pop.querySelector('button').onclick=e=>{e.stopPropagation();say(w,.75)};
+  const pw=pop.offsetWidth;pop.style.left=Math.max(8,Math.min(innerWidth-pw-8,b.left))+'px';pop.style.top=(b.bottom+6+pop.offsetHeight>innerHeight?b.top-pop.offsetHeight-6:b.bottom+6)+'px';
+  say(w,.8);
+}
+function hidePop(){if(pop){pop.remove();pop=null}}
+addEventListener('click',e=>{if(e.target.classList?.contains('w')&&e.target.closest('#rtext,#tbox'))showPop(e.target);else if(!e.target.closest('.pop'))hidePop()});
+addEventListener('scroll',hidePop,{passive:true});
+
+/* ---------- Leitura ---------- */
+st.ch=store.get('ch',1);let rRun=0,rCur=-1;
+function rInit(){
+  picker('rchips',R2items(),st.ch,'Capítulo','cada capítulo é um texto separado',n=>{st.ch=n;store.set('ch',n);rStop();rInit()});
+  $('rtrmode').value=store.get('trm','show');
+  rRender();
+}
+const splitS=c=>c.s.flatMap(x=>{const r=x[0].replace(/^— /,'').split(/(?<=[.!?“])\s+(?=[A-ZÄÖÜ—„])/);const p=x[1].replace(/^— /,'').split(/(?<=[.!?”])\s+(?=[A-ZÀ-Ú—“])/);return r.length===p.length?r.map((t,i)=>[t.replace(/^— /,''),p[i].replace(/^— /,'')]):[[x[0].replace(/^— /,''),x[1].replace(/^— /,'')]]});
+function rOrd(){
+  const c=R2[st.ch-1],key='ord'+st.ch,done2=store.get(key,{});
+  const list=splitS(c).filter(x=>{const n=words(x[0]).length;return n>=3&&n<=12});
+  const upd=()=>{const n=Object.keys(done2).length;$('rosc').textContent=n+'/'+list.length;$('robar').style.width=n/list.length*100+'%'};
+  $('rord').innerHTML=list.map((x,i)=>{const ws=words(x[0]);let sh=shuffle(ws);if(sh.join()===ws.join())sh=sh.slice().reverse();const ok=done2[i];
+    return `<div class="ex${ok?' ok':''}" data-i="${i}"><div class="k">${i+1} · Monte a frase</div><div class="q">“${esc(x[1])}”</div><div class="built" data-b>${ok?ws.map(w=>`<button class="tok" lang="de">${esc(w)}</button>`).join(''):''}</div><div class="opts" data-p>${ok?'':sh.map(w=>`<button class="tok" lang="de">${esc(w)}</button>`).join('')}</div><div class="row"><button class="btn" data-a="chk">Verificar</button><button class="btn alt" data-a="clr">Limpar</button><button class="btn alt" data-a="say" aria-label="Ouvir a frase">🔊</button></div><div class="fb${ok?' ok':''}" aria-live="polite">${ok?'Certo! '+esc(x[0]):''}</div></div>`}).join('');
+  $('rord').querySelectorAll('.ex').forEach(el=>{const i=+el.dataset.i,x=list[i],b=el.querySelector('[data-b]'),p=el.querySelector('[data-p]');
+    el.querySelectorAll('.tok').forEach(t=>t.onclick=()=>{(t.parentElement===p?b:p).appendChild(t)});
+    el.querySelector('[data-a=clr]').onclick=()=>b.querySelectorAll('.tok').forEach(t=>p.appendChild(t));
+    el.querySelector('[data-a=say]').onclick=()=>say(x[0]);
+    el.querySelector('[data-a=chk]').onclick=()=>{const fb=el.querySelector('.fb');if(p.children.length){fb.className='fb bad';fb.textContent='Use todas as palavras.';return}
+      const ok=[...b.children].map(t=>norm(t.textContent)).join(' ')===words(x[0]).map(norm).join(' ');
+      el.classList.remove('ok','bad');el.classList.add(ok?'ok':'bad');fb.className='fb '+(ok?'ok':'bad');fb.textContent=ok?'Certo! '+x[0]:'A ordem não está certa ainda.';
+      if(ok){say(x[0]);done2[i]=1;store.set(key,done2);upd()}};
+  });
+  $('roreset').onclick=()=>{store.set(key,{});rOrd()};
+  upd();
+}
+function rRender(){
+  const c=R2[st.ch-1],u=U.find(x=>x.k==='b'+st.ch),m=$('rtrmode').value;
+  $('rtitle').textContent=`${B2[c.c]} · Kapitel ${c.k}: ${c.t}`;$('rpt').textContent=c.pt;$('rprog').textContent=`0/${c.s.length}`;
+  $('rtext').innerHTML=c.s.map((x,i)=>`<div class="sent" id="s${i}"><button class="play" data-i="${i}" aria-label="Ouvir frase ${i+1}">▶</button><div><div class="de" lang="de">${wrapW(x[0])}</div>${m==='none'?'':`<div class="tr ${m==='blur'?'hide':''}">${esc(x[1])}</div>`}</div></div>`).join('');
+  $('rtext').querySelectorAll('.play').forEach(b=>b.onclick=()=>{rStop();rHi(+b.dataset.i);say(c.s[+b.dataset.i][0])});
+  $('rtext').querySelectorAll('.tr.hide').forEach(t=>t.onclick=()=>t.classList.remove('hide'));
+  $('rvn').textContent=`${u.v.length} palavras.`;
+  $('rvoc').innerHTML=u.v.map(w=>`<div><button class="say" data-w="${esc(w[0])}" aria-label="Ouvir">🔊</button><b lang="de">${tint(w[0])}</b><span>${esc(w[1])}</span></div>`).join('');
+  $('rvoc').querySelectorAll('.say').forEach(b=>b.onclick=()=>say(b.dataset.w,.8));
+  $('rq').innerHTML=c.q.map((x,i)=>{const o=shuffle(x[1].map((t,j)=>[t,j]));return `<div class="ex" data-q="${i}"><div class="q" lang="de">${esc(x[0])}</div><div class="opts">${o.map(([t,j])=>`<button data-j="${j}">${esc(t)}</button>`).join('')}</div><div class="fb"></div></div>`}).join('');
+  rOrd();
+  $('rq').querySelectorAll('.ex').forEach(ex=>ex.querySelectorAll('button').forEach(b=>b.onclick=()=>{const ok=b.dataset.j==='0';ex.querySelectorAll('button').forEach(o=>o.classList.remove('bad'));b.classList.add(ok?'ok':'bad');ex.classList.toggle('ok',ok);const fb=ex.querySelector('.fb');fb.className='fb '+(ok?'ok':'bad');fb.textContent=ok?'Certo!':'Releia o texto e tente de novo.';if(ok)say(b.textContent)}));
+}
+function rHi(i){rCur=i;document.querySelectorAll('.sent.on').forEach(e=>e.classList.remove('on'));const e=$('s'+i);if(e){e.classList.add('on');e.scrollIntoView({block:'nearest',behavior:'smooth'})}$('rprog').textContent=`${i+1}/${R2[st.ch-1].s.length}`}
+function rStop(){rRun++;try{speechSynthesis.cancel()}catch(e){}document.querySelectorAll('.sent.on').forEach(e=>e.classList.remove('on'))}
+function rPlay(from){
+  rStop();const id=++rRun,c=R2[st.ch-1],rep=$('rrep').checked?2:1;let i=from||0,k=0;
+  const next=()=>{if(id!==rRun)return;if(i>=c.s.length){document.querySelectorAll('.sent.on').forEach(e=>e.classList.remove('on'));return}
+    rHi(i);const u=utt(c.s[i][0]);u.onend=()=>{if(id!==rRun)return;k++;if(k>=rep){k=0;i++}setTimeout(next,450)};u.onerror=()=>{if(id===rRun){i++;setTimeout(next,300)}};
+    try{speechSynthesis.speak(u)}catch(e){}};
+  next();
+}
+$('rplay').onclick=()=>rPlay(0);$('rstop').onclick=rStop;
+$('rtrmode').onchange=()=>{store.set('trm',$('rtrmode').value);rRender()};
+
+/* ---------- Treinos ---------- */
+const TM=[['ouvir','Ouça e escolha','Ouça a palavra e escolha o significado'],['escrever','Escreva em alemão','Veja em português e digite em alemão, com o artigo'],['ditado','Ditado','Ouça a frase e escreva'],['lacuna','Complete a frase','Escolha a palavra que falta no texto'],['traduzir','Qual é a tradução?','Escolha a frase alemã certa'],['ordem','Monte a frase','Coloque as palavras em ordem'],['pares','Combine os pares','Ligue alemão e português contra o relógio'],['artigo','Der, die ou das?','Escolha o artigo de cada substantivo']];
+st.tch=store.get('tch',1);st.tm=store.get('tm','ouvir');let T=null;
+function tInit(){
+  picker('tchips',R2items(),st.tch,'Capítulo','treino com o vocabulário e o texto deste capítulo',n=>{st.tch=n;store.set('tch',n);tInit()});
+  $('tmodes').innerHTML=TM.map(m=>`<button class="tmode" data-m="${m[0]}" aria-pressed="${m[0]===st.tm}"><b>${m[1]}</b><span>${m[2]}</span></button>`).join('');
+  $('tmodes').querySelectorAll('.tmode').forEach(b=>b.onclick=()=>{st.tm=b.dataset.m;store.set('tm',st.tm);tInit()});
+  tStart();
+}
+const isN=w=>art(w[0])&&!/^die (Leute|Nachrichten|Pommes|Kopfhörer|Skrupel|Erwachsenen|Unterlagen|Eltern|Geschwister|Verwandten|Möbel|Sehenswürdigkeiten|Kopfschmerzen|Tropfen|Ferien)$/.test(w[0]);
+const TIPS=[[/(ung|heit|keit|schaft|ion|tät)$/,'é sempre feminina','die'],[/chen$/,'é sempre neutra','das'],[/in$/,'para pessoas é feminina','die']];
+const artTip=n=>{const a=T.items[T.i][0].slice(0,3),t=TIPS.find(t=>t[0].test(n)&&t[2]===a&&(t[2]!=='die'||!/^in/.test(t[0].source)||/(er|är|at|ent)in$/.test(n)));return t?`<div style="color:var(--mut)">Dica: palavra com final -${t[0].exec(n)[0]} ${t[1]}.</div>`:''};
+const words=s=>s.match(/[A-Za-zÀ-ÖØ-öø-ÿ]+(?:-[A-Za-zÀ-ÖØ-öø-ÿ]+)?/g)||[];
+function tItems(){
+  const c=R2[st.tch-1],v=U.find(x=>x.k==='b'+st.tch).v,m=st.tm;
+  const vv=v.filter(w=>w[0].length>1);
+  if(m==='ouvir'||m==='escrever')return shuffle(vv).slice(0,10);
+  if(m==='artigo')return shuffle(vv.filter(isN)).slice(0,12);
+  if(m==='pares')return [0,1,2].map(()=>shuffle(vv).slice(0,6));
+  const sents=splitS(c);
+  if(m==='ordem')return shuffle(sents.filter(x=>{const n=words(x[0]).length;return n>=3&&n<=9&&!x[0].includes('—')})).slice(0,8);
+  return shuffle(sents).slice(0,8).map(x=>({s:x,all:sents}));
+}
+function tStart(){T={items:tItems(),i:0,ok:0,m:st.tm};tShow()}
+function tHead(){const n=T.items.length;return `<div class="ttop"><span>${TM.find(m=>m[0]===T.m)[1]} · ${Math.min(T.i+1,n)} de ${n}</span><span>${T.ok} certo${T.ok===1?'':'s'}</span></div><div class="bar"><i style="width:${T.i/n*100}%"></i></div>`}
+function tNextBtn(){return `<div class="row"><button class="btn" id="tnext">${T.i+1<T.items.length?'Próxima':'Ver resultado'}</button></div>`}
+function tDone(ok,msg){if(T.lock)return;T.lock=1;if(ok)T.ok++;const f=$('tfb');f.className='fb '+(ok?'ok':'bad');f.innerHTML=msg;$('tbox').insertAdjacentHTML('beforeend',tNextBtn());$('tnext').onclick=()=>{T.i++;tShow()};$('tnext').focus()}
+function tShow(){
+  T.lock=0;const box=$('tbox');
+  if(T.i>=T.items.length){const n=T.items.length;box.innerHTML=`<div class="podium"><p>Treino concluído</p><b>${T.ok}/${n}</b><p>${T.ok===n?'Perfeito! Ausgezeichnet!':T.ok>=n*.7?'Muito bom! Sehr gut!':'Continue praticando.'}</p><button class="btn red" id="tagain">Treinar de novo</button></div>`;$('tagain').onclick=tStart;return}
+  const it=T.items[T.i],v=U.find(x=>x.k==='b'+st.tch).v;
+  if(T.m==='ouvir'){
+    const o=shuffle([it[1],...shuffle(v.filter(w=>w[1]!==it[1])).slice(0,3).map(w=>w[1])]);
+    box.innerHTML=tHead()+`<div class="row"><button class="btn red big2" id="tplay" style="font-size:22px">🔊 Ouvir</button><button class="btn alt" id="tslow">🐢 Devagar</button></div><div class="opts">${o.map(t=>`<button>${esc(t)}</button>`).join('')}</div><div class="fb" id="tfb"></div>`;
+    $('tplay').onclick=()=>say(it[0]);$('tslow').onclick=()=>say(it[0],.55);if(st.view==='treinos')say(it[0]);
+    box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(T.lock)return;const ok=b.textContent===it[1];b.classList.add(ok?'ok':'bad');if(!ok)[...box.querySelectorAll('.opts button')].find(x=>x.textContent===it[1]).classList.add('ok');tDone(ok,`<b lang="de">${esc(it[0])}</b> = ${esc(it[1])}`)});
+  }
+  if(T.m==='escrever'){
+    let hint=0;
+    box.innerHTML=tHead()+`<div class="big2">${esc(it[1])}</div><input id="tin" lang="de" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Digite em alemão…" aria-label="Resposta em alemão"><div class="row"><button class="btn" id="tchk">Verificar</button><button class="btn alt" id="thint">Dica (+1 letra)</button><button class="btn alt" id="tskip">Não sei</button></div><div class="fb" id="tfb"></div>`;
+    const inp=$('tin');if(st.view==='treinos')inp.focus();
+    const chk=()=>{const ok=norm(inp.value)===norm(it[0]);if(!ok&&art(it[0])&&noArt(inp.value)===noArt(it[0])&&!T.lock){const f=$('tfb');f.className='fb bad';f.textContent='A palavra está certa. Falta acertar o artigo: der, die ou das?';return}if(!ok&&inp.value&&!T.lock){const f=$('tfb');f.className='fb bad';f.textContent='Ainda não — tente de novo ou peça uma dica.';return}tDone(ok&&hint<2,`<b lang="de">${esc(it[0])}</b> — ${esc(it[1])}`);say(it[0])};
+    $('tchk').onclick=chk;inp.onkeydown=e=>{if(e.key==='Enter')chk()};
+    $('thint').onclick=()=>{hint++;inp.value=strip(it[0]).slice(0,hint);inp.focus()};
+    $('tskip').onclick=()=>{tDone(false,`Resposta: <b lang="de">${esc(it[0])}</b>`);say(it[0])};
+  }
+  if(T.m==='artigo'){
+    const a=art(it[0]);
+    box.innerHTML=tHead()+`<div class="big2" lang="de">___ ${esc(it[0].slice(4))}</div><div style="color:var(--mut)">${esc(it[1])}</div><div class="opts">${['der','die','das'].map(t=>`<button lang="de" style="min-width:88px;font-weight:700">${t}</button>`).join('')}</div><div class="fb" id="tfb"></div>`;
+    box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(T.lock)return;const ok=b.textContent===a;b.classList.add(ok?'ok':'bad');tDone(ok,`<b lang="de">${esc(it[0])}</b> — ${esc(it[1])}${artTip(it[0].slice(4))}`);say(it[0])});
+  }
+  if(T.m==='ditado'){
+    const s=it.s[0];
+    box.innerHTML=tHead()+`<div class="row"><button class="btn red" id="tplay" style="font-size:20px">🔊 Ouvir a frase</button><button class="btn alt" id="tslow">🐢 Devagar</button></div><input id="tin" lang="de" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escreva o que ouviu…" aria-label="Ditado"><div class="row"><button class="btn" id="tchk">Corrigir</button><button class="btn alt" id="tpt">Ver tradução</button></div><div class="fb" id="tfb"></div>`;
+    $('tplay').onclick=()=>say(s);$('tslow').onclick=()=>say(s,.55);if(st.view==='treinos'){say(s);$('tin').focus()}
+    $('tpt').onclick=()=>{$('tpt').textContent=it.s[1];$('tpt').disabled=true};
+    const chk=()=>{const a=words(s).map(norm),b=words($('tin').value).map(norm);
+      const dp=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+      for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+      let i=0,j=0;const out=[];const orig=words(s);
+      while(i<a.length||j<b.length){if(i<a.length&&j<b.length&&a[i]===b[j]){out.push(`<span class="g">${esc(orig[i])}</span>`);i++;j++}else if(j<b.length&&(i>=a.length||dp[i][j+1]>=dp[i+1][j])){out.push(`<span class="r">${esc(words($('tin').value)[j])}</span>`);j++}else{out.push(`<span class="m">${esc(orig[i])}</span>`);i++}}
+      const ok=dp[0][0]===a.length&&b.length===a.length;
+      tDone(ok,`<div class="diff" lang="de" style="font-size:19px;line-height:1.8">${out.join(' ')}</div>${ok?'Perfeito!':'<span style="color:var(--mut)">Verde = certo · amarelo = faltou · riscado = sobrando ou errado.</span>'}<div style="color:var(--ink)">${esc(s)}</div>`)};
+    $('tchk').onclick=chk;$('tin').onkeydown=e=>{if(e.key==='Enter')chk()};
+  }
+  if(T.m==='lacuna'){
+    const s=it.s[0],ws=words(s);const cand=ws.filter(w=>w.length>=4);const tgt=(cand.find(w=>DICT[norm(w)])||cand.sort((a,b)=>b.length-a.length)[0]||ws[0]);
+    const pool=[...new Set(it.all.flatMap(x=>words(x[0])).filter(w=>w.length>=3&&norm(w)!==norm(tgt)))];
+    const o=shuffle([tgt,...shuffle(pool).sort((a,b)=>Math.abs(a.length-tgt.length)-Math.abs(b.length-tgt.length)).slice(0,3)]);
+    const html=esc(s).replace(new RegExp('(^|[^A-Za-zÀ-ÖØ-öø-ÿ])'+tgt+'(?![A-Za-zÀ-ÖØ-öø-ÿ])'),'$1<b style="border-bottom:3px solid var(--red)">_____</b>');
+    box.innerHTML=tHead()+`<div class="big2" lang="de" style="font-size:clamp(22px,3vw,30px)">${html}</div><div style="color:var(--mut)">${esc(it.s[1])}</div><div class="opts">${o.map(t=>`<button lang="de">${esc(t)}</button>`).join('')}</div><div class="fb" id="tfb"></div>`;
+    box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(T.lock)return;const ok=b.textContent===tgt;b.classList.add(ok?'ok':'bad');tDone(ok,`<span lang="de">${esc(s)}</span>`);say(s)});
+  }
+  if(T.m==='traduzir'){
+    const o=shuffle([it.s,...shuffle(it.all.filter(x=>x[0]!==it.s[0])).slice(0,3)]);
+    box.innerHTML=tHead()+`<div class="big2" style="font-size:clamp(22px,3vw,30px)">${esc(it.s[1])}</div><div class="opts" style="flex-direction:column">${o.map(x=>`<button lang="de" style="text-align:left">${esc(x[0])}</button>`).join('')}</div><div class="fb" id="tfb"></div>`;
+    box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(T.lock)return;const ok=b.textContent===it.s[0];b.classList.add(ok?'ok':'bad');if(!ok)[...box.querySelectorAll('.opts button')].find(x=>x.textContent===it.s[0]).classList.add('ok');tDone(ok,ok?'Certo!':'A certa está em verde.');say(it.s[0])});
+  }
+  if(T.m==='ordem'){
+    const ws=words(it[0]);let sh=shuffle(ws);if(sh.join()===ws.join())sh=sh.reverse();
+    box.innerHTML=tHead()+`<div class="big2" style="font-size:clamp(20px,3vw,28px)">${esc(it[1])}</div><div class="built" id="tb"></div><div class="opts" id="tp">${sh.map(w=>`<button class="tok" lang="de">${esc(w)}</button>`).join('')}</div><div class="row"><button class="btn" id="tchk">Verificar</button><button class="btn alt" id="tclr">Limpar</button></div><div class="fb" id="tfb"></div>`;
+    box.querySelectorAll('.tok').forEach(t=>t.onclick=()=>{(t.parentElement.id==='tp'?$('tb'):$('tp')).appendChild(t)});
+    $('tclr').onclick=()=>$('tb').querySelectorAll('.tok').forEach(t=>$('tp').appendChild(t));
+    $('tchk').onclick=()=>{const g=[...$('tb').querySelectorAll('.tok')].map(t=>norm(t.textContent)).join(' ');const ok=g===ws.map(norm).join(' ');if(!ok&&$('tp').children.length){const f=$('tfb');f.className='fb bad';f.textContent='Use todas as palavras.';return}tDone(ok,`<span lang="de">${esc(it[0])}</span>`);say(it[0])};
+  }
+  if(T.m==='pares'){
+    const L2=shuffle(it.map((w,i)=>[w[0],i])),R=shuffle(it.map((w,i)=>[w[1],i]));let sel=null,left=it.length,err=0;const t0=Date.now();
+    box.innerHTML=tHead()+`<div class="ttop"><span>Toque numa palavra alemã e depois no significado.</span><span id="ttime">0 s</span></div><div class="match"><div>${L2.map(([t,i])=>`<button data-i="${i}" data-s="l" lang="de">${esc(strip(t))}</button>`).join('')}</div><div>${R.map(([t,i])=>`<button data-i="${i}" data-s="r">${esc(t)}</button>`).join('')}</div></div><div class="fb" id="tfb"></div>`;
+    const tm=setInterval(()=>{const e=$('ttime');if(!e||T.lock){clearInterval(tm);return}e.textContent=Math.round((Date.now()-t0)/1000)+' s'},500);
+    box.querySelectorAll('.match button').forEach(b=>b.onclick=()=>{if(b.classList.contains('ok'))return;
+      if(b.dataset.s==='l')say(it[+b.dataset.i][0],.8);
+      if(!sel||sel.dataset.s===b.dataset.s){if(sel)sel.classList.remove('sel');sel=b;b.classList.add('sel');return}
+      if(sel.dataset.i===b.dataset.i){sel.classList.add('ok');b.classList.add('ok');left--;sel=null;if(!left){clearInterval(tm);tDone(err<=1,`Todos ligados em ${Math.round((Date.now()-t0)/1000)} s, com ${err} erro${err===1?'':'s'}.`)}}
+      else{err++;const a=sel;a.classList.add('bad');b.classList.add('bad');setTimeout(()=>{a.classList.remove('bad','sel');b.classList.remove('bad')},450);sel=null}});
+  }
+}
+
+/* ---------- Letras especiais na tela ---------- */
+{
+  const rows=['ä ö ü ß'];let tgt=null,caps=false;
+  const draw=()=>{$('kb').innerHTML=`<div class="r">${rows[0].split(' ').map(c=>`<button data-c="${c}">${caps&&c!=='ß'?c.toUpperCase():c}</button>`).join('')}<button class="wide" data-c="caps" aria-label="Maiúscula">⇧</button><button class="wide" data-c="bs" aria-label="Apagar">⌫</button><button class="wide" data-c="ok">OK</button><button data-c="x" aria-label="Fechar as letras especiais">✕</button></div>`};
+  draw();
+  addEventListener('focusin',e=>{if(e.target.matches('input[lang=de]'))tgt=e.target});
+  $('kb').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();const c=b.dataset.c;
+    if(c==='x'){$('kbt').click();return}
+    if(c==='caps'){caps=!caps;draw();return}
+    if(!tgt||!document.body.contains(tgt)){tgt=document.querySelector('section:not([hidden]) input[lang=de]');if(!tgt)return}
+    tgt.focus();const s=tgt.selectionStart??tgt.value.length,en=tgt.selectionEnd??s;
+    if(c==='ok'){tgt.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));return}
+    if(c==='bs'){if(s===en&&s>0)tgt.setRangeText('',s-1,s,'end');else tgt.setRangeText('',s,en,'end')}
+    else{tgt.setRangeText(caps?c.toUpperCase():c,s,en,'end');if(caps){caps=false;draw()}}
+    tgt.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  $('kbt').onclick=()=>{const on=$('kb').classList.toggle('on');document.body.classList.toggle('kbon',on);$('kbt').style.bottom=on?'72px':'14px';store.set('kb',on)};
+  if(store.get('kb',true))$('kbt').click();
+}
+
+/* ---------- Alfabeto ---------- */
+const alHTML=A=>A.map(a=>`<button class="al" data-w="${esc(a[2])}"><b>${a[0]}</b><span>som: ${esc(a[1])}</span><em lang="de">${esc(a[2])}</em><span>${esc(a[3])}</span></button>`).join('');
+$('alpha').innerHTML=alHTML(AB);$('alpha2').innerHTML=alHTML(AC);
+document.querySelectorAll('.al').forEach(b=>b.onclick=()=>say(b.dataset.w));
+
+/* ---------- Início ---------- */
+const start=d=>{if(d&&d.les)st.les=d.les;if(d&&d.view)st.view=d.view;
+  const h=location.hash.slice(1);if(tabs.some(b=>b.dataset.v===h))st.view=h;
+  chips();lesson();rInit();tInit();qSetup();kIdle();fDeck();loadV();ttsBar();stats();show(st.view);first=false};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+};
+</script>
+<script>
+(async()=>{await DB.requireAuth();let d=await ProgressSync.load('de1-prog','__alemao_a1b1__');if(!d){d={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('de1:'))d[k.slice(4)]=JSON.parse(localStorage.getItem(k))}}catch(e){}}window.__PROG=d;window.__APP()})();
+</script>
+<script>
+DB.getProfile().then(p=>{if(!p)return;const n=(p.name||p.email||'?').trim();const el=document.getElementById('navUser');
+ el.textContent=n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();el.title=n}).catch(()=>{});
+</script>
+</body>
+</html>
