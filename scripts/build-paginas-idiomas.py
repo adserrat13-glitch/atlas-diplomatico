@@ -4,6 +4,7 @@ Uso:
   python scripts/build-paginas-idiomas.py c2      <grammar_C2.html>
   python scripts/build-paginas-idiomas.py alemao  <Alemao A1-B1.html>
   python scripts/build-paginas-idiomas.py russo   <Russo A1.html>
+  python scripts/build-paginas-idiomas.py espanhol <Espanhol.html>
 
 Injeta a nav/sidebar do Atlas e troca o localStorage por ProgressSync
 (progresso salvo na conta: simulado_checkpoints deck '__...__').
@@ -27,7 +28,7 @@ ATLAS_HEAD = ('<script src="icons.js"></script>\n'
               '<script src="js/progress-sync.js"></script>\n')
 
 PAGES = [('/simulados.html', 'Simulados'), ('/rumo-c2.html', 'Rumo ao C2'),
-         ('/alemao-a1b1.html', 'Alemão A1–B1'), ('/russo-a1.html', 'Russo A1')]
+         ('/alemao-a1b1.html', 'Alemão A1–B1'), ('/russo-a1.html', 'Russo A1'), ('/espanhol-pratica.html', 'Espanhol prática')]
 
 
 def nav(active):
@@ -141,3 +142,5 @@ elif kind == 'alemao':
     build_lang('Alemão A1–B1', 'alemao-a1b1.html', 'de1:', 'de1-prog', '__alemao_a1b1__', '/alemao-a1b1.html')
 elif kind == 'russo':
     build_lang('Russo A1', 'russo-a1.html', 'ru1:', 'ru1-prog', '__russo_a1__', '/russo-a1.html')
+elif kind == 'espanhol':
+    build_lang('Espanhol prática', 'espanhol-pratica.html', 'es1:', 'es1-prog', '__espanhol_pratica__', '/espanhol-pratica.html')

@@ -28,6 +28,7 @@
         { href: '/rumo-c2.html',           icon: 'gramC2', name: 'Rumo ao C2' },
         { href: '/alemao-a1b1.html',       icon: 'lang',  name: 'Alemão A1–B1' },
         { href: '/russo-a1.html',          icon: 'lang',  name: 'Russo A1' },
+        { href: '/espanhol-pratica.html',  icon: 'lang',  name: 'Espanhol prática' },
         { href: '/ingles.html',            icon: 'lang',  name: 'Inglês' },
         { href: '/espanhol.html',          icon: 'flag',  name: 'Espanhol' },
         { href: '/speed-read.html',        icon: 'speed', name: 'Speed Read' },

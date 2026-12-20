@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Espanhol prática — Atlas Diplomático</title>
+<script src="icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="js/progress-sync.js"></script>
+
+<meta name="claude:search" content="Página de estudo de espanhol para brasileiros com 14 lições de gramática e 17 textos de tradução, do espanhol para o português e do português para o espanhol, no estilo da prova de diplomata (CACD). A pessoa escreve a tradução frase a frase e compara com um gabarito. Tem áudio por voz sintetizada, ditado, montar frases, quiz cronometrado estilo Kahoot e flashcards. Visual em vermelho e branco.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0a0a);--ink:light-dark(#1b1414,#f2f2f2);--mut:light-dark(#6b5f5f,#a6a6a6);--red:#c4161c;--red2:light-dark(#b01318,#ff5a5f);--blue:#1f5fd6;--card:light-dark(#f6f2f2,#1a1a1a);--line:light-dark(#e6dcdc,#2e2e2e);--ok:#14935a;--bad:#d7262b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ── Atlas nav ── */
+nav.atlas-nav{position:sticky;top:0;z-index:200;height:52px;background:#000;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;padding:0 16px;gap:2px;overflow-x:auto;scrollbar-width:none;font-family:Inter,system-ui,sans-serif}
+nav.atlas-nav::-webkit-scrollbar{display:none}
+.nav-logo{font-size:13px;font-weight:900;letter-spacing:2.5px;margin-right:14px;white-space:nowrap;flex-shrink:0;color:#fff}
+.nav-logo span{text-decoration:underline}
+nav.atlas-nav a{color:#888;text-decoration:none;font-size:11px;font-weight:600;padding:5px 9px;border-radius:6px;transition:.15s;white-space:nowrap;flex-shrink:0;letter-spacing:.3px}
+nav.atlas-nav a:hover{color:#fff;background:rgba(255,255,255,0.06)}
+nav.atlas-nav a.active{color:#d4af37;border-bottom:2px solid #d4af37;border-radius:0;padding-bottom:3px}
+.nav-ham{background:none;border:none;color:#888;font-size:16px;cursor:pointer;padding:4px 8px;border-radius:6px;flex-shrink:0;margin-right:4px;min-height:auto}
+.nav-ham:hover{color:#fff;background:rgba(255,255,255,.07)}
+.nav-spacer{flex:1;min-width:8px}
+.nav-user{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-left:6px;color:#bbb}
+.sync-status{font-size:11px;font-weight:600;white-space:nowrap;flex-shrink:0;padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.1);color:#9ca3af}
+.sync-status.ok{color:#34d399;border-color:rgba(52,211,153,.3)}
+.sync-status.busy{color:#d4af37;border-color:rgba(212,175,55,.3)}
+.sync-status.err{color:#f87171;border-color:rgba(248,113,113,.35)}
+.sync-status:empty{display:none}
+#sidebar {
+  position: fixed !important;
+  top: 0; left: 0; bottom: 0;
+  width: 220px; z-index: 300;
+  background: #0d0f14 !important;
+  border-right: 1px solid rgba(255,255,255,0.07) !important;
+  transform: translateX(-100%);
+  transition: transform .22s ease;
+  overflow-y: auto; overflow-x: hidden;
+  display: flex !important; flex-direction: column;
+  padding: 0 0 24px;
+  scrollbar-width: none;
+}
+#sidebar::-webkit-scrollbar { display: none; }
+#sidebar.open { transform: translateX(0) !important; }
+
+#sidebar-overlay {
+  display: none;
+  position: fixed; inset: 0; z-index: 299;
+  background: rgba(0,0,0,.6);
+}
+#sidebar-overlay.open { display: block; }
+
+.sb-header {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 15px 16px 13px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  margin-bottom: 6px;
+  flex-shrink: 0;
+}
+.sb-brand {
+  font-size: 13px !important; font-weight: 900 !important;
+  letter-spacing: 2.5px !important; color: #fff !important;
+  font-family: 'SF Mono', 'JetBrains Mono', monospace !important;
+}
+.sb-brand span { text-decoration: underline; color: #fff !important; }
+.sb-close {
+  background: none; border: none; color: #5a5550;
+  font-size: 14px; cursor: pointer; line-height: 1;
+  padding: 4px; transition: color .12s;
+}
+.sb-close:hover { color: #fff; }
+
+.sb-group { padding: 2px 0; }
+.sb-label {
+  font-size: 9px !important; font-weight: 700 !important;
+  letter-spacing: 1.5px !important; color: rgba(255,255,255,0.10) !important;
+  text-transform: uppercase !important;
+  padding: 10px 16px 3px !important;
+  font-family: 'SF Mono', 'JetBrains Mono', monospace !important;
+}
+.sb-link {
+  display: flex !important; align-items: center !important;
+  gap: 10px !important; padding: 7px 16px !important;
+  color: #8a8078 !important; text-decoration: none !important;
+  font-size: 12px !important; font-weight: 600 !important;
+  transition: color .12s, background .12s !important;
+  border-left: 2px solid transparent;
+  font-family: 'SF Mono', 'JetBrains Mono', monospace !important;
+}
+.sb-link:hover { color: #f0ece6 !important; background: rgba(255,255,255,.04) !important; }
+.sb-link.active {
+  color: #d4af37 !important;
+  background: var(--gold-dim) !important;
+  border-left-color: #d4af37 !important;
+  padding-left: 14px !important;
+}
+.sb-icon {
+  width: 16px; height: 16px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  opacity: .5;
+}
+.sb-link:hover .sb-icon { opacity: .8; }
+.sb-link.active .sb-icon { opacity: 1; }
+.sb-icon svg { width: 16px; height: 16px; display: block; }
+
+.sb-link-indent {
+  padding-left: 32px !important;
+  font-size: 11px !important;
+  color: #5a5550 !important;
+}
+.sb-link-indent:hover { color: #f0ece6 !important; }
+.sb-link-indent.active {
+  color: #d4af37 !important;
+  padding-left: 29px !important;
+}
+
+.sb-close{border:0 !important;min-height:auto !important;background:none !important}
+#sidebar{font-family:Inter,system-ui,sans-serif}
+</style>
+</head>
+<body>
+<nav class="atlas-nav">
+  <button class="nav-ham" onclick="openSidebar()" aria-label="Menu">☰</button>
+  <span class="nav-logo">ATLAS <span>DIPL.</span></span>
+  <a href="/simulados.html">Simulados</a>
+  <a href="/rumo-c2.html">Rumo ao C2</a>
+  <a href="/alemao-a1b1.html">Alemão A1–B1</a>
+  <a href="/russo-a1.html">Russo A1</a>
+  <a href="/espanhol-pratica.html" class="active">Espanhol prática</a>
+  <div class="nav-spacer"></div>
+  <span class="sync-status" id="syncStatus"></span>
+  <div class="nav-user" id="navUser">?</div>
+</nav>
+<aside id="sidebar"></aside>
+<script src="_sidebar.js"></script>
+
+<style>
+header{background:var(--red);color:#fff;position:relative;overflow:hidden}
+header .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:34px 30px}
+header h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+header p{margin:12px 0 0;max-width:46ch;opacity:.92}
+.big{font-weight:800;font-size:clamp(64px,11vw,146px);line-height:.85;letter-spacing:-.02em;text-align:right;color:#fff;opacity:.95;user-select:none}
+.big span{display:block;color:#ffc931}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:18px}
+.stats b{display:block;font-size:28px;font-weight:800}
+.stats small{opacity:.85}
+@media(max-width:700px){header .wrap{grid-template-columns:1fr}.big{text-align:left;font-size:72px}}
+div.tabs{position:sticky;top:52px;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+div.tabs .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:8px}
+div.tabs button{flex:none;border:0;background:none;padding:10px 16px;border-radius:999px;font-weight:600;min-height:44px}
+div.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header>
+  <div class="wrap">
+    <div>
+      <h1><span lang="es">¡Vamos!</span> — prática de espanhol</h1>
+      <p>Dois livros num lugar só: 14 lições com os temas do <i>Manual Compacto de Gramática da Língua Espanhola</i> e 17 textos para traduzir, primeiro do espanhol para o português e depois do português para o espanhol, a partir das provas de tradução do CACD. Traduza frase a frase, compare, jogue o quiz contra o relógio e revise com flashcards.</p>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="big" aria-hidden="true">Yo ❤<span>ESP</span></div>
+  </div>
+</header>
+<div class="tabs" role="navigation" aria-label="Seções"><div class="wrap" role="tablist">
+  <button role="tab" data-v="exercicios" aria-selected="true">Livro 1 · Exercícios</button>
+  <button role="tab" data-v="leitura" aria-selected="false">Livro 2 · Traduções</button>
+  <button role="tab" data-v="treinos" aria-selected="false">Livro 2 · Treinos</button>
+  <button role="tab" data-v="quiz" aria-selected="false">Quiz (Kahoot)</button>
+  <button role="tab" data-v="flashcards" aria-selected="false">Flashcards</button>
+  <button role="tab" data-v="alfabeto" aria-selected="false">Alfabeto</button>
+</div></div>
+
+<style>
+main section{padding-block:28px 56px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.lhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;margin:22px 0 14px}
+.lhead h2{font-size:clamp(28px,4vw,44px);font-weight:800}
+.lhead .pt{color:var(--mut)}
+.score{font-size:15px;color:var(--mut);text-align:right}
+.score b{font-size:30px;color:var(--ink);display:block}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 0}
+.bar i{display:block;height:100%;background:var(--red);width:0;transition:width .3s}
+.gram{background:var(--card);border-left:6px solid var(--blue);border-radius:6px;padding:14px 18px;margin:0 0 18px}
+.gram h3{font-size:17px;margin-bottom:6px}
+.gram p{margin:4px 0}
+.exs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.ex{border:1.5px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.ex .k{font-size:13px;color:var(--mut)}
+.ex .q{font-size:19px;font-weight:500}
+.ex input{width:100%;font-size:17px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button,.tok{border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;min-height:44px;font-size:17px}
+.tok{background:var(--bg)}
+.built{min-height:48px;border:1.5px dashed var(--line);border-radius:8px;padding:6px;display:flex;flex-wrap:wrap;gap:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 16px;min-height:44px;font-weight:600}
+.btn.alt{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.btn.red{background:var(--red);color:#fff}
+.fb{font-size:15px;min-height:1px}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.ex.ok{border-color:var(--ok)}.ex.bad{border-color:var(--bad)}
+.opts button.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opts button.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
+.say{border:0;background:none;font-size:18px;padding:4px 8px;min-height:36px;color:var(--blue)}
+</style>
+<style>
+.cbar{display:grid;grid-template-columns:48px minmax(0,1fr) 48px auto;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:10px}
+.cbar .nav{width:48px;height:48px;border-radius:50%;border:0;background:var(--card);font-size:18px}
+.cbar .nav:disabled{opacity:.3;cursor:default}
+.ccur small{display:block;color:var(--mut);font-size:13px}
+.ccur b{font-size:20px;font-weight:700}
+.ccur span{color:var(--mut);margin-left:8px}
+.cgrid[hidden]{display:none}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px;margin-top:10px}
+.cgrid button{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;min-height:64px}
+.cgrid button i{font-style:normal;font-weight:800;font-size:22px;color:var(--red2);text-align:center}
+.cgrid button b{display:block;font-weight:600;line-height:1.25}
+.cgrid button span{display:block;font-size:13px;color:var(--mut)}
+.cgrid button[aria-current=true]{border-color:var(--red);background:var(--red);color:#fff}
+.cgrid button[aria-current=true] i,.cgrid button[aria-current=true] span{color:#fff}
+@media(max-width:600px){.cbar{grid-template-columns:44px minmax(0,1fr) 44px}.cbar .all{grid-column:1/-1}.ccur span{display:block;margin:0}}
+</style>
+<main>
+<section id="exercicios" class="wrap">
+  <div id="lchips"></div>
+  <div id="lesson"></div>
+</section>
+
+<style>
+.tl{border-bottom:1px solid var(--line);padding:16px 0}.tl:first-child{padding-top:0}
+.tl .pt0{font-size:19px;font-weight:500;line-height:1.45;margin-bottom:8px}
+.tl textarea{font:inherit;font-size:17px;color:inherit;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);resize:vertical;display:block;margin-bottom:8px}
+.tl .gab{background:var(--card);border-radius:8px;padding:10px 12px;margin-top:10px}.tl .gab .ru{font-size:18px}
+.tl .hint{color:var(--mut);font-size:15px}.tl .row .chip[aria-pressed=true][data-g=ok]{background:var(--ok);border-color:var(--ok)}
+#leitura:not([data-mode=ler]) :is(#rtext,#rbar,#ttsbar,.lernow){display:none}#leitura[data-mode=ler] #ttr{display:none}
+body[data-v=leitura]:not([data-rm=ptes]) :is(.kb,.kbt){display:none!important}body[data-v=leitura]:not([data-rm=ptes]).kbon{padding-bottom:0}
+.tts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border-radius:10px;padding:10px 14px;margin:14px 0}
+.tts label{display:flex;gap:8px;align-items:center;font-size:15px}
+.tts select{padding:8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);min-height:40px;max-width:220px}
+.tts input[type=range]{width:120px;accent-color:var(--red)}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:26px;align-items:start}
+.sent{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:10px 6px;border-bottom:1px solid var(--line);border-radius:8px}
+.sent.on{background:light-dark(#fde8e8,#3a1414)}
+.sent .ru{font-size:20px;line-height:1.5}
+.sent .tr{color:var(--mut);font-size:15px;margin-top:2px}
+.sent .tr.hide{filter:blur(5px);cursor:pointer;user-select:none}
+.play{width:40px;height:40px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:15px;display:grid;place-items:center}
+.w{cursor:pointer;border-radius:4px}
+.w:hover{background:light-dark(#ffe9a8,#5a4a10)}
+.pop{position:fixed;z-index:20;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;max-width:280px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:15px}
+.pop b{font-size:19px;display:block}
+.pop button{background:none;border:0;color:inherit;font-size:16px;padding:4px 0}
+.voc{max-height:520px;overflow:auto;border:1.5px solid var(--line);border-radius:10px}
+.voc div{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-size:15px}
+.voc div b{font-weight:500}
+.voc .say{padding:0}
+.cq{margin-top:22px}
+.cq .ex{margin-bottom:10px}
+@media(max-width:860px){.rgrid{grid-template-columns:1fr}}
+</style>
+<section id="leitura" class="wrap" hidden>
+  <div id="rchips"></div>
+  <div class="lhead"><div><h2 id="rtitle"></h2><div class="pt" id="rpt"></div></div>
+  <div class="score"><b id="rprog">0/0</b><span id="rlab">frase atual</span></div></div>
+  <div class="row" id="rmode" role="group" aria-label="Modo" style="margin-bottom:12px"><button class="chip" data-m="espt">1 · Espanhol → português</button><button class="chip" data-m="ptes">2 · Português → espanhol</button><button class="chip" data-m="ler">Ler e ouvir</button></div>
+  <div class="gram" id="rnote"></div>
+  <div class="tts" id="ttsbar"></div>
+  <div class="row" id="rbar" style="margin-bottom:12px">
+    <button class="btn red" id="rplay">▶ Ouvir o texto todo</button>
+    <button class="btn alt" id="rstop">■ Parar</button>
+    <label class="btn alt" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rrep"> Repetir cada frase 2×</label>
+    <select class="btn alt" id="rtrmode" aria-label="Tradução">
+      <option value="show">Tradução visível</option>
+      <option value="blur">Tradução escondida (toque para ver)</option>
+      <option value="none">Sem tradução</option>
+    </select>
+  </div>
+  <div class="rgrid">
+    <div>
+      <div id="ttr"></div><div id="rtext"></div>
+      <div class="cq"><h3 style="font-size:22px;margin-bottom:10px">Perguntas de tradução e leitura</h3><div id="rq"></div></div>
+    </div>
+    <div>
+      <h3 style="font-size:22px">Vocabulário do texto</h3>
+      <p class="hist" style="margin-top:4px">Toque numa palavra do texto para ver a tradução. <span id="rvn"></span></p>
+      <div class="voc" id="rvoc"></div>
+    </div>
+  </div>
+  <div class="cq"><div class="lhead" style="margin-top:8px"><div><h3 style="font-size:26px">Organize as frases</h3><div class="pt">Todas as frases do texto, na ordem: toque nas palavras para montar cada uma.</div></div><div class="score"><b id="rosc">0/0</b>certas<div class="bar"><i id="robar"></i></div></div></div>
+  <div class="row" style="margin-bottom:12px"><button class="btn alt" id="roreset">Embaralhar de novo</button></div>
+  <div class="exs" id="rord"></div></div>
+  <p class="hist">O PDF não traz gabarito: as traduções em espanhol foram escritas para esta página e são uma possibilidade entre várias. Os textos de Artur Azevedo e Machado de Assis são os da prova; nos outros cinco temas, as frases são desta página e o texto da prova está no seu PDF, na página indicada.</p>
+</section>
+
+<style>
+.tmodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px;margin:14px 0 20px}
+.tmode{border:1.5px solid var(--line);border-radius:10px;padding:14px;background:var(--bg);text-align:left;min-height:84px}
+.tmode b{display:block;font-size:17px}
+.tmode span{font-size:14px;color:var(--mut)}
+.tmode[aria-pressed=true]{border-color:var(--red);background:var(--red);color:#fff}
+.tmode[aria-pressed=true] span{color:#ffe1e1}
+.tbox{border:1.5px solid var(--line);border-radius:14px;padding:22px;min-height:300px;display:flex;flex-direction:column;gap:14px}
+.tbox .big2{font-size:clamp(26px,4vw,40px);font-weight:700;line-height:1.2}
+.tbox input{font-size:20px;padding:12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);width:100%;min-height:48px}
+.ttop{display:flex;justify-content:space-between;gap:10px;color:var(--mut);font-size:15px;flex-wrap:wrap}
+.diff span{padding:1px 3px;border-radius:4px}
+.diff .o{background:#fff1c2;color:#7a5800}.diff .g{background:#d6f5e3;color:#0b5e37}.diff .r{background:#fde0e0;color:#9b1c1f;text-decoration:line-through}.diff .m{background:#fff1c2;color:#7a5800}
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.match div{display:flex;flex-direction:column;gap:8px}
+.match button{border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:10px;min-height:48px;font-size:17px}
+.match button.sel{border-color:var(--blue);outline:2px solid var(--blue)}
+.match button.ok{background:var(--ok);color:#fff;border-color:var(--ok);visibility:hidden}
+.match button.bad{background:var(--bad);color:#fff}
+</style>
+<section id="treinos" class="wrap" hidden>
+  <h2 style="font-size:clamp(28px,4vw,44px);font-weight:800;margin-top:6px">Treinos do Livro 2</h2>
+  <div id="tchips" style="margin-top:12px"></div>
+  <div class="tmodes" id="tmodes"></div>
+  <div class="tbox" id="tbox" aria-live="polite"></div>
+</section>
+
+<style>
+.kb{position:fixed;left:0;right:0;bottom:0;z-index:30;background:light-dark(#efe7e7,#141414);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:none}
+.kb.on{display:block}
+.kb .r{display:flex;justify-content:center;gap:4px;margin:3px 0}
+.kb button{flex:1;max-width:52px;min-height:42px;border:0;border-radius:6px;background:var(--bg);font-size:18px;padding:0}
+.kb button.wide{max-width:140px;flex:2;font-size:14px}
+.cgrid h4{grid-column:1/-1;margin:10px 0 0;font-size:16px}.cgrid h4 span{font-weight:400;color:var(--mut)}
+.pick h4{flex-basis:100%;margin:6px 0 0;font-size:14px;font-weight:500;color:var(--mut)}
+.kbt{position:fixed;right:14px;bottom:14px;z-index:29;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+body.kbon{padding-bottom:250px}
+body:not([data-v=exercicios]):not([data-v=treinos]):not([data-v=leitura]) :is(.kb,.kbt){display:none!important}
+body:not([data-v=exercicios]):not([data-v=treinos]):not([data-v=leitura]).kbon{padding-bottom:0}
+</style>
+<button class="btn kbt" id="kbt" title="Teclado espanhol na tela">⌨ Teclado espanhol</button>
+<div class="kb" id="kb" aria-label="Teclado espanhol"></div>
+
+<style>
+#quiz .setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+#quiz .setup h2{font-size:clamp(30px,4.4vw,48px);font-weight:800}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.pick .chip{min-width:48px}
+.kstage{background:#46178f;color:#fff;border-radius:14px;padding:18px;min-height:480px;display:flex;flex-direction:column;gap:14px}
+.ktop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600}
+.timer{width:64px;height:64px;border-radius:50%;background:#864cbf;display:grid;place-items:center;font-size:26px;font-weight:800;flex:none}
+.kq{background:#fff;color:#1b1414;border-radius:10px;padding:22px 18px;font-size:clamp(22px,3.2vw,34px);font-weight:700;text-align:center;flex:1;display:grid;place-items:center}
+.kq small{display:block;font-size:15px;font-weight:500;color:#6b5f5f;margin-bottom:6px}
+.kans{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.kans button{border:0;border-radius:8px;color:#fff;font-size:20px;font-weight:700;padding:18px 14px;min-height:76px;display:flex;align-items:center;gap:12px;text-align:left;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25)}
+.kans button svg{flex:none;width:30px;height:30px;fill:#fff}
+.kans .c0{background:#e21b3c}.kans .c1{background:#1368ce}.kans .c2{background:#d89e00}.kans .c3{background:#26890c}
+.kans button.dim{opacity:.3}
+.kans button.win{outline:5px solid #fff}
+.kres{text-align:center;padding:10px;border-radius:8px;font-weight:700;font-size:20px}
+.kres.ok{background:#26890c}.kres.bad{background:#e21b3c}
+.podium{text-align:center;margin:auto}
+.podium b{font-size:64px;display:block;line-height:1}
+.hist{margin-top:12px;font-size:15px;color:var(--mut)}
+#kstage{scroll-margin-top:72px}
+@media(min-width:761px){#kstage{position:sticky;top:72px}}
+@media(max-width:760px){#quiz .setup{grid-template-columns:1fr}.kans button{font-size:17px;min-height:64px}}
+@media(max-width:480px){.kans button{font-size:15px;gap:8px;padding:12px 9px;overflow-wrap:anywhere}.kans button svg{width:18px;height:18px}}
+</style>
+<section id="quiz" class="wrap" hidden>
+  <div class="setup">
+    <div>
+      <h2>Quiz contra o relógio</h2>
+      <p>Estilo Kahoot: 20 segundos por pergunta, quanto mais rápido, mais pontos. Acertos seguidos dão bônus de sequência. No modo áudio, a palavra é só falada — treino de ouvido.</p>
+      <h3 style="font-size:17px;margin-top:16px">Livro 1 · lições</h3>
+      <div class="pick" id="qpick"></div>
+      <h3 style="font-size:17px;margin-top:12px">Livro 2 · textos de tradução</h3>
+      <div class="pick" id="qpick2"></div>
+      <div class="row">
+        <button class="btn alt" id="qall">Todas</button>
+        <button class="btn alt" id="qnone">Limpar</button>
+      </div>
+      <h3 style="font-size:17px;margin-top:16px">Perguntas</h3>
+      <div class="pick" id="qn"></div>
+      <h3 style="font-size:17px;margin-top:16px">Modo</h3>
+      <div class="pick" id="qmode"></div>
+      <div class="row" style="margin-top:16px"><button class="btn red" id="qstart">Começar quiz</button></div>
+      <div class="hist" id="qhist"></div>
+    </div>
+    <div class="kstage" id="kstage" aria-live="polite"></div>
+  </div>
+</section>
+
+<style>
+.fsetup{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.fsetup select{padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px;font-size:16px}
+.fgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+.fcard{perspective:1200px;height:340px;cursor:pointer}
+.fin{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+.fcard.flip .fin{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:16px;display:grid;place-items:center;text-align:center;padding:24px}
+.face.f{background:var(--red);color:#fff}
+.face.b{background:var(--ink);color:var(--bg);transform:rotateY(180deg)}
+.face .w{font-size:clamp(34px,5.5vw,58px);font-weight:800;line-height:1.1}
+.face small{display:block;margin-top:12px;opacity:.75;font-size:15px}
+.fbtn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.fbtn .btn{padding:14px}
+.boxes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-items:end;height:140px;margin-top:10px}
+.boxes div{background:var(--red);border-radius:6px 6px 0 0;position:relative;min-height:4px}
+.boxes span{position:absolute;top:-22px;left:0;right:0;text-align:center;font-size:13px;color:var(--mut)}
+.blab{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;font-size:12px;color:var(--mut);text-align:center;margin-top:4px}
+@media(max-width:760px){.fgrid{grid-template-columns:1fr}.fcard{height:280px}}
+</style>
+<section id="flashcards" class="wrap" hidden>
+  <div class="fsetup">
+    <select id="fdeck" aria-label="Baralho"></select>
+    <select id="fdir" aria-label="Direção">
+      <option value="ru">Espanhol → português</option>
+      <option value="pt">Português → espanhol</option>
+    </select>
+    <button class="btn alt" id="fshuf">Embaralhar</button>
+    <button class="btn alt" id="freset">Zerar progresso do baralho</button>
+  </div>
+  <div class="fgrid">
+    <div>
+      <div class="fcard" id="fcard" tabindex="0" role="button" aria-label="Virar cartão">
+        <div class="fin"><div class="face f" id="ff"></div><div class="face b" id="fb"></div></div>
+      </div>
+      <div class="fbtn">
+        <button class="btn red" data-g="0">Errei</button>
+        <button class="btn alt" data-g="1">Difícil</button>
+        <button class="btn" data-g="2" style="background:var(--ok);color:#fff">Sabia</button>
+      </div>
+      <p class="hist">Espaço vira o cartão · 1, 2, 3 avaliam · cartões que você erra voltam antes.</p>
+    </div>
+    <div>
+      <h3 style="font-size:22px">Caixas de repetição</h3>
+      <p class="hist" style="margin-top:4px" id="finfo"></p>
+      <div class="boxes" id="fboxes"></div>
+      <div class="blab"><span>Nova</span><span>1</span><span>2</span><span>3</span><span>Dominada</span></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.alpha{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.al{border:1.5px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);text-align:left;display:flex;flex-direction:column;gap:2px}
+.al b{font-size:38px;font-weight:800;color:var(--red2);line-height:1}
+.al span{font-size:14px;color:var(--mut)}
+.al em{font-style:normal;font-size:15px}
+</style>
+<section id="alfabeto" class="wrap" hidden>
+  <h2 style="font-size:clamp(28px,4vw,44px);font-weight:800">Alfabeto espanhol (27 letras)</h2>
+  <p style="color:var(--mut);max-width:70ch">As 27 letras, mais os dígrafos e o ü, com o som explicado para quem fala português. Toque numa letra para ouvir a palavra de exemplo (usa a voz espanhola do seu aparelho, se houver).</p>
+  <div class="alpha" id="alpha"></div>
+</section>
+</main>
+
+<script>
+window.__APP=function(){
+const strip=s=>s;
+/* acentos não reprovam a resposta (ñ sim); noAcc avisa quando faltou um */
+const flat=s=>s.replace(/[áéíóúü]/g,c=>'aeiouu'['áéíóúü'.indexOf(c)]);
+const clean=s=>s.normalize('NFC').toLowerCase().replace(/[.,!?¿¡«»"“”—–\-:;…()]/g,' ').replace(/\s+/g,' ').trim();
+const noArt=s=>s.replace(/^(el|la|los|las) (?=.)/,'');
+const accNote=(typed,right)=>noArt(clean(typed))!==noArt(clean(right))&&flat(noArt(clean(typed)))===flat(noArt(clean(right)))?' <span style="color:var(--mut)">Atenção ao acento: <b>'+esc(right)+'</b>.</span>':'';
+const norm=s=>flat(clean(s));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const _P=window.__PROG;const store={get(k,d){return Object.prototype.hasOwnProperty.call(_P,k)?_P[k]:d},set(k,v){_P[k]=v;ProgressSync.save('es1-prog','__espanhol_pratica__',_P)}};
+let ruVoice=null,ruVoices=[];
+const tts={rate:store.get('rate',.85),voice:store.get('voice','')};
+const loadV=()=>{try{ruVoices=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang)).sort((a,b)=>/^es[-_]ES/i.test(b.lang)-/^es[-_]ES/i.test(a.lang));ruVoice=ruVoices.find(v=>v.name===tts.voice)||ruVoices[0]||null;ttsBar()}catch(e){}};
+const utt=(t,r)=>{const u=new SpeechSynthesisUtterance(strip(t).replace(/\//g,',').replace(/[—–]/g,','));u.lang=ruVoice?ruVoice.lang.replace('_','-'):'es-ES';if(ruVoice)u.voice=ruVoice;u.rate=r||tts.rate;return u};
+const say=(t,r)=>{try{speechSynthesis.cancel();speechSynthesis.speak(utt(t,r))}catch(e){}};
+function ttsBar(){
+  const el=document.getElementById('ttsbar');if(!el)return;
+  const has=typeof speechSynthesis!=='undefined';
+  el.innerHTML=has?`<label>Voz <select id="tvoice">${ruVoices.length?ruVoices.map(v=>`<option ${ruVoice&&v.name===ruVoice.name?'selected':''}>${esc(v.name)}</option>`).join(''):'<option>Voz espanhola padrão</option>'}</select></label>
+  <label>Velocidade <input type="range" id="trate" min=".5" max="1.3" step=".05" value="${tts.rate}"> <span id="trv">${Math.round(tts.rate*100)}%</span></label>
+  <span class="hist" style="margin:0">${ruVoices.length?'':'Se não ouvir nada, instale uma voz espanhola nas configurações de fala do seu sistema.'}</span>`:'Seu navegador não tem leitura em voz alta.';
+  const v=document.getElementById('tvoice');if(v)v.onchange=()=>{tts.voice=v.value;store.set('voice',v.value);ruVoice=ruVoices.find(x=>x.name===v.value)||ruVoice;say('¡Hola! ¿Qué tal?')};
+  const r=document.getElementById('trate');if(r)r.oninput=()=>{tts.rate=+r.value;store.set('rate',tts.rate);document.getElementById('trv').textContent=Math.round(tts.rate*100)+'%'};
+}
+try{speechSynthesis.onvoiceschanged=loadV}catch(e){}
+
+/* ---------- Conteúdo das 14 lições ---------- */
+const L=[
+{"n":1,"ru":"¡Hola!","pt":"Olá! — saudações, despedidas, pronomes pessoais, tratamento","g":["Pronomes: <b>yo, tú, él / ella / usted, nosotros/-as, vosotros/-as, ellos / ellas / ustedes</b>.","<b>Tú</b> é informal (família, amigos); <b>usted</b> é formal e leva o verbo na 3ª pessoa: <i>¿Cómo está usted?</i> Na América Latina usa-se <b>ustedes</b> para “vocês”; na Espanha, <b>vosotros</b> entre amigos. Na Argentina e no Uruguai ouve-se <b>vos</b> no lugar de tú.","Perguntas e exclamações abrem com sinal invertido: <i>¿Qué tal? ¡Hola!</i>"],"v":[["hola","oi, olá"],["buenos días","bom dia"],["buenas tardes","boa tarde"],["buenas noches","boa noite"],["adiós","tchau, adeus"],["hasta luego","até logo"],["hasta mañana","até amanhã"],["hasta pronto","até breve"],["gracias","obrigado(a)"],["muchas gracias","muito obrigado(a)"],["de nada","de nada"],["por favor","por favor"],["perdón","desculpe, perdão"],["con permiso","com licença"],["lo siento","sinto muito"],["¿Qué tal?","Tudo bem?"],["¿Cómo estás?","Como você está?"],["muy bien","muito bem"],["más o menos","mais ou menos"],["¿Cómo te llamas?","Como você se chama?"],["me llamo…","eu me chamo…"],["mucho gusto","muito prazer"],["encantado","prazer (homem falando)"],["el nombre","o nome"],["el apellido","o sobrenome"],["el señor","o senhor"],["la señora","a senhora"],["usted","o senhor, a senhora (formal)"],["ustedes","vocês"],["nosotros","nós"],["ellos","eles"],["sí","sim"],["no","não"]],"e":[{"t":"m","q":"¿Cómo te llamas?","o":["Me llamo Ana.","Muy bien, gracias.","Hasta luego.","De nada."],"a":0,"h":"Pergunta pelo nome → Me llamo…"},{"t":"m","q":"Muchas gracias.","o":["De nada.","Mucho gusto.","Buenos días.","Perdón."],"a":0,"h":"Resposta a um agradecimento."},{"t":"m","q":"¿Qué dices a las nueve de la mañana?","o":["Buenos días","Buenas noches","Buenas tardes","Hasta mañana"],"a":0,"h":"Em espanhol, a saudação da manhã vai no plural: buenos días."},{"t":"m","q":"Tratamento formal para falar com um desconhecido mais velho:","o":["usted","tú","vos","vosotros"],"a":0,"h":"usted = o senhor / a senhora.","p":1},{"t":"m","q":"“Apellido” em português é…","o":["sobrenome","apelido","nome","endereço"],"a":0,"h":"Falso amigo! “Apelido” em espanhol é apodo.","p":1},{"t":"f","q":"Buenas ___, Marta. Hasta mañana, que descanses.","a":["noches"],"h":"boa noite = buenas noches"},{"t":"f","q":"¿Cómo está ___, señor López?","a":["usted"],"h":"Com “señor” → tratamento formal."},{"t":"f","q":"María y yo somos amigas. ___ estudiamos español.","a":["nosotras"],"h":"María + yo (mulheres) → nosotras."},{"t":"f","q":"Mucho ___, me llamo Pedro.","a":["gusto"],"h":"mucho gusto = muito prazer"},{"t":"o","a":"Me llamo Carlos y soy brasileño","h":"Eu me chamo Carlos e sou brasileiro"},{"t":"o","a":"Muy bien gracias y usted","h":"Muito bem, obrigado, e o senhor?"}]},
+{"n":2,"ru":"Mi familia","pt":"Minha família — ser, estar, ir e artigos","g":["<b>ser</b>: soy, eres, es, somos, sois, son. <b>estar</b>: estoy, estás, está, estamos, estáis, están. <b>ir</b>: voy, vas, va, vamos, vais, van.","Artigos: <b>el, la, los, las</b> (o, a, os, as) e <b>un, una, unos, unas</b>. Só há duas contrações: <b>a + el = al</b>, <b>de + el = del</b>.","O neutro <b>lo</b> vem antes de adjetivo, nunca de substantivo: <i>lo bueno</i> (o que é bom). “O livro” é sempre <i>el libro</i>."],"v":[["el padre","o pai"],["la madre","a mãe"],["los padres","os pais"],["el hermano","o irmão"],["la hermana","a irmã"],["el hijo","o filho"],["la hija","a filha"],["el abuelo","o avô"],["la abuela","a avó"],["el nieto","o neto"],["el tío","o tio"],["la tía","a tia"],["el primo","o primo"],["el sobrino","o sobrinho"],["el marido","o marido"],["la esposa","a esposa"],["el suegro","o sogro"],["la suegra","a sogra"],["el cuñado","o cunhado"],["el yerno","o genro"],["la nuera","a nora"],["el padrastro","o padrasto"],["el novio","o namorado, o noivo"],["el bebé","o bebê"],["el niño","o menino, a criança"],["la mujer","a mulher"],["el hombre","o homem"],["casado","casado"],["soltero","solteiro"],["mayor","mais velho"],["menor","mais novo"],["ser","ser"],["estar","estar"],["ir","ir"]],"e":[{"t":"m","q":"Yo ___ brasileño.","o":["soy","estoy","es","eres"],"a":0,"h":"Nacionalidade → ser."},{"t":"m","q":"Mi abuela ___ enferma hoy.","o":["está","es","son","va"],"a":0,"h":"Estado passageiro → estar."},{"t":"m","q":"Vamos ___ parque con los niños.","o":["al","a el","a lo","del"],"a":0,"h":"a + el = al"},{"t":"m","q":"Es el coche ___ padre de Luis.","o":["del","de lo","de el","al"],"a":0,"h":"de + el = del"},{"t":"m","q":"___ libro es de mi hermana.","o":["El","Lo","La","Los"],"a":0,"h":"“lo” nunca acompanha substantivo."},{"t":"m","q":"La madre de mi madre es mi…","o":["abuela","tía","suegra","nuera"],"a":0,"h":"mãe da mãe = avó"},{"t":"f","q":"Nosotros ___ hermanos. (ser)","a":["somos"],"h":"nosotros somos"},{"t":"f","q":"¿Dónde ___ tus padres? (estar)","a":["están"],"h":"ellos están"},{"t":"f","q":"Yo ___ a la casa de mis tíos. (ir)","a":["voy"],"h":"yo voy"},{"t":"f","q":"El hijo de mi hermano es mi ___.","a":["sobrino"],"h":"filho do irmão = sobrinho"},{"t":"o","a":"Mis abuelos están en la casa de mi tía","h":"Meus avós estão na casa da minha tia"}]},
+{"n":3,"ru":"El mundo en nombres","pt":"O substantivo — gênero, plural, animais e profissões","g":["Muitos gêneros são <b>diferentes do português</b>: <i>la sal, la leche, la nariz, la sangre, la miel, el viaje, el color, el árbol, el puente, el dolor</i>. Palavras em <b>-aje</b> são masculinas: el mensaje, el garaje.","Feminino que começa com <b>a/ha tônico</b> usa <b>el</b> no singular: <i>el agua fría, el águila, el hambre</i> → plural <i>las aguas</i>.","Plural: vogal → <b>+s</b> (casa → casas); consoante → <b>+es</b> (hotel → hoteles, papel → papeles); <b>-z → -ces</b> (lápiz → lápices); dias em -s não mudam (el lunes → los lunes)."],"v":[["el perro","o cachorro"],["el gato","o gato"],["el pájaro","o pássaro"],["el caballo","o cavalo"],["la vaca","a vaca"],["el cerdo","o porco"],["la oveja","a ovelha"],["el conejo","o coelho"],["el ratón","o rato"],["el oso","o urso"],["la mariposa","a borboleta"],["la hormiga","a formiga"],["la abeja","a abelha"],["el cachorro","o filhote"],["el médico","o médico"],["el abogado","o advogado"],["el ingeniero","o engenheiro"],["el maestro","o professor (ensino básico)"],["el periodista","o jornalista"],["el cocinero","o cozinheiro"],["el peluquero","o cabeleireiro"],["el bombero","o bombeiro"],["el albañil","o pedreiro"],["el camarero","o garçom"],["el cartero","o carteiro"],["el enfermero","o enfermeiro"],["el viaje","a viagem"],["la leche","o leite"],["la sal","o sal"],["la nariz","o nariz"],["el árbol","a árvore"],["el lápiz","o lápis"]],"e":[{"t":"m","q":"___ viaje fue largo.","o":["El","La","Las","Una"],"a":0,"h":"-aje → masculino."},{"t":"m","q":"___ leche está en la mesa.","o":["La","El","Los","Un"],"a":0,"h":"leche é feminina em espanhol."},{"t":"m","q":"Tengo mucha sed. ¿Dónde está ___ agua?","o":["el","la","los","lo"],"a":0,"h":"a tônico → el agua (mas: el agua fría)."},{"t":"m","q":"“Cachorro” em espanhol significa…","o":["filhote","cachorro adulto","gato","cavalo"],"a":0,"h":"Falso amigo! O cão é “el perro”.","p":1},{"t":"m","q":"Trabaja en un restaurante y sirve las mesas. Es…","o":["camarero","albañil","cartero","abogado"],"a":0,"h":"garçom = camarero"},{"t":"f","q":"Plural de “lápiz”: ___","a":["lápices"],"h":"-z → -ces","p":1},{"t":"f","q":"Plural de “hotel”: ___","a":["hoteles"],"h":"consoante → +es (não “hotéis”)","p":1},{"t":"f","q":"Plural de “animal”: ___","a":["animales"],"h":"animal → animales","p":1},{"t":"f","q":"Plural de “el color”: los ___","a":["colores"],"h":"el color → los colores","p":1},{"t":"f","q":"Apaga incendios: es un ___.","a":["bombero"],"h":"bombeiro"},{"t":"o","a":"El perro y el gato duermen en el jardín","h":"O cachorro e o gato dormem no jardim"}]},
+{"n":4,"ru":"Todo es color","pt":"Adjetivos — cores, nacionalidades, comparação, formas curtas","g":["Concordam com o substantivo: <i>un coche rojo, una casa roja, unos zapatos negros</i>. Adjetivos em -e ou consoante não mudam no gênero: <i>verde, azul, feliz</i> (as nacionalidades mudam: español → española).","Formas curtas antes de masculino singular: <b>bueno → buen</b>, <b>malo → mal</b>, <b>primero → primer</b>, <b>tercero → tercer</b>, <b>alguno → algún</b>, <b>ninguno → ningún</b>. <b>Grande → gran</b> antes de qualquer singular: <i>una gran ciudad</i>.","Comparar: <b>más… que</b>, <b>menos… que</b>, <b>tan… como</b>. Irregulares: <b>mejor, peor, mayor, menor</b>. Superlativo: <i>altísimo, la más alta de</i>."],"v":[["rojo","vermelho"],["azul","azul"],["amarillo","amarelo"],["verde","verde"],["blanco","branco"],["negro","preto"],["gris","cinza"],["marrón","marrom"],["rosa","rosa"],["naranja","laranja"],["morado","roxo"],["alto","alto"],["bajo","baixo"],["gordo","gordo"],["delgado","magro"],["guapo","bonito (pessoa)"],["feo","feio"],["joven","jovem"],["viejo","velho"],["rubio","loiro"],["moreno","moreno"],["simpático","simpático"],["aburrido","entediado, chato"],["tonto","bobo"],["rico","rico, gostoso"],["largo","comprido"],["ancho","largo"],["exquisito","delicioso"],["raro","esquisito, raro"],["mejor","melhor"],["peor","pior"],["español","espanhol"],["argentino","argentino"],["estadounidense","americano (EUA)"],["alemán","alemão"]],"e":[{"t":"m","q":"Juan es un ___ amigo.","o":["buen","bueno","buena","bien"],"a":0,"h":"bueno → buen antes de masculino singular."},{"t":"m","q":"Ana es ___ alta ___ Luis. (igualdade)","o":["tan / como","más / que","tan / que","menos / como"],"a":0,"h":"tan… como = tão… quanto"},{"t":"m","q":"Este libro es ___ que ese. (melhor)","o":["mejor","más bueno","bueno","peor"],"a":0,"h":"bueno → mejor"},{"t":"m","q":"“La cena está exquisita” significa que o jantar está…","o":["delicioso","esquisito","frio","caro"],"a":0,"h":"Falso amigo! “Esquisito” é raro.","p":1},{"t":"m","q":"“Un pantalón largo” é uma calça…","o":["comprida","larga","curta","nova"],"a":0,"h":"largo = comprido; “largo” em português é ancho.","p":1},{"t":"m","q":"Vivo en el ___ piso. (3º)","o":["tercer","tercero","tercera","tres"],"a":0,"h":"tercero → tercer"},{"t":"f","q":"La nieve es ___.","a":["blanca"],"h":"nieve é feminina → blanca"},{"t":"f","q":"Madrid es una ___ ciudad. (grande)","a":["gran"],"h":"grande → gran antes do substantivo"},{"t":"f","q":"No tengo ___ problema. (ninguno)","a":["ningún"],"h":"ninguno → ningún"},{"t":"f","q":"Ella es de Alemania, es ___.","a":["alemana"],"h":"alemán → alemana (sem acento)"},{"t":"o","a":"Mi hermana es más joven que yo","h":"Minha irmã é mais nova que eu"}]},
+{"n":5,"ru":"Mi casa es tu casa","pt":"Demonstrativos, possessivos, interrogativos — a casa","g":["Demonstrativos: <b>este/esta</b> (aqui), <b>ese/esa</b> (aí), <b>aquel/aquella</b> (lá). Plural: estos, esos, aquellos. Neutros (sozinhos): <b>esto, eso, aquello</b>.","Possessivos antes do nome não levam artigo: <b>mi, tu, su, nuestro/-a, vuestro/-a</b>: <i>mi casa</i> (não “la mi casa”). Depois do nome ou sozinhos: <b>mío, tuyo, suyo</b>: <i>Este libro es mío.</i>","Interrogativos têm acento: <b>qué, quién, cuál, cómo, cuándo, dónde, cuánto, por qué</b>."],"v":[["la casa","a casa"],["el piso","o apartamento, o andar"],["la cocina","a cozinha"],["el comedor","a sala de jantar"],["el salón","a sala"],["el dormitorio","o quarto"],["el baño","o banheiro"],["la ventana","a janela"],["la puerta","a porta"],["la pared","a parede"],["el techo","o teto"],["el suelo","o chão"],["la escalera","a escada"],["la cama","a cama"],["la almohada","o travesseiro"],["la mesa","a mesa"],["la silla","a cadeira"],["el sillón","a poltrona"],["el sofá","o sofá"],["el armario","o armário"],["la nevera","a geladeira"],["el horno","o forno"],["el espejo","o espelho"],["la alfombra","o tapete"],["la lámpara","a luminária"],["la llave","a chave"],["el vaso","o copo"],["la taza","a xícara"],["el plato","o prato"],["la cuchara","a colher"],["el tenedor","o garfo"],["el cuchillo","a faca"],["la basura","o lixo"]],"e":[{"t":"m","q":"___ silla de aquí es nueva.","o":["Esta","Esa","Aquella","Este"],"a":0,"h":"aqui, feminino → esta"},{"t":"m","q":"¿De quién es ___ casa de allí lejos?","o":["aquella","esta","este","aquello"],"a":0,"h":"longe, feminino → aquella"},{"t":"m","q":"¿Qué es ___?","o":["esto","este","esta","estos"],"a":0,"h":"Sem nome ao lado → neutro esto."},{"t":"m","q":"___ casa es pequeña. (de nós)","o":["Nuestra","La nuestra","Nuestro","La mi"],"a":0,"h":"Possessivo antes do nome não leva artigo."},{"t":"m","q":"Corto la carne con el…","o":["cuchillo","tenedor","vaso","plato"],"a":0,"h":"faca = cuchillo"},{"t":"m","q":"“Vaso” em espanhol é…","o":["copo","vaso de plantas","prato","xícara"],"a":0,"h":"Falso amigo! Vaso de flores é florero; de plantas, maceta.","p":1},{"t":"f","q":"¿___ vives? — En Salamanca.","a":["dónde"],"h":"lugar → dónde"},{"t":"f","q":"¿___ años tienes? — Veinte.","a":["cuántos"],"h":"años é masculino plural → cuántos"},{"t":"f","q":"Este libro es de mí: es ___.","a":["mío"],"h":"mi libro → es mío"},{"t":"f","q":"Duermo en el ___.","a":["dormitorio"],"h":"quarto = dormitorio (também habitación, recámara)"},{"t":"o","a":"Las llaves están en la mesa de la cocina","h":"As chaves estão na mesa da cozinha"}]},
+{"n":6,"ru":"Me gusta, te gusta","pt":"Pronomes complemento e o verbo gustar","g":["Objeto direto: <b>me, te, lo/la, nos, os, los/las</b>: <i>¿El libro? Lo tengo.</i> Objeto indireto: <b>me, te, le, nos, os, les</b>: <i>Le doy el libro a Ana.</i>","Os dois juntos: primeiro o indireto. <b>le/les + lo/la → se lo / se la</b>: <i>Se lo doy</i> (eu o dou a ela).","<b>Gustar</b> concorda com a coisa: <i>Me <b>gusta</b> el café. Me <b>gustan</b> los libros.</i> Igual: encantar, doler, interesar, parecer. Posição: antes do verbo conjugado; colado no infinitivo, gerúndio e imperativo: <i>dámelo, verla</i>."],"v":[["gustar","gostar, agradar"],["encantar","adorar"],["doler","doer"],["interesar","interessar"],["parecer","parecer"],["dar","dar"],["regalar","dar de presente"],["el regalo","o presente"],["prestar","emprestar"],["enviar","enviar"],["mostrar","mostrar"],["contar","contar"],["ayudar","ajudar"],["llamar","chamar, ligar"],["la carta","a carta"],["el correo","o e-mail, o correio"],["la película","o filme"],["la canción","a canção"],["la novela","o romance (livro)"],["el libro","o livro"],["el baile","a dança"],["el dolor","a dor"],["la cabeza","a cabeça"],["el estómago","o estômago"],["la garganta","a garganta"],["la rodilla","o joelho"],["la espalda","as costas"],["la mano","a mão"],["el pie","o pé"],["el ojo","o olho"],["la oreja","a orelha"],["el diente","o dente"],["el pelo","o cabelo"]],"e":[{"t":"m","q":"A mí ___ los gatos.","o":["me gustan","me gusta","gusto","yo gusto"],"a":0,"h":"gatos é plural → me gustan"},{"t":"m","q":"¿Te ___ bailar?","o":["gusta","gustas","gustan","gusto"],"a":0,"h":"Infinitivo → singular: gusta."},{"t":"m","q":"¿La carta? ___ escribí ayer.","o":["La","Lo","Le","Se"],"a":0,"h":"la carta → la"},{"t":"m","q":"¿Le das el libro a Ana? — Sí, ___ doy.","o":["se lo","le lo","lo le","la lo"],"a":0,"h":"le + lo → se lo"},{"t":"m","q":"A Pedro ___ duele la cabeza.","o":["le","lo","se","te"],"a":0,"h":"a Pedro → le"},{"t":"m","q":"¿Dónde están los libros? No ___ veo.","o":["los","les","las","lo"],"a":0,"h":"objeto direto masc. plural → los"},{"t":"f","q":"A nosotros ___ encanta la playa.","a":["nos"],"h":"a nosotros → nos"},{"t":"f","q":"A ellos ___ interesa el arte.","a":["les"],"h":"a ellos → les"},{"t":"f","q":"A mí me duelen los ___. (pés)","a":["pies"],"h":"el pie → los pies"},{"t":"f","q":"Quiero ver la película. Quiero ver___. (pronome colado)","a":["la","verla"],"h":"infinitivo + pronome: verla"},{"t":"o","a":"Me gusta mucho la música española","h":"Eu gosto muito de música espanhola"}]},
+{"n":7,"ru":"¿Qué hora es?","pt":"Números, horas e datas","g":["16–19 e 21–29 numa palavra só: <b>dieciséis, veintidós</b>. De 31 em diante, com <b>y</b>: <i>treinta y uno, cuarenta y cinco</i>. O <b>y</b> só entre dezena e unidade: <i>ciento cinco</i> (105).","<b>uno → un</b> antes de masculino: <i>un libro, veintiún años</i>. <b>cien</b> exato × <b>ciento</b> + número. Irregulares: <b>quinientos, setecientos, novecientos</b>.","Horas: <b>Es la una. Son las dos y media. Son las tres menos cuarto</b> (2h45). Dias com artigo: <i>el lunes</i> = na segunda-feira."],"v":[["uno","um"],["dos","dois"],["tres","três"],["cuatro","quatro"],["cinco","cinco"],["seis","seis"],["siete","sete"],["ocho","oito"],["nueve","nove"],["diez","dez"],["once","onze"],["doce","doze"],["quince","quinze"],["veinte","vinte"],["treinta","trinta"],["cuarenta","quarenta"],["cincuenta","cinquenta"],["cien","cem"],["mil","mil"],["primero","primeiro"],["segundo","segundo"],["tercero","terceiro"],["la mitad","a metade"],["el doble","o dobro"],["lunes","segunda-feira"],["martes","terça-feira"],["miércoles","quarta-feira"],["jueves","quinta-feira"],["viernes","sexta-feira"],["sábado","sábado"],["domingo","domingo"],["enero","janeiro"],["febrero","fevereiro"],["mayo","maio"],["julio","julho"],["septiembre","setembro"],["diciembre","dezembro"],["el mediodía","o meio-dia"],["la medianoche","a meia-noite"]],"e":[{"t":"m","q":"1:00 →","o":["Es la una.","Son la una.","Son las unas.","Es las una."],"a":0,"h":"Só a uma hora usa “es la”."},{"t":"m","q":"2:45 → Son las…","o":["tres menos cuarto","dos menos cuarto","tres y cuarto","dos y media"],"a":0,"h":"três menos quinze"},{"t":"m","q":"¿Qué día viene después del miércoles?","o":["jueves","martes","viernes","lunes"],"a":0,"h":"quarta → quinta = jueves"},{"t":"m","q":"500 =","o":["quinientos","cincocientos","cinquenta","quince"],"a":0,"h":"500 é irregular."},{"t":"m","q":"Tengo veintiún ___.","o":["años","año","anos","añada"],"a":0,"h":"años com ñ! “Ano” é outra coisa."},{"t":"m","q":"“El lunes voy al médico” =","o":["Na segunda vou ao médico","Na lua vou ao médico","Toda terça vou ao médico","No domingo vou ao médico"],"a":0,"h":"lunes = segunda-feira","p":1},{"t":"f","q":"22 = ___ (por extenso)","a":["veintidós"],"h":"uma palavra só, com acento"},{"t":"f","q":"16 = ___ (por extenso)","a":["dieciséis"],"h":"uma palavra só, com acento"},{"t":"f","q":"45 = cuarenta y ___","a":["cinco"],"h":"dezena + y + unidade"},{"t":"f","q":"Hay ___ personas. (100)","a":["cien"],"h":"100 exato → cien"},{"t":"o","a":"Son las ocho y media de la mañana","h":"São oito e meia da manhã"}]},
+{"n":8,"ru":"De viaje","pt":"Advérbios, expressões de tempo, transporte","g":["<b>Muy</b> + adjetivo ou advérbio: <i>muy bonito, muy tarde</i>. <b>Mucho</b> + verbo, substantivo, e antes de <b>más, menos, mejor, peor, antes, después</b>: <i>mucho mejor</i>.","Transportes com <b>en</b>: <i>en avión, en coche</i>; mas <b>a pie, a caballo</b>.","Tempo: <b>hace dos años</b> (há dois anos), <b>acabo de llegar</b> (acabei de chegar), <b>ir a + infinitivo</b>: <i>Voy a viajar mañana</i> (o “a” é obrigatório!). <b>Todavía / aún</b> = ainda; <b>ya</b> = já."],"v":[["el avión","o avião"],["el barco","o barco, o navio"],["el tren","o trem"],["el coche","o carro"],["el autobús","o ônibus"],["el metro","o metrô"],["la bicicleta","a bicicleta"],["el camión","o caminhão"],["la moto","a moto"],["el taxi","o táxi"],["el billete","a passagem"],["el aeropuerto","o aeroporto"],["la estación","a estação"],["la parada","o ponto (de ônibus)"],["la maleta","a mala"],["la mochila","a mochila"],["la carretera","a estrada"],["a pie","a pé"],["hoy","hoje"],["ayer","ontem"],["mañana","amanhã"],["anoche","ontem à noite"],["anteayer","anteontem"],["ahora","agora"],["antes","antes"],["después","depois"],["siempre","sempre"],["nunca","nunca"],["a menudo","frequentemente"],["a veces","às vezes"],["temprano","cedo"],["tarde","tarde"],["todavía","ainda"],["ya","já"],["cerca","perto"],["lejos","longe"],["despacio","devagar"]],"e":[{"t":"m","q":"El hotel es ___ bonito.","o":["muy","mucho","mucha","muchos"],"a":0,"h":"antes de adjetivo → muy"},{"t":"m","q":"Me siento ___ mejor hoy.","o":["mucho","muy","más","muchos"],"a":0,"h":"antes de mejor → mucho"},{"t":"m","q":"Voy al trabajo ___ autobús.","o":["en","de","a","por"],"a":0,"h":"transporte → en"},{"t":"m","q":"Vamos a la playa ___ pie.","o":["a","en","de","con"],"a":0,"h":"a pie"},{"t":"m","q":"Mañana voy ___ viajar.","o":["a","(nada)","de","en"],"a":0,"h":"ir + a + infinitivo"},{"t":"m","q":"___ dos años que vivo aquí.","o":["Hace","Hay","Ha","Tiene"],"a":0,"h":"tempo transcorrido → hace"},{"t":"f","q":"No es temprano, es ___.","a":["tarde"],"h":"cedo ↔ tarde"},{"t":"f","q":"El hotel no está lejos, está ___.","a":["cerca"],"h":"longe ↔ perto"},{"t":"f","q":"Acabo ___ llegar a casa.","a":["de"],"h":"acabar de + infinitivo"},{"t":"f","q":"El día antes de hoy es ___.","a":["ayer"],"h":"ontem = ayer"},{"t":"o","a":"Vamos a viajar en tren por la mañana","h":"Vamos viajar de trem pela manhã"}]},
+{"n":9,"ru":"¿Tienes hambre?","pt":"Verbos regulares no presente — comida e bebida","g":["<b>-ar</b> hablar: hablo, hablas, habla, hablamos, habláis, hablan. <b>-er</b> comer: como, comes, come, comemos, coméis, comen. <b>-ir</b> vivir: vivo, vives, vive, vivimos, vivís, viven.","Reflexivos: <b>me levanto, te levantas, se levanta, nos levantamos, os levantáis, se levantan</b>.","Com <b>tener</b>: <i>tengo hambre, sed, sueño, frío, calor, prisa, miedo</i>. Gerúndio: <b>estar + -ando / -iendo</b>: <i>Estoy comiendo.</i>"],"v":[["el desayuno","o café da manhã"],["el almuerzo","o almoço"],["la cena","o jantar"],["el pan","o pão"],["el queso","o queijo"],["el jamón","o presunto"],["la carne","a carne"],["el pollo","o frango"],["el pescado","o peixe (comida)"],["el huevo","o ovo"],["la ensalada","a salada"],["la patata","a batata"],["el arroz","o arroz"],["la verdura","a verdura"],["la cebolla","a cebola"],["el ajo","o alho"],["la zanahoria","a cenoura"],["la fresa","o morango"],["la naranja","a laranja"],["la manzana","a maçã"],["el plátano","a banana"],["el agua","a água"],["el vino","o vinho"],["la cerveza","a cerveja"],["el zumo","o suco"],["el té","o chá"],["el postre","a sobremesa"],["el helado","o sorvete"],["la cuenta","a conta"],["la propina","a gorjeta"],["el hambre","a fome"],["la sed","a sede"],["beber","beber"],["comer","comer"],["cenar","jantar"],["desayunar","tomar café da manhã"]],"e":[{"t":"m","q":"Nosotros ___ en un restaurante.","o":["comemos","comer","coméis","comen"],"a":0,"h":"comer, nosotros → comemos"},{"t":"m","q":"Tengo mucha ___. Quiero agua.","o":["sed","hambre","sueño","prisa"],"a":0,"h":"quer água → sede"},{"t":"m","q":"De ___ quiero un helado.","o":["postre","cena","cuenta","propina"],"a":0,"h":"sobremesa = postre"},{"t":"m","q":"Los niños se ___ a las siete.","o":["levantan","levantáis","levanta","levantamos"],"a":0,"h":"ellos → se levantan"},{"t":"m","q":"¿Qué estás ___? — Un bocadillo.","o":["comiendo","comendo","comido","comer"],"a":0,"h":"-er → -iendo"},{"t":"m","q":"En España la primera comida del día es…","o":["el desayuno","el almuerzo","la cena","el postre"],"a":0,"h":"café da manhã = desayuno"},{"t":"f","q":"Yo ___ español y portugués. (hablar)","a":["hablo"],"h":"yo hablo"},{"t":"f","q":"¿Dónde ___ tú? (vivir)","a":["vives"],"h":"tú vives"},{"t":"f","q":"Ellos ___ mucho café. (beber)","a":["beben"],"h":"ellos beben"},{"t":"f","q":"Camarero, la ___, por favor.","a":["cuenta"],"h":"a conta = la cuenta"},{"t":"o","a":"Por la mañana desayuno pan con queso","h":"De manhã tomo café com pão e queijo"}]},
+{"n":10,"ru":"Ayer y antes","pt":"O passado dos verbos regulares","g":["<b>Indefinido</b> (ação terminada: ayer, el año pasado): hablé, hablaste, habló, hablamos, hablasteis, hablaron · comí, comiste, comió, comimos, comisteis, comieron.","<b>Perfecto</b> (hoy, esta semana, ya, nunca): <b>he, has, ha, hemos, habéis, han</b> + particípio: <i>Hoy he trabajado mucho.</i> Irregulares: hecho, dicho, visto, escrito, puesto, vuelto, abierto, roto.","<b>Imperfecto</b> (hábito, descrição): hablaba, hablabas… · comía, vivía. Só três irregulares: <b>ser (era), ir (iba), ver (veía)</b>."],"v":[["pasado","passado"],["la semana pasada","a semana passada"],["el año pasado","o ano passado"],["esta mañana","esta manhã"],["de niño","quando criança"],["trabajar","trabalhar"],["estudiar","estudar"],["comprar","comprar"],["vender","vender"],["viajar","viajar"],["llegar","chegar"],["salir","sair"],["entrar","entrar"],["abrir","abrir"],["escribir","escrever"],["leer","ler"],["aprender","aprender"],["correr","correr"],["nacer","nascer"],["crecer","crescer"],["olvidar","esquecer"],["recordar","lembrar"],["perder","perder"],["encontrar","encontrar"],["buscar","procurar"],["mirar","olhar"],["escuchar","escutar"],["terminar","terminar"],["empezar","começar"],["jugar","brincar, jogar"],["hecho","feito"],["dicho","dito"],["visto","visto"],["escrito","escrito"],["roto","quebrado"]],"e":[{"t":"m","q":"Ayer ___ en un restaurante. (yo)","o":["comí","como","he comido","comeré"],"a":0,"h":"ayer → indefinido"},{"t":"m","q":"Hoy no ___ desayunado. (yo)","o":["he","tengo","ha","soy"],"a":0,"h":"perfecto = haber + particípio (nunca “tengo”)."},{"t":"m","q":"De niño ___ al fútbol todos los días.","o":["jugaba","jugué","he jugado","juego"],"a":0,"h":"hábito no passado → imperfecto"},{"t":"m","q":"¿Has ___ la carta?","o":["escrito","escribido","escribiendo","escribir"],"a":0,"h":"particípio irregular de escribir"},{"t":"m","q":"Cuando ___ pequeña, vivía en Sevilla.","o":["era","fue","ha sido","es"],"a":0,"h":"descrição no passado → era"},{"t":"m","q":"“Olvidar” significa…","o":["esquecer","ouvir","olhar","convidar"],"a":0,"h":"Falso amigo: ouvir = oír.","p":1},{"t":"f","q":"Ella ___ a casa a las diez. (llegar, ontem)","a":["llegó"],"h":"ella llegó"},{"t":"f","q":"Nosotros ___ un coche el año pasado. (comprar)","a":["compramos"],"h":"nosotros compramos"},{"t":"f","q":"¿Qué has ___ hoy? (hacer)","a":["hecho"],"h":"hacer → hecho"},{"t":"f","q":"Mi abuelo ___ en un banco. (trabajar, hábito)","a":["trabajaba"],"h":"imperfecto: -aba"},{"t":"o","a":"Ayer estudié español y escribí una carta","h":"Ontem estudei espanhol e escrevi uma carta"}]},
+{"n":11,"ru":"En la ciudad","pt":"Verbos irregulares no presente — lugares e localização","g":["Mudança de vogal (menos em nosotros e vosotros): <b>e → ie</b> quiero, pienso, empiezo, cierro; <b>o → ue</b> puedo, duermo, vuelvo, encuentro; <b>u → ue</b> juego; <b>e → i</b> pido, sirvo, repito.","1ª pessoa irregular: <b>tengo, vengo, pongo, salgo, hago, digo, traigo, oigo, conozco, doy, sé, veo</b>.","<b>Hay</b> (existe) × <b>está</b> (fica): <i>Hay un banco aquí. El banco está en la plaza.</i> Lugar: al lado de, enfrente de, detrás de, delante de, entre, a la derecha, a la izquierda, todo recto."],"v":[["la calle","a rua"],["la plaza","a praça"],["la esquina","a esquina"],["el ayuntamiento","a prefeitura"],["la iglesia","a igreja"],["el museo","o museu"],["la biblioteca","a biblioteca"],["la librería","a livraria"],["la panadería","a padaria"],["la carnicería","o açougue"],["la farmacia","a farmácia"],["el hospital","o hospital"],["la comisaría","a delegacia"],["la tienda","a loja"],["la oficina","o escritório"],["el taller","a oficina"],["el banco","o banco"],["la escuela","a escola"],["el mercado","o mercado"],["el puente","a ponte"],["el semáforo","o semáforo"],["a la derecha","à direita"],["a la izquierda","à esquerda"],["todo recto","sempre em frente"],["al lado de","ao lado de"],["enfrente de","em frente a"],["detrás de","atrás de"],["delante de","na frente de"],["entre","entre"],["querer","querer, amar"],["poder","poder"],["dormir","dormir"],["volver","voltar"],["pedir","pedir"],["cerrar","fechar"],["pensar","pensar"],["tener","ter"],["venir","vir"]],"e":[{"t":"m","q":"¿___ un banco cerca de aquí?","o":["Hay","Está","Es","Tiene"],"a":0,"h":"existe algum? → hay"},{"t":"m","q":"El museo ___ al lado de la iglesia.","o":["está","hay","es","tiene"],"a":0,"h":"localização → estar"},{"t":"m","q":"Yo no ___ dormir con ruido.","o":["puedo","podo","puede","poder"],"a":0,"h":"poder: o → ue"},{"t":"m","q":"Nosotros ___ a casa en metro. (volver)","o":["volvemos","vuelvemos","vuelven","volver"],"a":0,"h":"nosotros não muda a vogal."},{"t":"m","q":"“Oficina” em espanhol é…","o":["escritório","oficina mecânica","loja","fábrica"],"a":0,"h":"Falso amigo! Oficina mecânica é taller.","p":1},{"t":"m","q":"Compro el pan en la…","o":["panadería","librería","comisaría","carnicería"],"a":0,"h":"pão → panadería"},{"t":"f","q":"Yo ___ dos hermanos. (tener)","a":["tengo"],"h":"yo tengo"},{"t":"f","q":"¿Qué ___ tú? (querer)","a":["quieres"],"h":"querer: e → ie"},{"t":"f","q":"Yo ___ los deberes por la tarde. (hacer)","a":["hago"],"h":"yo hago"},{"t":"f","q":"La farmacia está a la ___. (direita)","a":["derecha"],"h":"direita = derecha; todo recto = em frente"},{"t":"o","a":"La farmacia está enfrente de la biblioteca","h":"A farmácia fica em frente à biblioteca"}]},
+{"n":12,"ru":"¿Qué hiciste? ¿Qué harás?","pt":"Irregulares no passado, futuro e imperativo","g":["Indefinido irregular: <b>ser/ir</b> fui, fuiste, fue, fuimos, fuisteis, fueron; <b>tener</b> tuve; <b>estar</b> estuve; <b>hacer</b> hice, hizo; <b>poder</b> pude; <b>poner</b> puse; <b>decir</b> dije, dijeron; <b>venir</b> vine; <b>querer</b> quise. Sem acento!","Futuro: infinitivo + <b>-é, -ás, -á, -emos, -éis, -án</b>: hablaré, comerás. Irregulares: <b>tendré, podré, haré, diré, saldré, vendré, querré, sabré</b>.","Imperativo (tú): habla, come, escribe. Irregulares: <b>ven, ten, pon, sal, haz, di, ve, sé</b>. Negativo com subjuntivo: <i>no hables, no comas, no vengas</i>."],"v":[["hacer","fazer"],["decir","dizer"],["poner","pôr"],["saber","saber"],["traer","trazer"],["oír","ouvir"],["ver","ver"],["caer","cair"],["conducir","dirigir"],["conocer","conhecer"],["seguir","seguir"],["morir","morrer"],["elegir","escolher"],["reír","rir"],["sentir","sentir"],["mentir","mentir"],["el futuro","o futuro"],["el año que viene","o ano que vem"],["la próxima semana","a próxima semana"],["pasado mañana","depois de amanhã"],["la fiesta","a festa"],["el cumpleaños","o aniversário"],["las vacaciones","as férias"],["el verano","o verão"],["el invierno","o inverno"],["la primavera","a primavera"],["el otoño","o outono"],["la lluvia","a chuva"],["llover","chover"],["nevar","nevar"],["el sol","o sol"],["la nieve","a neve"],["el viento","o vento"],["la tormenta","a tempestade"]],"e":[{"t":"m","q":"Ayer nosotros ___ al cine.","o":["fuimos","vamos","iremos","éramos"],"a":0,"h":"ir, indefinido → fuimos"},{"t":"m","q":"¿Qué ___ ellos? (decir, ontem)","o":["dijeron","dijieron","decieron","dicen"],"a":0,"h":"dijeron, sem i"},{"t":"m","q":"Mañana ___ mucho trabajo. (yo)","o":["tendré","teneré","tuve","tenía"],"a":0,"h":"futuro irregular: tendr-"},{"t":"m","q":"¡___ aquí, Daniel! (venir)","o":["Ven","Viene","Vino","Vienes"],"a":0,"h":"imperativo tú → ven"},{"t":"m","q":"No ___ tan rápido, por favor. (hablar, tú)","o":["hables","habla","hablas","hablar"],"a":0,"h":"negativo → no hables"},{"t":"m","q":"El mes de enero en España es…","o":["invierno","verano","otoño","primavera"],"a":0,"h":"No hemisfério norte, janeiro é inverno."},{"t":"f","q":"Ayer yo ___ una tarta. (hacer)","a":["hice"],"h":"yo hice"},{"t":"f","q":"El lunes ella ___ enferma. (estar, passado)","a":["estuvo"],"h":"ella estuvo"},{"t":"f","q":"El año que viene nosotros ___ a México. (viajar)","a":["viajaremos"],"h":"futuro: infinitivo + -emos"},{"t":"f","q":"¡___ la mesa, por favor! (poner, tú)","a":["pon"],"h":"imperativo de poner → pon"},{"t":"o","a":"El año que viene iré a España de vacaciones","h":"No ano que vem irei à Espanha de férias"}]},
+{"n":13,"ru":"Preposiciones y acentos","pt":"Preposições, acentuação, roupas e falsos amigos","g":["<b>a</b> antes de pessoa como objeto direto: <i>Veo <b>a</b> María</i>. <b>en</b> = em; <b>desde… hasta</b> = de… até; <b>hacia</b> = em direção a; <b>sin</b> = sem; <b>por</b> (causa, meio) × <b>para</b> (finalidade, destino).","Acentos: <b>agudas</b> (última sílaba) levam acento se terminam em vogal, -n ou -s: café, avión; <b>llanas</b> levam se <b>não</b> terminam assim: árbol, lápiz; <b>esdrújulas</b> sempre: música, teléfono.","Acento diferencial: <b>tú</b> (você) × <b>tu</b> (seu); <b>él</b> (ele) × <b>el</b> (o); <b>sí</b> × <b>si</b>; <b>más</b> (mais) × <b>mas</b> (porém); <b>té</b> (chá) × <b>te</b>. Sílaba tônica trocada: <i>alcohol, democracia, teléfono, nivel, cerebro, héroe</i>."],"v":[["la ropa","a roupa"],["la camisa","a camisa"],["la camiseta","a camiseta"],["el pantalón","a calça"],["los vaqueros","os jeans"],["la falda","a saia"],["el vestido","o vestido"],["la chaqueta","a jaqueta"],["el abrigo","o casaco"],["el jersey","o suéter"],["los zapatos","os sapatos"],["las botas","as botas"],["los calcetines","as meias"],["la corbata","a gravata"],["el cinturón","o cinto"],["la bufanda","o cachecol"],["el gorro","o gorro"],["la gorra","o boné"],["los guantes","as luvas"],["el bolsillo","o bolso (de roupa)"],["el bolso","a bolsa"],["las gafas","os óculos"],["el paraguas","o guarda-chuva"],["la talla","o tamanho (de roupa)"],["llevar","usar, levar"],["ponerse","vestir, pôr"],["quitarse","tirar (roupa)"],["el cubierto","o talher"],["la escoba","a vassoura"],["el cepillo","a escova"],["el saco","o saco, o paletó"],["embarazada","grávida"],["sin","sem"],["con","com"],["desde","desde"],["hasta","até"],["hacia","em direção a"]],"e":[{"t":"m","q":"Conozco ___ tu hermana.","o":["a","(nada)","de","para"],"a":0,"h":"objeto direto pessoa → a"},{"t":"m","q":"Este regalo es ___ ti.","o":["para","por","a","en"],"a":0,"h":"destinatário → para"},{"t":"m","q":"Gracias ___ tu ayuda.","o":["por","para","de","con"],"a":0,"h":"gracias por"},{"t":"m","q":"“Está embarazada” significa que ela está…","o":["grávida","envergonhada","atrapalhada","cansada"],"a":0,"h":"Falso amigo!","p":1},{"t":"m","q":"“La escoba” é…","o":["a vassoura","a escova","a escola","a colher"],"a":0,"h":"Falso amigo! Escova = cepillo.","p":1},{"t":"m","q":"¿Cuál está bien escrita?","o":["lápiz","lapiz","làpiz","lapíz"],"a":0,"h":"llana terminada em -z → acento"},{"t":"f","q":"Llueve mucho. Necesito un ___.","a":["paraguas"],"h":"guarda-chuva = paraguas (não muda no plural)"},{"t":"f","q":"Café ___ azúcar, por favor. (sem)","a":["sin"],"h":"sem = sin"},{"t":"f","q":"¿Quieres ___ o café? (chá)","a":["té"],"h":"té (chá) com acento; te = pronome","s":1},{"t":"f","q":"Trabajo desde las nueve ___ las cinco.","a":["hasta"],"h":"desde… hasta"},{"t":"o","a":"Llevo una chaqueta negra y zapatos marrones","h":"Estou usando uma jaqueta preta e sapatos marrons"}]},
+{"n":14,"ru":"Pero, sino, aunque","pt":"Conjunções e esportes","g":["<b>y → e</b> antes de i/hi: <i>padres <b>e</b> hijos</i>; <b>o → u</b> antes de o/ho: <i>siete <b>u</b> ocho</i>.","<b>pero</b> = mas; <b>sino</b> = mas sim (depois de negação): <i>No es médico, <b>sino</b> profesor</i>; <b>aunque</b> = embora, mesmo que; <b>sin embargo</b> = no entanto.","<b>porque</b> (resposta) × <b>¿por qué?</b> (pergunta); <b>si</b> = se; <b>mientras</b> = enquanto; <b>cuando</b>, sem acento, = quando (conjunção)."],"v":[["pero","mas"],["sino","mas sim"],["aunque","embora"],["sin embargo","no entanto"],["porque","porque"],["si","se"],["mientras","enquanto"],["cuando","quando"],["entonces","então"],["además","além disso"],["ni","nem"],["también","também"],["tampoco","também não"],["el fútbol","o futebol"],["el baloncesto","o basquete"],["el voleibol","o vôlei"],["el tenis","o tênis (esporte)"],["la natación","a natação"],["el ciclismo","o ciclismo"],["el atletismo","o atletismo"],["el esquí","o esqui"],["el equipo","o time, a equipe"],["el jugador","o jogador"],["el partido","o jogo, a partida"],["la pelota","a bola"],["la cancha","a quadra"],["el entrenamiento","o treino"],["el gimnasio","a academia"],["ganar","ganhar, vencer"],["entrenar","treinar"],["nadar","nadar"],["el campeón","o campeão"],["el árbitro","o juiz (de jogo)"],["zurdo","canhoto"],["diestro","destro"],["fuerte","forte"]],"e":[{"t":"m","q":"Tengo siete ___ ocho camisetas.","o":["u","o","y","e"],"a":0,"h":"o → u antes de “o/ho”"},{"t":"m","q":"Hablo español ___ inglés.","o":["e","y","u","o"],"a":0,"h":"y → e antes de i"},{"t":"m","q":"No es español, ___ argentino.","o":["sino","pero","si no","aunque"],"a":0,"h":"negação + correção → sino"},{"t":"m","q":"Quiero jugar, ___ estoy cansado.","o":["pero","sino","porque","ni"],"a":0,"h":"oposição → pero"},{"t":"m","q":"No voy ___ estoy enfermo.","o":["porque","por qué","aunque","sino"],"a":0,"h":"causa → porque"},{"t":"m","q":"“Zurdo” significa…","o":["canhoto","surdo","mudo","destro"],"a":0,"h":"Falso amigo! Surdo = sordo.","p":1},{"t":"f","q":"No me gusta el tenis. A mí ___. (também não)","a":["tampoco"],"h":"também não = tampoco"},{"t":"f","q":"___ llueve, no jugamos. (se)","a":["si"],"h":"se = si, sem acento"},{"t":"f","q":"Escucho música ___ corro. (enquanto)","a":["mientras"],"h":"enquanto = mientras"},{"t":"f","q":"Nuestro ___ ganó el partido. (time)","a":["equipo"],"h":"time = equipo"},{"t":"o","a":"Me gusta nadar pero prefiero jugar al fútbol","h":"Gosto de nadar, mas prefiro jogar futebol"}]}
+];
+
+/* ---------- Alfabeto ---------- */
+const AB=[["A a","a","el agua","a água"],["B b","b","el barco","o barco"],["C c","c · antes de e, i = s (Am. Lat.) ou “th” (Espanha)","la casa","a casa"],["D d","d (sempre “d”, nunca “dj”)","el día","o dia"],["E e","ê (fechado)","la escuela","a escola"],["F f","f","la flor","a flor"],["G g","g (gato) · antes de e, i = rr aspirado","el gato","o gato"],["H h","muda (sem som)","el hombre","o homem"],["I i","i","la isla","a ilha"],["J j","rr aspirado (carro)","el jamón","o presunto"],["K k","k","el kilo","o quilo"],["L l","l (nunca “u” no fim)","el sol","o sol"],["M m","m","la madre","a mãe"],["N n","n","la noche","a noite"],["Ñ ñ","nh (banho)","el niño","o menino"],["O o","ô (fechado)","el ojo","o olho"],["P p","p","el perro","o cachorro"],["Q q","k (que, qui)","el queso","o queijo"],["R r","r (caro) · no início = r vibrado forte","el río","o rio"],["S s","s (sapo), nunca “z”","la casa","a casa"],["T t","t (sempre “t”, nunca “tch”)","el tiempo","o tempo"],["U u","u · mudo em que, qui, gue, gui","la uva","a uva"],["V v","igual ao b","la vaca","a vaca"],["W w","u","la web","a web"],["X x","ks","el taxi","o táxi"],["Y y","i na conjunção “y” · antes de vogal ≈ dj, j ou ch","el yogur","o iogurte"],["Z z","s (Am. Lat.) ou “th” (Espanha)","el zapato","o sapato"],["CH ch","tch (dígrafo)","el coche","o carro"],["LL ll","lh, i, j ou ch, conforme o país (dígrafo)","la lluvia","a chuva"],["RR rr","r vibrado forte (dígrafo)","la carretera","a estrada"],["GÜ gü","gu com u pronunciado","el pingüino","o pinguim"]];
+
+/* ---------- Livro 2: traduções (g = prova, k = parte, n = armadilhas, s = [espanhol, português], q = perguntas com a certa primeiro) ---------- */
+const R2=[
+{"g":"Un gran favor","gp":"Prova da p. 15 do PDF · Artur Azevedo, texto original","k":1,"t":"El amigo Salema","pt":"O amigo Salema","n":["<b>mal recebi</b> = <i>en cuanto recibí</i> (mal = assim que). Cuidado: <i>mal</i> em espanhol é só “mal”.","Mais-que-perfeito simples <b>houvera</b> = <i>había habido</i>. O português literário usa muito; em espanhol, use <b>había + particípio</b>.","<b>entre os quais</b> = <i>entre los que</i> / <i>entre los cuales</i>. E <b>trata-se de</b> = <i>se trata de</i>, com o pronome antes do verbo."],"s":[["Minervino oyó sonar el timbre y se levantó del sofá.","Minervino ouviu tocar a campainha, levantou-se do canapé,"],["Echó a un lado el libro que estaba leyendo y fue a abrirle la puerta a su amigo Salema.","atirou para o lado o livro que estava lendo, e foi abrir a porta ao seu amigo Salema."],["— Entra — le dijo a su amigo.","— Entra. Disse para o amigo."],["— Vine en cuanto recibí tu nota. ¿Qué quieres de mí?","— Vim, mal recebi o teu bilhete. Que desejas de mim?"],["— ¡Un gran favor!","— Um grande serviço!"],["— ¡Diablos! ¿Se trata de algún duelo?","— Oh, diabo! Trata-se de algum duelo?"],["— Se trata simplemente de amor. Siéntate aquí.","— Trata-se simplesmente de amor. Senta aqui."],["Se sentaron los dos.","Sentaram-se ambos."],["Eran dos mozos de veinticinco años, oficiales de la misma Secretaría de Estado.","Eram dois rapagões de vinte e cinco anos, oficiais da mesma Secretaria do Estado;"],["Eran dos colegas, dos compañeros, dos amigos.","dois colegas, dois companheiros, dois amigos,"],["Entre ellos nunca había habido la menor divergencia de opinión ni de sentimientos.","entre os quais nunca houvera a menor divergência de opinião ou sentimentos."],["Se apreciaban mucho, se apreciaban de verdad.","Estimavam-se muito, estimavam-se deveras."]],"q":[["¿Qué hacía Minervino cuando sonó el timbre?",["Leía un libro","Escribía una nota","Dormía","Comía"]],["¿Cómo se traduce “mal recebi o teu bilhete”?",["En cuanto recibí tu nota","Mal recibí tu billete","No recibí tu nota","Recibí mal tu carta"]],["¿Cuántos años tienen los amigos?",["Veinticinco","Quince","Cincuenta","Treinta y cinco"]],["¿Cómo se traduce “houvera”?",["Había habido","Hubiera","Habrá","Habría habido"]]]},
+{"g":"Un gran favor","gp":"Prova da p. 15 do PDF · Artur Azevedo, texto original","k":2,"t":"Tu petición","pt":"O teu pedido","n":["<b>Lembras-te de…?</b> = <i>¿Recuerdas…?</i> (sem “de”) ou <i>¿Te acuerdas <b>de</b>…?</i> (com “de”). Não misture os dois.","<b>à vontade</b> = <i>a gusto, con más libertad</i>. <b>há de ser</b> = <i>tiene que ser</i>. <b>por força</b> = <i>por fuerza, a la fuerza</i>.","<b>apaixonar-se por</b> = <i>enamorarse <b>de</b></i>; <b>casar-se com</b> = <i>casarse con</i>; <b>pedir em casamento</b> = <i>pedir la mano, pedir en matrimonio</i>."],"s":[["— Te mandé llamar porque aquí podemos hablar con más libertad.","— Mandei-te chamar — continuou Minervino — porque aqui podemos falar mais à vontade;"],["En tu casa nos interrumpirían tus sobrinos.","lá em tua casa seríamos interrompidos por teus sobrinhos."],["¿Esperar hasta mañana?","Esperarmos até amanhã?"],["Solo sería posible si no se tratara de algo inaplazable.","Só seria possível se não se tratasse de uma coisa inadiável."],["¡Tiene que ser hoy por fuerza!","Há de ser hoje por força!"],["— Estoy a tus órdenes.","— Estou às tuas ordens."],["— Bueno. ¿Recuerdas que un día te hablé de una viuda bonita?","— Bom. Lembras-te de um dia ter te falado de uma viúva bonita,"],["Era mi vecina y yo estaba muy enamorado de ella.","minha vizinha, por quem andava muito apaixonado?"],["— Sí, lo recuerdo. Un amorío…","— Sim, lembro-me. Um namorico..."],["— ¡Un amorío que se convirtió en amor, un amor que se transformó en pasión!","— Namoro que se converteu em amor, amor que se transformou em paixão!"],["— ¿Qué? ¿Estás enamorado?","— Quê? Tu estás apaixonado?"],["— Enamoradísimo… ¡Y hay que acabar con esto!","— Apaixonadíssimo... E é preciso acabar com isto!"],["— ¿De qué modo?","— De que modo?"],["— Casándome. ¡Y eres tú quien va a pedir su mano!","— Casando-me; és tu quem vai pedi-la em casamento!"]],"q":[["¿Por qué no hablan en casa de Salema?",["Por los sobrinos","Por los vecinos","Está lejos","Está cerrada"]],["¿De quién está enamorado Minervino?",["De una viuda","De una prima","De una colega","De la ministra"]],["¿Cómo se traduce “inadiável”?",["Inaplazable","Inadmisible","Inolvidable","Inaudible"]],["¿Cuál es correcta?",["Estoy enamorado de ella","Estoy enamorado por ella","Estoy apasionado con ella","Soy enamorado por ella"]]]},
+{"g":"Un gran favor","gp":"Prova da p. 15 do PDF · Artur Azevedo, texto original","k":3,"t":"Tímido con los ministros","pt":"Tímido com os ministros","n":["<b>não choverá no molhado</b> é expressão: em espanhol, <i>llover sobre mojado</i>. <b>Vá embora descansado</b> = <i>váyase tranquilo</i>. “Embora” não se traduz.","Futuro com <b>hei de</b> = <i>haré, he de hacer</i>. Futuro do subjuntivo (<b>se me nomear, o que puderes</b>) não se usa em espanhol: <i>si me nombra, lo que puedas</i>.","<b>não é sangria desatada</b> = <i>no es nada urgente, no corre tanta prisa</i>. <b>desembaraçado</b> = <i>desenvuelto</i>. Nunca <i>embarazado</i>!"],"s":[["— ¿Yo? ¿En serio?","— Eu? Sério?"],["— Sí, amigo mío. Ya sabes lo tímido que soy.","— Sim, meu amigo. Bem sabes como sou tímido."],["Apenas me atrevo a mirarla unos momentos cuando me acerco a la ventana.","Apenas me atrevo a fixá-la durante alguns momentos quando me aproximo da janela"],["O a saludarla cuando entro o salgo.","ou a cumprimentá-la quando entro ou saio."],["Si fuera yo mismo a hablar con ella, no sería capaz de articular tres palabras.","Se eu mesmo fosse falar a ela algo, era capaz de não articular três palavras."],["¿Recuerdas cuando fui a pedirle al ministro que me designara para la vacante de Florêncio?","Lembras-te daquela ocasião em que fui pedir ao ministro que me designasse para a vaga do Florêncio?"],["Me puse a temblar delante de él y a duras penas conseguí exponer lo que deseaba.","Pus-me a tremer diante dele e a muito custo consegui expor o que desejava."],["El ministro me dijo: «Váyase tranquilo, haré justicia».","E quando o ministro me disse: — Vá embora descansado, hei de fazer justiça —,"],["Y yo le respondí: «Si vuestra excelencia me nombra, no lloverá sobre mojado».","eu respondi-lhe: — Vossa excelência, se me nomear, não choverá no molhado!"],["Si soy así con los ministros, ¡imagínate con las viudas!","— Ora, se sou assim com os ministros, que dirá com as viúvas."],["— Pero ¿tú la conoces?","— Mas tu a conheces?"],["— Estoy perfectamente informado: es una señora digna y respetable.","— Estou perfeitamente informado: é uma senhora digna e respeitável,"],["Es viuda del señor Perkins, un comerciante estadounidense.","viúva do Senhor Perkins, negociante americano."],["Vive ahí enfrente, en el número treinta y siete.","Mora ali defronte, no número 37."]],"q":[["¿Cómo es Minervino?",["Muy tímido","Muy valiente","Muy rico","Muy desenvuelto"]],["¿Qué le pidió al ministro?",["Una vacante","Una casa","La mano de su hija","Dinero"]],["¿Cómo se traduce “se me nomear”?",["Si me nombra","Si me nombrar","Si me nombrará","Se me nombra"]],["¿Quién era el señor Perkins?",["Un comerciante","Un ministro","Un vecino de Salema","Un escritor"]]]},
+{"g":"Un gran favor","gp":"Prova da p. 15 do PDF · Artur Azevedo, texto original","k":4,"t":"Tiene que ser hoy","pt":"Tem que ser hoje","n":["<b>Peço a ti que a procures</b> = <i>Te pido que la busques / que vayas a verla</i>: “procurar” alguém é <i>buscar, ir a ver</i>; <i>procurar</i> em espanhol é “tentar”.","Infinitivo e subjuntivo: <b>não queria que partisse sem deixar</b> = <i>no querría que se marchara sin dejar</i>.","<b>fazenda</b> = <i>hacienda, finca</i>. <b>não te demores</b> = <i>no tardes</i>. <b>disparate</b> = <i>disparate</i>, igual nas duas línguas."],"s":[["Te pido que vayas a verla inmediatamente y le hagas la petición de mi parte.","Peço a ti que a procures imediatamente e lhe faças o pedido de minha parte."],["Eres tan desenvuelto como yo tímido.","És tão desembaraçado como eu sou tímido;"],["Estoy seguro de que tendrás éxito.","estou certo que serás bem-sucedido."],["Háblale de mí lo mejor que puedas.","Dize-lhe de mim o melhor que puderes dizer;"],["Defiende mi causa con tu elocuencia habitual.","advoga a minha causa com a tua eloquência habitual"],["Y la gratitud de tu amigo será eterna.","e a gratidão do teu amigo será eterna."],["— ¡Pero qué disparate! — observó Salema.","— Mas que disparate! — observou Salema."],["— ¡Esto no corre tanta prisa!","— Isto não é sangria desatada!"],["¿Por qué tiene que ser hoy y no otro día? ¡No vine preparado!","Por que há de ser hoje e não outro dia? Não vim preparado!"],["— Tiene que ser hoy sin falta.","— Não pode deixar de ser hoje."],["La viuda Perkins se va mañana a la hacienda de su hermana, cerca de Vassouras.","A viúva Perkins vai-se amanhã para a fazenda da irmã, perto de Vassouras,"],["Y yo no querría que se marchara sin dejar dictada mi sentencia.","e eu não queria que partisse sem deixar lavrada a minha sentença."],["— Pero, si no le hablas, ¿cómo sabes que se va a marchar?","— Mas, se lhe não falas, como sabes que ela vai partir?"],["— ¡Ah! Como todos los enamorados, tengo mi policía…","— Ah! Como todos os namorados, tenho a minha polícia..."],["Pero ve, ve, no tardes.","Mas vai, vai, não te demores."]],"q":[["¿Por qué tiene que ser hoy?",["La viuda se va mañana","Minervino se va mañana","Es su cumpleaños","Salema se casa"]],["¿Cómo se traduce “desembaraçado”?",["Desenvuelto","Embarazado","Desembarcado","Avergonzado"]],["¿Adónde va la viuda?",["A la hacienda de su hermana","A Estados Unidos","A la playa","Al ministerio"]],["¿Cómo se traduce “não te demores”?",["No tardes","No te demoras","No demorar","No te mueras"]]]},
+{"g":"Cartas de Raquel","gp":"Prova da p. 20 do PDF · Machado de Assis, texto original","k":1,"t":"Una carta larga y corta","pt":"Uma carta longa e curta","n":["O texto usa <b>você + lhe</b> entre amigas. Em espanhol o natural é <b>tú</b>: <i>te pido que lo repitas</i>.","<b>aborreço os seus bilhetinhos</b> = <i>detesto tus notitas</i>. <i>Aborrecer</i> existe, mas é literário; <i>aburrir</i> é “entediar”.","<b>às carreiras</b> = <i>a toda prisa</i>. <b>cuida de eleições</b> = <i>solo piensa en elecciones</i>. <b>encomendas</b> = <i>encargos</i>."],"s":[["Tardó muchos días, pero llegó una carta larga y, a pesar de eso, corta.","Gastou muitos dias, mas veio uma carta longa, e, apesar disso, curta."],["Gracias por el trabajo; te pido que lo repitas.","Obrigada pelo trabalho; peço-lhe que o repita;"],["Detesto tus notitas, escritas a toda prisa, con el pensamiento… ¿en quién?","aborreço os seus bilhetinhos, escritos às carreiras, com o pensamento... em quem?"],["En ese marido cruel que solo piensa en elecciones, según leí el otro día.","Nesse marido cruel que só cuida de eleições, segundo li outro dia."],["Yo escribo cartitas cuando no tengo tiempo para más.","Eu escrevo cartinhas quando não tenho tempo para mais."],["Pero cuando me sobra tiempo escribo tarjetas.","Mas quando me sobra tempo escrevo cartões."],["Creo que he dicho una tontería; perdóname.","Creio que disse uma tolice; desculpe-me."],["Los encargos llegaron justo al día siguiente de mi última carta.","Vieram as encomendas logo no dia seguinte ao da minha última carta."],["¿Y qué quieres que te mande?","E que quer você que eu lhe mande?"],["Tengo aquí unos figurines que recibí ayer, pero no hay quien los lleve.","Tenho aqui uns figurinos recebidos ontem, mas não há portador."],["Si puedes conseguir a alguien en estos días, irá también una novela que me trajeron esta semana.","Se puder arranjar algum por estes dias irá também um romance que me trouxeram esta semana."],["Se llama Ruth. ¿La conoces?","Chama-se Ruth. Conhece?"]],"q":[["¿Cómo se traduce “um romance” (livro)?",["Una novela","Un romance","Un cuento","Un noviazgo"]],["¿En qué piensa el marido?",["En elecciones","En cartas","En novelas","En bodas"]],["¿Cómo se traduce “às carreiras”?",["A toda prisa","A carreras","En fila","Con cuidado"]],["¿Cómo se traduce “se puder arranjar”?",["Si puedes conseguir","Si poder arreglar","Si puderes arreglar","Si podrás conseguir"]]]},
+{"g":"Cartas de Raquel","gp":"Prova da p. 20 do PDF · Machado de Assis, texto original","k":2,"t":"La boda de Mariquinhas","pt":"O casamento de Mariquinhas","n":["<b>Que pena! tão bonitinha</b>: <i>¡Qué pena! Tan bonita…</i> O diminutivo se suaviza; <i>bonitilla</i> soa depreciativo.","<b>tanto o pai como os mais parentes</b> = <i>tanto el padre como los demás parientes</i>. “Os mais” = <i>los demás</i>.","<b>rapaz</b> = <i>muchacho, joven</i> (<i>rapaz</i> em espanhol é adjetivo: “voraz, de rapina”). <b>dos quatro costados</b> = <i>por los cuatro costados</i>."],"s":[["Mariquinhas Rocha se va a casar. ¡Qué pena!","A Mariquinhas Rocha vai casar. Que pena!"],["Tan bonita, tan buena, tan niña, y se casa… ¡con un viejo!","tão bonitinha, tão boa, tão criança, vai casar... com um sujeito velho!"],["Y no es solo eso: se casa por amor.","E não é só isto: casa-se por amor."],["Yo dudé de semejante cosa, pero todos lo afirman.","Eu duvidei de semelhante coisa; mas todos dizem"],["Tanto su padre como los demás parientes intentaron disuadirla de ese proyecto.","que tanto o pai como os mais parentes procuraram dissuadi-la de semelhante projeto;"],["Ella, sin embargo, insistió de tal manera que nadie más se le opuso.","ela porém insistiu de maneira que ninguém mais se lhe opôs."],["A decir verdad, él no se cae de viejo.","A falar verdade, ele não está a cair de maduro;"],["Es viejo, pero elegante, galán, robusto y alegre.","é velho, mas elegante, gamenho, robusto, alegre,"],["Cuenta muchos chistes y parece que tiene buen corazón.","diz muitas pilhérias e parece que tem bom coração."],["No sería yo quien cayera, a pesar de todo eso.","Não era eu que caía apesar de tudo isto."],["¿Qué unión puede haber entre una rosa y una caperuza?","Que consórcio pode haver entre uma rosa e uma carapuça?"],["Antes, mil veces antes, se casara ella con el hijo del novio.","Antes, mil vezes antes, casasse ela com o filho do noivo;"],["Ese sí que es un muchacho digno de una joven como ella.","esse sim, é um rapaz digno de merecer uma moça como ela."],["Dicen que es un bandolero por los cuatro costados.","Dizem que é um bandoleiro dos quatro costados;"],["Pero tú sabes que yo no creo en bandoleros.","mas você sabe que eu não creio em bandoleiros."],["Cuando una persona quiere, vence al corazón más voluble de este mundo.","Quando uma pessoa quer, vence o coração mais versátil deste mundo."]],"q":[["¿Con quién se casa Mariquinhas?",["Con un hombre viejo","Con el hijo del novio","Con un bandolero","Con su primo"]],["¿Qué intentó la familia?",["Disuadirla","Ayudarla","Casarla con otro","Esconderla"]],["¿Cómo se traduce “os mais parentes”?",["Los demás parientes","Los más parientes","Los padres","Más parientes"]],["¿Cómo se traduce “pilhérias”?",["Chistes","Pilas","Mentiras","Peleas"]]]},
+{"g":"Cartas de Raquel","gp":"Prova da p. 20 do PDF · Machado de Assis, texto original","k":3,"t":"Adiós, Luisa","pt":"Adeus, Luísa","n":["<b>daqui a dois meses</b> = <i>dentro de dos meses</i>. <b>exéquias</b> = <i>exequias</i> (funeral): a piada é trocá-las por <i>bodas</i>.","<b>Papai, mamãe</b> = <i>papá, mamá</i>. <b>teve dedo para escolher</b> = <i>tuvo buen ojo para elegir</i>: troca-se “dedo” por “ojo”.","<b>Seja ou não</b> = <i>Lo sea o no</i> (o espanhol exige o <b>lo</b>). <b>enteado</b> = <i>hijastro</i>. <b>lá na roça</b> = <i>allá en el campo</i>."],"s":[["Parece que la boda será dentro de dos meses.","O casamento parece que será daqui a dois meses."],["Iré, naturalmente, a las exequias, quiero decir, a las bodas. ¡Pobre Mariquinhas!","Irei naturalmente às exéquias, quero dizer às bodas. Pobre Mariquinhas!"],["¿Recuerdas nuestras tardes en el colegio?","Lembra-se das nossas tardes no colégio?"],["Ella era la más callada de todas y la más llena de melancolía.","Ela era a mais quieta de todas, e a mais cheia de melancolia."],["Parece que adivinaba este destino.","Parece que adivinhava este destino."],["Papá aprobó mucho su elección; la elogia mucho como persona sensata.","Papai aprovou muito a escolha dela; faz-lhe muitos elogios como pessoa de juízo,"],["Y llegó a decir que yo debería hacer lo mismo. ¿Qué te parece?","e chegou a dizer que eu devia fazer o mesmo. Que lhe parece?"],["Yo, si tuviera que seguir algún ejemplo, seguiría el de mi Luisa.","Eu, se tivesse de seguir algum exemplo, seguia o da minha Luísa;"],["Ella sí que tuvo buen ojo para elegir…","essa sim, é que teve dedo para escolher..."],["No le muestres esta carta a tu marido; es capaz de reventar de vanidad.","Não mostre esta carta a seu marido; é capaz de arrebentar de vaidade."],["¿Y ustedes no vienen por aquí?","E vocês não vêm para cá?"],["Es una pena: dicen que vamos a tener compañía lírica, y mamá está mejor.","É pena; dizem que vamos ter companhia lírica, e mamãe está melhor."],["El futuro hijastro de Mariquinhas afirma que la compañía es magnífica.","O futuro enteado da Mariquinhas, o tal que ela devia escolher em lugar do pai, afirma que a companhia é magnífica."],["Lo sea o no, es una diversión más. ¡Y tú allá en el campo!","Seja ou não, é mais um divertimento. E você lá na roça!..."],["Voy a cenar; adiós.","Vou jantar; adeus."],["Escríbeme cuando puedas, pero nada de cartas microscópicas. O mucho o nada.","Escreva-me quando puder, mas nada de cartas microscópicas. Ou muito ou nada."]],"q":[["¿Cuándo será la boda?",["Dentro de dos meses","Hace dos meses","Dentro de dos años","Mañana"]],["¿Cómo era Mariquinhas en el colegio?",["Callada y melancólica","Alegre y ruidosa","Cruel","Perezosa"]],["¿Cómo se traduce “teve dedo para escolher”?",["Tuvo buen ojo para elegir","Tuvo dedo para escoger","Señaló con el dedo","Tuvo mala suerte"]],["¿Cómo se traduce “Seja ou não”?",["Lo sea o no","Sea o no es","Si ser o no","Es o no es"]]]},
+{"g":"La mirada en la literatura","gp":"Treino para a prova de 2024 (p. 4 do PDF) · frases desta página","k":1,"t":"Ver y mirar","pt":"Ver e olhar","n":["<b>olhar</b> (verbo) = <i>mirar</i>; <b>o olhar</b> (substantivo) = <i>la mirada</i>, feminino. <b>visão</b> = <i>la visión, la vista</i>.","<b>bem como</b> = <i>así como</i>. <b>No entanto</b> = <i>sin embargo</i>. <b>a partir de</b> = <i>a partir de</i>. <b>por meio de</b> = <i>por medio de, mediante</i>.","<b>personagem</b> = <i>el personaje</i>, sempre masculino: <i>los personajes rosianos</i>. <b>pesquisa</b> = <i>investigación</i> (<i>pesquisa</i> é policial)."],"s":[["Esta investigación analiza la mirada de los personajes en dos novelas brasileñas.","Esta pesquisa analisa o olhar dos personagens em dois romances brasileiros."],["Para el autor, mirar es también una forma de pensar.","Para o autor, olhar é também uma forma de pensar."],["El narrador observa el río y, al mismo tiempo, se observa a sí mismo.","O narrador observa o rio e, ao mesmo tempo, observa a si mesmo."],["Cada paisaje le revela algo que no conocía de su propia vida.","Cada paisagem lhe revela algo que ele não conhecia da sua própria vida."],["Sin embargo, no todos los personajes están dotados de la misma curiosidad.","No entanto, nem todos os personagens são dotados da mesma curiosidade."],["Algunos miran sin ver, encerrados en sus preocupaciones diarias.","Alguns olham sem ver, fechados em suas preocupações diárias."],["Otros se sorprenden ante lo más sencillo, como una hoja o un pájaro.","Outros se surpreendem diante do mais simples, como uma folha ou um pássaro."],["Nos pareció que esa diferencia era importante para comprender la obra.","Pareceu-nos que essa diferença era importante para a compreensão da obra."],["Por eso decidimos estudiar los verbos de percepción, así como las imágenes de luz.","Por isso decidimos estudar os verbos de percepção, bem como as imagens de luz."]],"q":[["¿Cómo se traduce “o olhar”?",["La mirada","El mirar de ojos","La mira","El ojo"]],["¿Cómo se traduce “pesquisa” acadêmica?",["Investigación","Pesquisa","Búsqueda policial","Encuesta"]],["¿Cómo se traduce “bem como”?",["Así como","Bien como","Como bien","También que"]],["¿Cuál es correcta?",["El personaje femenino","La personaje femenina","La personagem","El personagem"]]]},
+{"g":"La mirada en la literatura","gp":"Treino para a prova de 2024 (p. 4 do PDF) · frases desta página","k":2,"t":"El sentido de la obra","pt":"O sentido da obra","n":["<b>torna possível</b> = <i>hace posible</i>. “Tornar” quase nunca é <i>tornar</i>: use <i>hacer, volver(se), convertir(se) en</i>.","Infinitivo pessoal não existe em espanhol: <b>para os leitores descobrirem</b> = <i>para que los lectores <b>descubran</b></i>.","<b>capaz de / apto a</b> = <i>capaz de / apto para</i>. <b>em busca de se libertarem</b> = <i>en busca de liberarse</i>."],"s":[["La lectura atenta hace posible un nuevo significado para cada escena.","A leitura atenta torna possível um novo significado para cada cena."],["El escritor no eligió esas palabras por casualidad.","O escritor não escolheu essas palavras por acaso."],["Deja pistas para que los lectores descubran el secreto poco a poco.","Ele deixa pistas para os leitores descobrirem o segredo aos poucos."],["Sus personajes son autónomos y buscan liberarse de una vida mecánica.","Seus personagens são autônomos e buscam libertar-se de uma vida mecânica."],["La naturaleza se renueva todos los días, y ellos se renuevan con ella.","A natureza se renova todos os dias, e eles se renovam com ela."],["Quien solo piensa en lo práctico no es capaz de percibir la poesía del mundo.","Quem só pensa no que é prático não é capaz de perceber a poesia do mundo."],["Intentamos demostrar que la sencillez también exige atención.","Tentamos demonstrar que a simplicidade também exige atenção."],["Al final, el lector aprende a mirar las cosas pequeñas.","No fim, o leitor aprende a olhar as coisas pequenas."],["Tal vez esa sea la mayor enseñanza del libro.","Talvez esse seja o maior ensinamento do livro."]],"q":[["¿Cómo se traduce “torna possível”?",["Hace posible","Torna posible","Vuelta posible","Se hace posible de"]],["¿Cómo se traduce “para os leitores descobrirem”?",["Para que los lectores descubran","Para los lectores descubrieren","Para descubrieren los lectores","Para los lectores descobrir"]],["¿Cómo se traduce “por acaso”?",["Por casualidad","Por acaso","En todo caso","Por si acaso"]],["¿Cómo se traduce “talvez seja”?",["Tal vez sea","Tal vez ser","Talvez sea","Tal vez es ser"]]]},
+{"g":"Ser curioso","gp":"Treino para a prova da p. 10 do PDF (Artur da Távola) · frases desta página","k":1,"t":"Definiciones","pt":"Definições","n":["Definir com infinitivo: <b>Ser jovem é…</b> = <i>Ser joven es…</i> O infinitivo em série mantém o ritmo: <i>es querer, es temer, es dudar</i>.","<b>gostar de</b> + infinitivo impessoal: <i>es disfrutar de, es que te guste…</i>, pois <i>gustar</i> não funciona como “gostar”.","<b>de vez em quando</b> = <i>de vez en cuando</i>. <b>morrendo de medo</b> = <i>muerto de miedo</i>. <b>de mãos dadas</b> = <i>de la mano</i>."],"s":[["Ser curioso es hacer preguntas aunque nadie tenga la respuesta.","Ser curioso é fazer perguntas ainda que ninguém tenha a resposta."],["Es abrir un cajón viejo solo para saber qué hay dentro.","É abrir uma gaveta velha só para saber o que há dentro."],["Es disfrutar del olor a lluvia, a pan caliente y a libro nuevo.","É gostar do cheiro de chuva, de pão quente e de livro novo."],["Es perderse en una ciudad desconocida y no querer encontrar el camino.","É se perder numa cidade desconhecida e não querer encontrar o caminho."],["Es equivocarse de vez en cuando y reírse de uno mismo.","É errar de vez em quando e rir de si mesmo."],["Ser curioso es hablar con desconocidos, aunque uno esté muerto de miedo.","Ser curioso é falar com desconhecidos, mesmo morrendo de medo."],["Es caminar de la mano con la duda y no soltarla.","É andar de mãos dadas com a dúvida e não soltá-la."],["Es aprender una palabra extranjera y repetirla todo el día.","É aprender uma palavra estrangeira e repeti-la o dia inteiro."],["Es no creer en todo, pero querer escuchar todas las historias.","É não acreditar em tudo, mas querer ouvir todas as histórias."]],"q":[["¿Cómo se traduce “gaveta”?",["Cajón","Gaviota","Caja fuerte","Garaje"]],["¿Cómo se traduce “morrendo de medo”?",["Muerto de miedo","Muriendo con medo","Muerto en miedo","Miedo de morir"]],["¿Cómo se traduce “de mãos dadas”?",["De la mano","De manos dadas","A mano","Mano a mano con"]],["¿Cómo se traduce “errar” (cometer um erro)?",["Equivocarse","Vagar","Herir","Arreglar"]]]},
+{"g":"Ser curioso","gp":"Treino para a prova da p. 10 do PDF (Artur da Távola) · frases desta página","k":2,"t":"Enumeraciones","pt":"Enumerações","n":["<b>y → e</b> antes de i/hi: <i>súbitas <b>e</b> inexplicables</i>. Numa enumeração longa, só o último par leva <i>y</i>.","<b>nascer a cada dia</b> = <i>nacer cada día</i> (sem “a”). <b>valer a pena</b> = <i>valer la pena</i>, com artigo.","<b>esperar dos outros</b> = <i>esperar de los demás</i>. <b>desistir de</b> = <i>renunciar a, dejar de, desistir de</i>."],"s":[["Es coleccionar mapas, sellos, canciones e ideas imposibles.","É colecionar mapas, selos, canções e ideias impossíveis."],["Es empezar de nuevo cada día, sin esperar el permiso de los demás.","É recomeçar a cada dia, sem esperar a permissão dos outros."],["Es sentir que todo vale la pena, hasta lo que sale mal.","É sentir que tudo vale a pena, até o que dá errado."],["Es mezclar la edad con el asombro: veinte, cuarenta u ochenta años.","É misturar a idade com o espanto: vinte, quarenta ou oitenta anos."],["Es guardar silencio cuando el otro tiene algo mejor que decir.","É ficar em silêncio quando o outro tem algo melhor a dizer."],["Es temer la rutina más que el fracaso.","É temer a rotina mais do que o fracasso."],["Es no renunciar nunca a una buena pregunta.","É nunca desistir de uma boa pergunta."],["Es volver a casa tarde, cansado y feliz, con los zapatos llenos de arena.","É voltar para casa tarde, cansado e feliz, com os sapatos cheios de areia."],["Es abrazar el mundo con una profunda y permanente alegría.","É abraçar o mundo com uma profunda e permanente alegria."]],"q":[["¿Cómo se traduce “vale a pena”?",["Vale la pena","Vale a pena","Vale pena","Vale de pena"]],["¿Cuál es correcta?",["Canciones e ideas","Canciones y ideas","Canciones u ideas","Canciones i ideas"]],["¿Cómo se traduce “quarenta ou oitenta”?",["Cuarenta u ochenta","Cuarenta o ochenta","Cuarenta e ochenta","Cuarenta ou ochenta"]],["¿Cómo se traduce “espanto” (admiração)?",["Asombro","Espanto","Miedo","Susto"]]]},
+{"g":"Doña Benigna","gp":"Treino para a prova da p. 25 do PDF (João Ubaldo Ribeiro) · frases desta página","k":1,"t":"El día más largo","pt":"O dia mais comprido","n":["<b>Primeiramente / Finalmente</b> = <i>En primer lugar / Por último, finalmente</i>. <b>em pormenores</b> = <i>con todo detalle</i>.","<b>lhe disseram</b> = <i>le dijeron</i>; <b>esquecera</b> = <i>se le había olvidado, había olvidado</i>.","<b>deve ter sido</b> = <i>debe <b>de</b> haber sido</i>: <i>deber de</i> indica suposição; <i>deber</i>, obrigação."],"s":[["En primer lugar, doña Benigna contó con todo detalle cómo era su pueblo.","Primeiramente, dona Benigna contou em pormenores como era o seu povoado."],["No sabía en qué año había nacido, o se le había olvidado.","Não sabia em que ano nascera, ou esquecera."],["Le dijeron que fue durante una gran sequía.","Disseram-lhe que foi durante uma grande seca."],["Su padre, que había sido pescador, nunca hablaba de aquel día.","Seu pai, que tinha sido pescador, nunca falava daquele dia."],["Debe de haber sido un martes, explicó, porque los martes siempre le traían suerte.","Deve ter sido uma terça, explicou, porque as terças sempre lhe traziam sorte."],["Los nietos no estaban de acuerdo, pero nadie se atrevía a contradecirla.","Os netos não concordavam, mas ninguém se atrevia a contradizê-la."],["Uno de ellos opinó que todos los días eran iguales.","Um deles opinou que todos os dias eram iguais."],["¿Y acaso no es lo mismo?, respondió ella, moviendo el abanico.","E por acaso não é a mesma coisa?, respondeu ela, balançando o leque."],["El viento entraba por la ventana y levantaba las cortinas.","O vento entrava pela janela e levantava as cortinas."]],"q":[["¿Cómo se traduce “em pormenores”?",["Con todo detalle","En por menores","Al por menor","Por los menores"]],["¿Cómo se traduce “deve ter sido” (suposição)?",["Debe de haber sido","Debe ter sido","Debió tener sido","Tiene que ser sido"]],["¿Qué era el padre de doña Benigna?",["Pescador","Albañil","Profesor","Panadero"]],["¿Cómo se traduce “leque”?",["Abanico","Leque","Ventana","Ventilador de techo"]]]},
+{"g":"Doña Benigna","gp":"Treino para a prova da p. 25 do PDF (João Ubaldo Ribeiro) · frases desta página","k":2,"t":"Sin edad","pt":"Sem idade","n":["<b>Fazia tempo que não…</b> = <i>Hacía tiempo que no…</i> <b>cujo/cuja</b> = <i>cuyo/cuya</i>, concorda com a coisa possuída.","<b>não só… mas também</b> = <i>no solo… sino también</i>: depois de negação, <b>sino</b>, não <i>pero</i>.","<b>de cem em cem anos</b> = <i>cada cien años</i>. <b>não parecia ter idade</b> = <i>no parecía tener edad</i>."],"s":[["Hacía tiempo que no salía de casa, pero conocía todas las noticias.","Fazia tempo que não saía de casa, mas conhecia todas as notícias."],["Para levantarse necesitaba la ayuda de dos personas.","Para se levantar, precisava da ajuda de duas pessoas."],["Tenía una hermana cuyo nombre no quería recordar.","Tinha uma irmã cujo nome não queria lembrar."],["No solo recordaba las canciones, sino también los pasos de cada baile.","Não só se lembrava das canções, mas também dos passos de cada dança."],["Afirmó que, cada cien años, el mar devuelve lo que se llevó.","Afirmou que, de cem em cem anos, o mar devolve o que levou."],["Se enfadaba cuando olvidaba alguna palabra y golpeaba el suelo con el bastón.","Aborrecia-se quando esquecia alguma palavra e batia no chão com a bengala."],["No parecía tan vieja; no parecía tener edad.","Não parecia tão velha; não parecia ter idade."],["A veces rejuvenecía en medio de una simple conversación.","Às vezes remoçava no meio de uma simples conversa."],["Por último, pidió café y se quedó dormida con una sonrisa.","Por fim, pediu café e adormeceu com um sorriso."]],"q":[["¿Cómo se traduce “não só… mas também”?",["No solo… sino también","No solo… mas también","No solo… pero también","Ni solo… ni también"]],["¿Cómo se traduce “cujo nome”?",["Cuyo nombre","Cuyo el nombre","Que el nombre","De quien nombre"]],["¿Cómo se traduce “bengala”?",["Bastón","Bengala","Linterna","Paraguas"]],["¿Cómo se traduce “remoçava”?",["Rejuvenecía","Removía","Se mojaba","Almorzaba"]]]},
+{"g":"La niña que dudaba","gp":"Treino para a prova de 2018 (p. 29 do PDF, Cecília Meireles) · frases desta página","k":1,"t":"Solo viendo","pt":"Só vendo","n":["<b>Só vendo</b> = <i>Hasta que no lo vea, no lo creo</i> / <i>Solo viéndolo</i>. <b>à sua custa</b> = <i>a su costa</i>.","<b>As pessoas aborreciam-se</b> = <i>La gente <b>se enfadaba</b></i>: <i>la gente</i> é singular e vale por “as pessoas”.","<b>teimoso</b> = <i>terco, testarudo</i>. <b>céptico</b> = <i>escéptico</i>, com <i>e</i> inicial. <b>caroço</b> = <i>hueso</i> (de fruta)."],"s":[["Irene no creía en nada sin pruebas.","Irene não acreditava em nada sem provas."],["La gente se enfadaba y la llamaba terca.","As pessoas se aborreciam e a chamavam de teimosa."],["En realidad, era escéptica, pero nosotros no conocíamos esa palabra.","Na verdade, era cética, mas nós não conhecíamos essa palavra."],["Le dijeron que los gatos siempre caen de pie.","Disseram-lhe que os gatos sempre caem de pé."],["Ella pasó la tarde observando al gato del vecino.","Ela passou a tarde observando o gato do vizinho."],["Cuando el profesor habló de la redondez de la Tierra, ella levantó la mano.","Quando o professor falou da redondeza da Terra, ela levantou a mão."],["«Hasta que no lo vea, no lo creo», decía desde el fondo del aula.","“Só acredito vendo”, dizia do fundo da sala."],["El profesor tuvo que traer una naranja y una lámpara para convencerla.","O professor teve que trazer uma laranja e uma lâmpada para convencê-la."],["Todos aprendimos mucho a su costa.","Todos nós aprendemos muito à sua custa."]],"q":[["¿Cómo se traduce “teimosa”?",["Terca","Temerosa","Temblorosa","Torpe"]],["¿Cómo se traduce “As pessoas se aborreciam”?",["La gente se enfadaba","La gente se enfadaban","Las gentes aburrían","Las personas aburrían"]],["¿Qué trajo el profesor?",["Una naranja y una lámpara","Un gato","Un mapa y un libro","Un espejo"]],["¿Cómo se escribe “cético” en español?",["Escéptico","Cético","Céptico","Ecéptico"]]]},
+{"g":"La niña que dudaba","gp":"Treino para a prova de 2018 (p. 29 do PDF, Cecília Meireles) · frases desta página","k":2,"t":"El mago de la fiesta","pt":"O mágico da festa","n":["<b>festa de aniversário</b> = <i>fiesta de cumpleaños</i> (<i>aniversario</i> é de casamento ou fundação). <b>mágico</b> = <i>mago</i>.","<b>engraçado</b> = <i>gracioso, divertido</i>. <b>bobo</b> = <i>tonto, bobo</i>. <b>cartola</b> = <i>chistera, sombrero de copa</i>.","<b>foi mexer em</b> = <i>fue a hurgar en</i>. <b>estragar</b> = <i>estropear, arruinar</i> (<i>estragar</i> é mais forte: “devastar”)."],"s":[["En una fiesta de cumpleaños apareció un mago con capa y bigote falso.","Numa festa de aniversário apareceu um mágico de capa e bigode falso."],["Sacó tres pañuelos de una caja vacía y todos aplaudimos.","Tirou três lenços de uma caixa vazia e todos nós aplaudimos."],["A ninguno de nosotros le importaba la verdad: era muy divertido.","Nenhum de nós se importava com a verdade: era muito engraçado."],["Irene, en cambio, miraba las mangas del mago.","Irene, por outro lado, olhava as mangas do mágico."],["«¡No me lo creo!», gritó, y fue a hurgar en la maleta.","“Não acredito!”, gritou, e foi mexer na mala."],["Encontró una paloma dormida, dos barajas y un bocadillo.","Encontrou uma pomba dormindo, dois baralhos e um sanduíche."],["El mago se puso rojo y la fiesta terminó antes de la tarta.","O mágico ficou vermelho e a festa acabou antes do bolo."],["Irene lo estropeaba todo, pero no soportaba la mentira.","Irene estragava tudo, mas não suportava a mentira."],["Años después se hizo jueza, y a nadie le sorprendió.","Anos depois tornou-se juíza, e ninguém se surpreendeu."]],"q":[["¿Cómo se traduce “festa de aniversário”?",["Fiesta de cumpleaños","Fiesta de aniversario","Fiesta de los años","Cena de aniversario"]],["¿Cómo se traduce “estragava tudo”?",["Lo estropeaba todo","Estragaba a todos","Lo extrañaba todo","Trababa todo"]],["¿Qué encontró Irene en la maleta?",["Una paloma","Un conejo","Una carta","Una naranja"]],["¿Cómo se traduce “tornou-se juíza”?",["Se hizo jueza","Se tornó jueza","Volvió jueza","Quedó jueza"]]]},
+{"g":"La profesora de piano","gp":"Treino para a prova de 2017 (p. 34 do PDF, Nélida Piñon) · frases desta página","k":1,"t":"La casa de los relojes","pt":"A casa dos relógios","n":["<b>Após o casamento</b> = <i>Tras la boda, después de casarse</i>. <b>desde menina</b> = <i>desde niña</i>.","<b>Lecionava música</b> = <i>Daba clases de música</i>. <b>vizinhança</b> = <i>el vecindario, los vecinos</i>.","<b>que nunca mais ele pisasse</b> = <i>que nunca más <b>pisara</b></i> (imperfeito do subjuntivo: <i>-ara / -iera</i>)."],"s":[["Elvira daba clases de piano en una casa llena de relojes.","Elvira lecionava piano numa casa cheia de relógios."],["Desde niña se sabía distinta de los demás.","Desde menina sabia-se diferente dos outros."],["Tras la boda, le pidió a su marido que nunca tocara aquel instrumento.","Após o casamento, pediu ao marido que nunca tocasse naquele instrumento."],["Él se marchó una madrugada, sin despedirse.","Ele foi embora uma madrugada, sem se despedir."],["Ella no se rindió: abrió las ventanas y siguió tocando.","Ela não se rendeu: abriu as janelas e continuou tocando."],["Se alimentaba de fruta, queso y café con leche.","Alimentava-se de fruta, queijo e café com leite."],["Sus alumnos la respetaban, aunque algunos le tenían miedo.","Seus alunos a respeitavam, embora alguns tivessem medo dela."],["El vecindario escuchaba la misma melodía todas las noches.","A vizinhança ouvia a mesma melodia todas as noites."],["Nadie sospechaba que, a veces, tocaba para una silla vacía.","Ninguém suspeitava que, às vezes, ela tocava para uma cadeira vazia."]],"q":[["¿Cómo se traduce “lecionava piano”?",["Daba clases de piano","Leccionaba a piano","Leía el piano","Tocaba lecciones"]],["¿Cómo se traduce “Após o casamento”?",["Tras la boda","Antes de la boda","Atrás del casamiento","Encima de la boda"]],["¿Cuándo se marchó el marido?",["Una madrugada","Un mediodía","Después de la cena","En verano"]],["¿Cómo se traduce “vizinhança”?",["Vecindario","Vecinanza","Vocabulario","Villancico"]]]},
+{"g":"La profesora de piano","gp":"Treino para a prova de 2017 (p. 34 do PDF, Nélida Piñon) · frases desta página","k":2,"t":"La herencia","pt":"A herança","n":["<b>inventário</b> (de herança) = <i>testamentaría, herencia</i>; <i>inventario</i> é lista de bens. <b>primo</b> = <i>primo</i>.","<b>Os amigos iam-se afastando</b> = <i>Los amigos <b>se iban alejando</b></i>: ir + gerúndio, com o pronome antes de <i>ir</i>.","<b>Passou a compreender</b> = <i>Empezó a comprender</i>. <b>até o dispensar</b> = <i>hasta despedirlo</i>."],"s":[["Un primo lejano la amenazó por una cuestión de herencia.","Um primo distante ameaçou-a por uma questão de herança."],["Ella le negó la atención y siguió afinando el piano.","Ela lhe negou atenção e continuou afinando o piano."],["El hombre se sentó a su lado y habló de dinero durante una hora.","O homem sentou-se ao seu lado e falou de dinheiro durante uma hora."],["Elvira sonrió, agradecida por el silencio que vino después.","Elvira sorriu, agradecida pelo silêncio que veio depois."],["Los amigos se iban alejando, y también los alumnos.","Os amigos iam-se afastando, e também os alunos."],["No quería que los vecinos notaran su soledad.","Não queria que os vizinhos notassem a sua solidão."],["Por orgullo, fingía dar clases todo el día.","Por orgulho, fingia dar aulas o dia inteiro."],["Con los años, empezó a comprender las razones de su madre.","Com os anos, passou a compreender as razões da mãe."],["Un día paró todos los relojes y, por fin, descansó.","Um dia parou todos os relógios e, finalmente, descansou."]],"q":[["¿Cómo se traduce “iam-se afastando”?",["Se iban alejando","Iban se alejando","Se iban afastando","Íbanse alejar"]],["¿Cómo se traduce “passou a compreender”?",["Empezó a comprender","Pasó la comprensión","Pasó de comprender","Dejó de comprender"]],["¿Por qué la amenazó el primo?",["Por una herencia","Por un reloj","Por un alumno","Por celos"]],["¿Cómo se traduce “solidão”?",["Soledad","Solidez","Solidaridad","Saludo"]]]}
+];
+const RV=[
+[["el timbre","a campainha"],["el sofá","o sofá"],["echar a un lado","jogar para o lado"],["la nota","o bilhete"],["el favor","o favor"],["el duelo","o duelo"],["tratarse de","tratar-se de"],["el mozo","o rapaz, o moço"],["el oficial","o oficial"],["la divergencia","a divergência"],["apreciar","estimar, apreciar"],["de verdad","de verdade"],["en cuanto","assim que"],["sentarse","sentar-se"],["el compañero","o companheiro"],["el sentimiento","o sentimento"]],
+[["la libertad","a liberdade"],["interrumpir","interromper"],["el sobrino","o sobrinho"],["inaplazable","inadiável"],["por fuerza","por força"],["la orden","a ordem"],["la viuda","a viúva"],["el vecino","o vizinho"],["enamorado","apaixonado"],["el amorío","o namorico"],["la pasión","a paixão"],["convertirse en","converter-se em"],["casarse","casar-se"],["pedir la mano","pedir em casamento"],["hay que","é preciso"],["acordarse de","lembrar-se de"]],
+[["tímido","tímido"],["atreverse a","atrever-se a"],["apenas","mal, apenas"],["saludar","cumprimentar"],["articular","articular"],["la vacante","a vaga"],["designar","designar"],["ponerse a","pôr-se a"],["a duras penas","a muito custo"],["exponer","expor"],["nombrar","nomear"],["llover sobre mojado","chover no molhado"],["digno","digno"],["respetable","respeitável"],["el comerciante","o negociante"],["enfrente","defronte, em frente"],["estadounidense","americano (EUA)"]],
+[["la petición","o pedido"],["desenvuelto","desembaraçado"],["tener éxito","ser bem-sucedido"],["defender","defender, advogar"],["la causa","a causa"],["la elocuencia","a eloquência"],["la gratitud","a gratidão"],["eterno","eterno"],["el disparate","o disparate"],["correr prisa","ser urgente"],["sin falta","sem falta"],["la hacienda","a fazenda"],["marcharse","ir embora, partir"],["dictar sentencia","proferir sentença"],["la sentencia","a sentença"],["tardar","demorar"]],
+[["a pesar de","apesar de"],["detestar","detestar"],["a toda prisa","às pressas, às carreiras"],["el pensamiento","o pensamento"],["la elección","a eleição"],["según","segundo, de acordo com"],["sobrar","sobrar"],["la tarjeta","o cartão"],["la tontería","a tolice"],["el encargo","a encomenda"],["mandar","mandar"],["el figurín","o figurino"],["conseguir","conseguir, arranjar"],["la novela","o romance (livro)"],["perdonar","desculpar, perdoar"],["cruel","cruel"]],
+[["la boda","o casamento"],["dudar de","duvidar de"],["semejante","semelhante, tal"],["tanto… como","tanto… como"],["los demás","os outros, os demais"],["el pariente","o parente"],["disuadir","dissuadir"],["sin embargo","porém, no entanto"],["oponerse a","opor-se a"],["a decir verdad","a falar a verdade"],["el chiste","a piada"],["el corazón","o coração"],["el novio","o noivo"],["digno de","digno de"],["el bandolero","o bandoleiro"],["voluble","volúvel"],["vencer","vencer"]],
+[["dentro de","daqui a, dentro de"],["las exequias","as exéquias, o funeral"],["el colegio","o colégio"],["callado","calado, quieto"],["la melancolía","a melancolia"],["adivinar","adivinhar"],["el destino","o destino"],["la elección","a escolha"],["elogiar","elogiar"],["sensato","sensato, ajuizado"],["el ejemplo","o exemplo"],["tener buen ojo","ter bom olho, saber escolher"],["reventar","arrebentar"],["la vanidad","a vaidade"],["el hijastro","o enteado"],["la diversión","o divertimento"],["el campo","a roça, o campo"],["la compañía","a companhia"]],
+[["la mirada","o olhar"],["mirar","olhar"],["la investigación","a pesquisa"],["el personaje","o personagem"],["la novela","o romance (livro)"],["el narrador","o narrador"],["el paisaje","a paisagem"],["revelar","revelar"],["dotado de","dotado de"],["encerrado","fechado, encerrado"],["la preocupación","a preocupação"],["sencillo","simples"],["la hoja","a folha"],["la percepción","a percepção"],["así como","bem como, assim como"],["la obra","a obra"],["la curiosidad","a curiosidade"]],
+[["el significado","o significado"],["la escena","a cena (de obra)"],["por casualidad","por acaso"],["la pista","a pista"],["el lector","o leitor"],["liberarse","libertar-se"],["la naturaleza","a natureza"],["renovarse","renovar-se"],["percibir","perceber"],["la poesía","a poesia"],["demostrar","demonstrar"],["la sencillez","a simplicidade"],["exigir","exigir"],["la enseñanza","o ensinamento"],["tal vez","talvez"],["poco a poco","aos poucos"],["el escritor","o escritor"]],
+[["curioso","curioso"],["la pregunta","a pergunta"],["la respuesta","a resposta"],["el cajón","a gaveta"],["disfrutar de","gostar de, curtir"],["el olor","o cheiro"],["la lluvia","a chuva"],["equivocarse","errar, enganar-se"],["de vez en cuando","de vez em quando"],["reírse","rir"],["el desconocido","o desconhecido"],["muerto de miedo","morrendo de medo"],["de la mano","de mãos dadas"],["soltar","soltar"],["extranjero","estrangeiro"],["la historia","a história"]],
+[["coleccionar","colecionar"],["el sello","o selo"],["imposible","impossível"],["el permiso","a permissão"],["valer la pena","valer a pena"],["salir mal","dar errado"],["mezclar","misturar"],["la edad","a idade"],["el asombro","o espanto, a admiração"],["guardar silencio","ficar em silêncio"],["temer","temer"],["la rutina","a rotina"],["el fracaso","o fracasso"],["renunciar a","desistir de, renunciar a"],["la arena","a areia"],["permanente","permanente"],["la alegría","a alegria"]],
+[["en primer lugar","primeiramente"],["con todo detalle","em pormenores"],["el pueblo","o povoado"],["nacer","nascer"],["olvidarse","esquecer-se"],["la sequía","a seca"],["el pescador","o pescador"],["la suerte","a sorte"],["el nieto","o neto"],["contradecir","contradizer"],["opinar","opinar"],["acaso","por acaso"],["el abanico","o leque"],["la cortina","a cortina"],["el martes","a terça-feira"],["el viento","o vento"]],
+[["hacía tiempo que","fazia tempo que"],["la ayuda","a ajuda"],["cuyo","cujo"],["no solo","não só"],["sino también","mas também"],["el paso","o passo"],["el baile","a dança"],["cada cien años","de cem em cem anos"],["enfadarse","aborrecer-se"],["golpear","bater"],["el bastón","a bengala"],["la edad","a idade"],["rejuvenecer","remoçar, rejuvenescer"],["quedarse dormido","adormecer"],["por último","por fim"],["la sonrisa","o sorriso"]],
+[["la prueba","a prova"],["la gente","as pessoas"],["terco","teimoso"],["escéptico","cético"],["caer de pie","cair de pé"],["observar","observar"],["la redondez","a redondeza"],["levantar la mano","levantar a mão"],["el fondo","o fundo"],["el aula","a sala de aula"],["la naranja","a laranja"],["la lámpara","a lâmpada, a luminária"],["convencer","convencer"],["a su costa","à sua custa"],["en realidad","na verdade"],["creer en","acreditar em"]],
+[["el mago","o mágico"],["la capa","a capa"],["el bigote","o bigode"],["falso","falso"],["el pañuelo","o lenço"],["aplaudir","aplaudir"],["divertido","engraçado, divertido"],["la manga","a manga (de roupa)"],["hurgar","mexer, remexer"],["la paloma","a pomba"],["la baraja","o baralho"],["el bocadillo","o sanduíche"],["la tarta","o bolo"],["estropear","estragar"],["soportar","suportar"],["hacerse","tornar-se"],["la jueza","a juíza"],["en cambio","por outro lado"]],
+[["dar clases","lecionar, dar aulas"],["lleno de","cheio de"],["desde niña","desde menina"],["distinto","diferente"],["tras","após, depois de"],["el instrumento","o instrumento"],["la madrugada","a madrugada"],["rendirse","render-se"],["seguir","continuar, seguir"],["alimentarse de","alimentar-se de"],["el queso","o queijo"],["el alumno","o aluno"],["respetar","respeitar"],["el vecindario","a vizinhança"],["la melodía","a melodia"],["sospechar","suspeitar"]],
+[["la herencia","a herança"],["lejano","distante"],["amenazar","ameaçar"],["la cuestión","a questão"],["negar","negar"],["afinar","afinar"],["agradecido","agradecido"],["alejarse","afastar-se"],["notar","notar"],["la soledad","a solidão"],["el orgullo","o orgulho"],["fingir","fingir"],["comprender","compreender"],["la razón","a razão"],["por fin","finalmente"],["parar","parar"],["descansar","descansar"]]
+];
+/* Formas que aparecem nos textos e não estão no vocabulário */
+const GL={"a":"a, para","acuerdo":"acordo","al":"ao (a + el)","algo":"algo","amigo":"amigo","amigos":"amigos","así":"assim","ayuda":"ajuda","años":"anos","buena":"boa","buscan":"procuram","cada":"cada","cae":"cai","café":"café","caminar":"caminhar","carta":"carta","ciudad":"cidade","como":"como","conversación":"conversa","corre":"corre","cosas":"coisas","cuenta":"conta","de":"de","debe":"deve","deja":"deixa","del":"do (de + el)","delante":"na frente","dentro":"dentro","dicen":"dizem","divertido":"divertido","dormida":"adormecida","durante":"durante","día":"dia","días":"dias","el":"o","ella":"ela","en":"em","encontró":"encontrou","entra":"entra","era":"era","eran":"eram","es":"é","esa":"essa","ese":"esse","eso":"isso","estaba":"estava","este":"este","está":"está","están":"estão","favor":"favor","fin":"fim","final":"final","fruta":"fruta","fue":"foi","gran":"grande (antes do nome)","hablar":"falar","habló":"falou","hace":"faz","hacía":"fazia","hay":"há, existe","hora":"hora","importante":"importante","la":"a","lado":"lado","las":"as","le":"lhe","llama":"chama","lo":"o","los":"os","lugar":"lugar","madre":"mãe","mal":"mal","mar":"mar","ministros":"ministros","miran":"olham","mucho":"muito","muchos":"muitos","muy":"muito","más":"mais","nada":"nada","ni":"nem","número":"número","o":"ou","otro":"outro","para":"para","persona":"pessoa","personas":"pessoas","piensa":"pensa","poco":"pouco","por":"por","puede":"pode","que":"que","quiere":"quer, ama","quién":"quem","sale":"sai","se":"se","según":"segundo, de acordo com","semana":"semana","siguiente":"seguinte","silencio":"silêncio","solo":"só, sozinho","son":"são","su":"seu, sua, dele(s), dela(s)","sus":"seus, suas, dele(s), dela(s)","suerte":"sorte","tiempo":"tempo","tiene":"tem","toda":"toda","todo":"tudo, todo","todos":"todos","trabajo":"trabalho","un":"um","una":"uma","unos":"uns","va":"vai","ve":"vê","verla":"vê-la","vez":"vez","vida":"vida","vieja":"velha","vive":"vive, mora","y":"e","él":"ele","e":"e (y antes de i)","abrazar":"abraçar","abrirle":"abrir-lhe","abrió":"abriu","acabar":"acabar","acerco":"aproximo","adivinaba":"adivinhava","afinando":"afinando","afirma":"afirma","afirman":"afirmam","afirmó":"afirmou","agradecida":"agradecida","ah":"ah","ahí":"aí","alegre":"alegre","alejando":"afastando","alguien":"alguém","alguna":"alguma","algunos":"alguns","algún":"algum","alimentaba":"alimentava","allá":"lá","alumnos":"alunos","amenazó":"ameaçou","amor":"amor","analiza":"analisa","ante":"diante de","apareció":"apareceu","aplaudimos":"aplaudimos","apreciaban":"estimavam","aprende":"aprende","aprendimos":"aprendemos","aprobó":"aprovou","aquel":"aquele","aquí":"aqui","atención":"atenção","atenta":"atenta","atrevo":"atrevo","atrevía":"atrevia","autor":"autor","autónomos":"autônomos","año":"ano","bandoleros":"bandoleiros","barajas":"baralhos","benigna":"benigna","bodas":"bodas","bonita":"bonita","brasileñas":"brasileiras","buen":"bom","bueno":"bom","caen":"caem","caja":"caixa","caliente":"quente","callada":"calada, quieta","cambio":"(en cambio) por outro lado","camino":"caminho","canciones":"canções","cansado":"cansado","capaz":"capaz","caperuza":"carapuça, capuz","cartas":"cartas","cartitas":"cartinhas","casar":"casar","casara":"casasse","casualidad":"acaso","casándome":"casando-me","cayera":"caísse","chistes":"piadas","clases":"aulas","colegas":"colegas","compañeros":"companheiros","conoces":"conhece, conheces","conocía":"conhecia","conocíamos":"conhecíamos","conseguí":"consegui","contradecirla":"contradizê-la","contó":"contou","convencerla":"convencê-la","convirtió":"converteu","corta":"corta","cortinas":"cortinas","cosa":"coisa","costa":"custa","costados":"costados","creer":"acreditar","creo":"acredito, acho","creía":"acreditava","cuanto":"(en cuanto) assim que","cómo":"como","daba":"dava","debería":"deveria","decidimos":"decidimos","decía":"dizia","defiende":"defende, advoga","dejar":"deixar","descansó":"descansou","desconocida":"desconhecida","desconocidos":"desconhecidos","descubran":"descubram","deseaba":"desejava","designara":"designasse","despedirse":"despedir-se","detalle":"detalhe","detesto":"detesto","devuelve":"devolve","diablos":"(¡diablos!) diabo!","diarias":"diárias","dictada":"ditada, proferida","diferencia":"diferença","digna":"digna","dijeron":"disseram","dijo":"disse","dinero":"dinheiro","disfrutar":"desfrutar, curtir","distinta":"diferente","disuadirla":"dissuadi-la","dotados":"dotados","doña":"dona","duda":"dúvida","dudé":"duvidei","duras":"(a duras penas) a muito custo","echó":"jogou","elecciones":"eleições","elegante":"elegante","eligió":"escolheu","elogia":"elogia","embargo":"(sin embargo) no entanto","empezó":"começou","enamorados":"namorados, apaixonados","enamoradísimo":"apaixonadíssimo","encargos":"encomendas","encerrados":"fechados","enfadaba":"aborrecia","entraba":"entrava","entro":"entro","eres":"é, és","esas":"essas","escribo":"escrevo","escritas":"escritas","escríbeme":"escreva-me","escuchaba":"ouvia","escéptica":"cética","esperar":"esperar","esta":"esta","estaban":"estavam","estado":"estado","esto":"isto","estos":"estes","estoy":"estou","estropeaba":"estragava","estás":"está, estás","esté":"esteja","eterna":"eterna","excelencia":"excelência","exige":"exige","explicó":"explicou","extranjera":"estrangeira","falta":"falta","feliz":"feliz","figurines":"figurinos","fingía":"fingia","forma":"forma","fuera":"fosse","fuerza":"força","fui":"fui","galán":"galante, galã","gatos":"gatos","golpeaba":"batia","gritó":"gritou","guardar":"guardar","haber":"haver, ter","habido":"havido","habitual":"habitual","hablaba":"falava","hablas":"fala, falas","hablé":"falei","había":"havia, tinha","hagas":"faça, faças","haré":"farei","he":"(auxiliar haber) tenho","historias":"histórias","hizo":"fez","háblale":"fale-lhe","iban":"iam","ideas":"ideias","iguales":"iguais","imagínate":"imagine","importaba":"importava","imposibles":"impossíveis","imágenes":"imagens","informado":"informado","inmediatamente":"imediatamente","insistió":"insistiu","intentamos":"tentamos","intentaron":"tentaram","interrumpirían":"interromperiam","irá":"irá","iré":"irei","justicia":"justiça","justo":"justo, logo","larga":"longa","lectores":"leitores","lectura":"leitura","levantaba":"levantava","levantarse":"levantar-se","levantó":"levantou","leyendo":"lendo","leí":"li","llamaba":"chamava","llegaron":"chegaram","llegó":"chegou","llena":"cheia","llenos":"cheios","lleve":"leve","llevó":"levou","lloverá":"choverá","luz":"luz","lírica":"lírica","magnífica":"magnífica","mamá":"mamãe","mande":"mande","mandé":"mandei","manera":"maneira","mangas":"mangas","mapas":"mapas","marchar":"ir embora","marchara":"fosse embora, partisse","marchó":"foi embora","me":"me","mecánica":"mecânica","medio":"meio","mentira":"mentira","meses":"meses","mi":"meu, minha","microscópicas":"microscópicas","miedo":"medo","ministro":"ministro","miraba":"olhava","mirarla":"olhar para ela","misma":"mesma","mismo":"mesmo","modo":"modo","mojado":"molhado","momentos":"momentos","moviendo":"movendo","mozos":"rapazes, moços","muchacho":"rapaz","muerto":"morto","muestres":"mostre, mostres","mundo":"mundo","mí":"mim","mío":"meu","nacido":"nascido","nadie":"ninguém","naturalmente":"naturalmente","necesitaba":"precisava de","negó":"negou","nietos":"netos","ninguno":"nenhum","niña":"menina","noches":"noites","nombra":"nomeia","nos":"nos","notaran":"notassem","noticias":"notícias","notitas":"bilhetinhos","novelas":"romances","nuestras":"nossas","nuevo":"novo","observa":"observa","observando":"observando","observó":"observou","ochenta":"oitenta","oficiales":"oficiais","olvidaba":"esquecia","olvidado":"esquecido","opinión":"opinião","opinó":"opinou","opuso":"opôs","otros":"outros","oyó":"ouviu","palabra":"palavra","palabras":"palavras","papá":"papai","parece":"parece","pareció":"pareceu","parecía":"parecia","parientes":"parientes","parte":"parte","paró":"parou","pasos":"passos","pasó":"passou","pañuelos":"lenços","pedirle":"pedir-lhe","pena":"pena","penas":"(a duras penas) a muito custo","pequeñas":"pequenas","perderse":"perder-se","perdóname":"desculpe-me","perfectamente":"perfeitamente","personajes":"personagens","pesar":"(a pesar de) apesar de","piano":"piano","pidió":"pediu","pido":"peço","pistas":"pistas","pobre":"pobre","podemos":"podemos","policía":"polícia","posible":"possível","preguntas":"perguntas","preocupaciones":"preocupações","preparado":"preparado","primer":"primeiro","prisa":"pressa","profesor":"professor","profunda":"profunda","propia":"própria","proyecto":"projeto","pruebas":"provas","práctico":"prático","puedas":"puder, puderes","puedes":"pode, podes","puse":"pus","puso":"pôs, ficou","quedó":"ficou","querría":"quereria, gostaria","quería":"queria","quien":"quem","quieres":"quer, queres","quiero":"quero","qué":"que, o quê","razones":"razões","realidad":"realidade","recibí":"recebi","recordaba":"lembrava","recuerdas":"lembra, lembras","recuerdo":"lembro","rejuvenecía":"remoçava","relojes":"relógios","renueva":"renova","renuevan":"renovam","renunciar":"renunciar, desistir","repetirla":"repeti-la","repitas":"repita, repitas","respetaban":"respeitavam","respondió":"respondeu","respondí":"respondi","revela":"revela","rindió":"rendeu","robusto":"robusto","rosa":"rosa","río":"rio","sabes":"sabe, sabes","sabía":"sabia","sacó":"tirou","salgo":"saio","saludarla":"cumprimentá-la","salía":"saía","sea":"seja","secretaría":"secretaria","secreto":"segredo","seguiría":"seguiria","seguro":"seguro, certo","sellos":"selos","sensata":"sensata, ajuizada","sentaron":"sentaram","sentimientos":"sentimentos","sentó":"sentou","serio":"sério","será":"será","sería":"seria","sido":"sido","siguió":"continuou, seguiu","simple":"simples","simplemente":"simplesmente","siéntate":"senta, sente-se","sobra":"sobra","sobrinos":"sobrinhos","soltarla":"soltá-la","sonar":"tocar, soar","sonrió":"sorriu","soportaba":"suportava","sorprenden":"surpreendem","sorprendió":"surpreendeu","sospechaba":"suspeitava","soy":"sou","tal":"tal","tan":"tão","tanta":"tanta","tanto":"tanto","tardes":"tardes","tardó":"demorou","tarjetas":"cartões","te":"te","temblar":"tremer","tendrás":"terá, terás","tenga":"tenha","tengo":"tenho","tenía":"tinha","tenían":"tinham","terca":"teimosa","terminó":"terminou","tierra":"terra","tocaba":"tocava","tocando":"tocando","tocara":"tocasse","todas":"todas","trajeron":"trouxeram","tranquilo":"tranquilo","transformó":"transformou","trata":"trata","tratara":"tratasse","traían":"traziam","tu":"teu, tua","tus":"teus, tuas","tuviera":"tivesse","tuvo":"teve","tú":"você, tu","u":"ou (antes de o)","unión":"união","vacía":"vazia","vale":"vale","vamos":"vamos","vayas":"vá, vás","vea":"veja","veces":"vezes","vecina":"vizinha","vecinos":"vizinhos","veinticinco":"vinte e cinco","vence":"vence","ventanas":"janelas","verbos":"verbos","verdad":"verdade","vienen":"vêm","vine":"vim","viudas":"viúvas","voy":"vou","vuestra":"vossa","váyase":"vá embora","yo":"eu","éxito":"êxito, sucesso","órdenes":"ordens","última":"última","último":"último","rutina":"rotina","sobre":"sobre","irene":"nome próprio"};
+
+/* ---------- Estado ---------- */
+const st=Object.assign({view:'exercicios',les:1},store.get('ui',{}));
+const done=store.get('done',{}); // "l-i": 1 ok / 0 errado
+const saveUI=()=>{store.set('ui',{view:st.view,les:st.les});try{window.claude?.hot?.snapshot?.(()=>({view:st.view,les:st.les}))}catch(e){}};
+const $=id=>document.getElementById(id);
+
+function stats(){
+  const nEx=L.reduce((s,l)=>s+l.e.length,0),nV=new Set(U.flatMap(u=>u.v.map(w=>strip(w[0])))).size;
+  const ok=Object.values(done).filter(x=>x===1).length;
+  const box=store.get('box',{});const mast=Object.values(box).filter(b=>b>=4).length;
+  $('stats').innerHTML=[[ok+'/'+nEx,'exercícios certos'],[mast+'/'+nV,'palavras dominadas'],[store.get('best',0),'recorde no quiz']].map(([b,s])=>`<div><b>${b}</b><small>${s}</small></div>`).join('');
+}
+
+/* ---------- Abas ---------- */
+const tabs=[...document.querySelectorAll('[role=tab]')];
+function show(v){
+  st.view=v;document.body.dataset.v=v;tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  ['exercicios','leitura','treinos','quiz','flashcards','alfabeto'].forEach(id=>$(id).hidden=id!==v);
+  if(v!=='leitura')rStop();
+  try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch(e){/* a pré-visualização bloqueia mudar o endereço */}
+  if(v==='flashcards')fRender();
+  saveUI();
+}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.v));
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(tabs.some(b=>b.dataset.v===h))show(h)});
+
+/* ---------- Seletor de lição/capítulo ---------- */
+const openP={};
+function picker(id,items,cur,unit,note,pick){
+  const n=items.length,c=items[cur-1];
+  $(id).innerHTML=`<div class="cbar"><button class="nav" data-d="-1" aria-label="${unit} anterior" ${cur<=1?'disabled':''}>◀</button>
+  <div class="ccur"><small>${unit} ${cur} de ${n} · ${c.g?esc(c.g):note}</small><b lang="es">${esc(c.ru)}</b><span>${esc(c.pt)}</span></div>
+  <button class="nav" data-d="1" aria-label="Próximo" ${cur>=n?'disabled':''}>▶</button>
+  <button class="btn alt all" aria-expanded="${!!openP[id]}">${openP[id]?'Fechar lista ▴':'Ver todos ▾'}</button></div>
+  <div class="cgrid" ${openP[id]?'':'hidden'}>${items.map((x,i)=>`${x.g&&(!i||items[i-1].g!==x.g)?`<h4 lang="es">${esc(x.g)} <span lang="pt-BR">· ${esc(x.gp)}</span></h4>`:''}<button data-i="${i+1}" aria-current="${i+1===cur}"><i>${x.k||i+1}</i><div><b lang="es">${esc(x.ru)}</b><span>${esc(x.pt)}</span></div></button>`).join('')}</div>`;
+  $(id).querySelectorAll('.nav').forEach(b=>b.onclick=()=>pick(cur+ +b.dataset.d));
+  $(id).querySelector('.all').onclick=()=>{openP[id]=!openP[id];picker(id,items,cur,unit,note,pick)};
+  $(id).querySelectorAll('.cgrid button').forEach(b=>b.onclick=()=>{openP[id]=false;pick(+b.dataset.i)});
+}
+const L1items=()=>L.map(l=>({ru:strip(l.ru),pt:l.pt.split(' — ')[0]}));
+const R2items=()=>R2.map(c=>({ru:c.t,pt:c.pt,g:c.g,gp:c.gp,k:c.k}));
+
+/* ---------- Exercícios ---------- */
+function chips(){
+  picker('lchips',L1items(),st.les,'Lição','cada lição tem seus próprios exercícios',n=>{st.les=n;chips();lesson();saveUI()});
+}
+function lesson(){
+  const l=L[st.les-1];
+  const okN=l.e.filter((_,i)=>done[l.n+'-'+i]===1).length;
+  $('lesson').innerHTML=`<div class="lhead"><div><h2>Lección ${l.n}. ${esc(l.ru)}</h2><div class="pt">${esc(l.pt)}</div></div>
+  <div class="score"><b id="lsc">${okN}/${l.e.length}</b>certos<div class="bar"><i id="lbar" style="width:${okN/l.e.length*100}%"></i></div></div></div>
+  <div class="gram"><h3>Gramática da lição</h3>${l.g.map(p=>`<p>${p}</p>`).join('')}</div>
+  <div class="row" style="margin-bottom:14px"><button class="btn alt" id="lreset">Refazer lição</button><button class="btn alt" id="lfc">Estudar o vocabulário em flashcards</button></div>
+  <div class="exs">${l.e.map((x,i)=>exHTML(l,x,i)).join('')}</div>`;
+  $('lreset').onclick=()=>{l.e.forEach((_,i)=>delete done[l.n+'-'+i]);store.set('done',done);lesson();stats()};
+  $('lfc').onclick=()=>{$('fdeck').value='a'+l.n;fDeck();show('flashcards')};
+  l.e.forEach((x,i)=>bindEx(l,x,i));
+}
+const kinds={m:'Escolha a resposta',f:'Escreva a resposta',o:'Monte a frase'};
+function exHTML(l,x,i){
+  const id=`x${l.n}-${i}`;let body='';
+  if(x.t==='m')body=`<div class="opts">${shuffle(x.o.map((o,j)=>[o,j])).map(([o,j])=>`<button data-j="${j}">${esc(o)}</button>`).join('')}</div>`;
+  if(x.t==='f')body=`<input id="${id}-in" autocomplete="off" autocapitalize="off" spellcheck="false" lang="es" placeholder="Digite em espanhol…" aria-label="Resposta"><div class="row"><button class="btn" data-a="chk">Verificar</button><button class="btn alt" data-a="show">Ver resposta</button></div>`;
+  if(x.t==='o'){const w=x.a.split(' ');let s=shuffle(w);if(s.join(' ')===x.a&&w.length>1)s=s.reverse();body=`<div class="built" data-b></div><div class="opts" data-p>${s.map(t=>`<button class="tok">${esc(t)}</button>`).join('')}</div><div class="row"><button class="btn" data-a="chk">Verificar</button><button class="btn alt" data-a="clr">Limpar</button></div>`}
+  const q=x.t==='o'?`“${esc(x.h)}”`:esc(x.q);
+  return `<div class="ex" id="${id}"><div class="k">${i+1} · ${kinds[x.t]}</div><div class="q">${q}</div>${body}<div class="fb" aria-live="polite"></div></div>`;
+}
+function mark(l,i,ok,msg){
+  const el=$(`x${l.n}-${i}`);el.classList.remove('ok','bad');el.classList.add(ok?'ok':'bad');
+  const fb=el.querySelector('.fb');fb.className='fb '+(ok?'ok':'bad');fb.innerHTML=msg;
+  if(done[l.n+'-'+i]!==1)done[l.n+'-'+i]=ok?1:0;store.set('done',done);
+  const okN=l.e.filter((_,k)=>done[l.n+'-'+k]===1).length;$('lsc').textContent=okN+'/'+l.e.length;$('lbar').style.width=okN/l.e.length*100+'%';stats();
+}
+function bindEx(l,x,i){
+  const el=$(`x${l.n}-${i}`);
+  if(x.t==='m')el.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{
+    const ok=+b.dataset.j===x.a;el.querySelectorAll('.opts button').forEach(o=>{o.classList.remove('ok','bad');if(+o.dataset.j===x.a&&ok)o.classList.add('ok')});
+    if(!ok)b.classList.add('bad');
+    mark(l,i,ok,ok?'Certo! '+esc(x.h):'Tente de novo. Dica: '+esc(x.h));
+    if(ok&&!x.p)say(x.q.includes('___')&&!x.o[x.a].includes('/')?x.q.replace('___',x.o[x.a]).replace(/\(.*?\)/g,''):x.o[x.a]);
+  });
+  if(x.t==='f'){
+    const inp=$(`x${l.n}-${i}-in`);
+    const chk=()=>{const f=x.s?clean:norm,hit=x.a.find(a=>f(a)===f(inp.value)),ok=!!hit;mark(l,i,ok,ok?'Certo! '+esc(x.h)+accNote(inp.value,hit):'Ainda não. Dica: '+esc(x.h));if(ok)say(x.p?x.a[0]:x.q.replace('___',x.a[0]).replace(/\(.*?\)/g,''))};
+    el.querySelector('[data-a=chk]').onclick=chk;inp.onkeydown=e=>{if(e.key==='Enter')chk()};
+    el.querySelector('[data-a=show]').onclick=()=>{const fb=el.querySelector('.fb');fb.className='fb';fb.innerHTML='Resposta: <b>'+esc(x.a[0])+'</b> — '+esc(x.h)};
+  }
+  if(x.t==='o'){
+    const b=el.querySelector('[data-b]'),p=el.querySelector('[data-p]');
+    const mv=t=>t.onclick=()=>{(t.parentElement===p?b:p).appendChild(t)};
+    p.querySelectorAll('.tok').forEach(mv);
+    el.querySelector('[data-a=clr]').onclick=()=>b.querySelectorAll('.tok').forEach(t=>p.appendChild(t));
+    el.querySelector('[data-a=chk]').onclick=()=>{const s=[...b.querySelectorAll('.tok')].map(t=>t.textContent).join(' ');const ok=norm(s)===norm(x.a);mark(l,i,ok,ok?'Certo! '+esc(x.a)+'.':'A ordem não está certa ainda.');if(ok)say(x.a)};
+  }
+}
+
+/* ---------- Fontes de vocabulário (2 livros) ---------- */
+const U=[...L.map(l=>({k:'a'+l.n,b:1,n:l.n,name:strip(l.ru),v:l.v,e:l.e})),...R2.map((c,i)=>({k:'t'+(i+1),b:2,n:i+1,name:c.t,pt:c.pt,g:c.g,k2:c.k,v:RV[i],s:c.s,q:c.q}))];
+const uName=u=>u.b===1?'Lição '+u.n:u.g+' '+u.k2;
+/* ---------- Quiz estilo Kahoot ---------- */
+const shapes=['<svg viewBox="0 0 30 30"><path d="M15 3 28 27H2z"/></svg>','<svg viewBox="0 0 30 30"><path d="M15 2 28 15 15 28 2 15z"/></svg>','<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="13"/></svg>','<svg viewBox="0 0 30 30"><rect x="3" y="3" width="24" height="24"/></svg>'];
+const qsel=new Set(store.get('qsel2',['t1','t2']).filter(k=>U.some(u=>u.k===k)));let qN=store.get('qN',10),qMode=store.get('qmode','texto');
+function qSetup(){
+  [['qpick',1],['qpick2',2]].forEach(([id,b])=>{
+    $(id).innerHTML=U.filter(u=>u.b===b).map((u,i,a)=>`${b===2&&(!i||a[i-1].g!==u.g)?`<h4 lang="es">${esc(u.g)}</h4>`:''}<button class="chip" data-k="${u.k}" aria-pressed="${qsel.has(u.k)}" title="${esc(u.name)}">${b===2?u.k2+' · '+esc(u.name):u.n}</button>`).join('');
+    $(id).querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const k=c.dataset.k;qsel.has(k)?qsel.delete(k):qsel.add(k);store.set('qsel2',[...qsel]);qSetup()});
+  });
+  $('qn').innerHTML=[5,10,15,20,30].map(n=>`<button class="chip" data-n="${n}" aria-pressed="${n===qN}">${n}</button>`).join('');
+  $('qn').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{qN=+c.dataset.n;store.set('qN',qN);qSetup()});
+  $('qmode').innerHTML=[['texto','Ler'],['audio','Ouvir (áudio)'],['misto','Misto']].map(([m,t])=>`<button class="chip" data-m="${m}" aria-pressed="${m===qMode}">${t}</button>`).join('');
+  $('qmode').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{qMode=c.dataset.m;store.set('qmode',qMode);qSetup()});
+  const h=store.get('qhist',[]);$('qhist').innerHTML=h.length?'Últimas partidas: '+h.slice(-5).reverse().map(r=>`${r.s} pts (${r.c}/${r.n})`).join(' · '):'';
+}
+$('qall').onclick=()=>{U.forEach(u=>qsel.add(u.k));store.set('qsel2',[...qsel]);qSetup()};
+$('qnone').onclick=()=>{qsel.clear();store.set('qsel2',[]);qSetup()};
+function buildQ(){
+  const pool=[];
+  U.filter(u=>qsel.has(u.k)).forEach(u=>{
+    const nm=uName(u);
+    if(qMode!=='audio'){
+      if(u.e)u.e.filter(x=>x.t==='m'&&x.o.length>=3).forEach(x=>pool.push({k:nm,q:x.q,o:x.o.slice(0,4),a:x.a,h:x.h}));
+      if(u.q)u.q.forEach(x=>pool.push({k:nm+' · sobre o texto',q:x[0],o:x[1],a:0}));
+    }
+    const uv=u.b===1?u.v:u.v.filter(w=>strip(w[0]).length>2&&!/[\/,]/.test(w[0]));
+    uv.forEach((w,i)=>{
+      const others=shuffle(uv.filter((_,j)=>j!==i&&uv[j][1]!==w[1])).slice(0,3);
+      const audio=qMode==='audio'||(qMode==='misto'&&Math.random()<.4);
+      if(audio)pool.push({k:nm+' · ouça e escolha',q:'🔊',o:[w[1],...others.map(o=>o[1])],a:0,say:w[0],audio:1,reveal:strip(w[0])});
+      else if(Math.random()<.5)pool.push({k:nm+' · o que significa?',q:w[0],o:[w[1],...others.map(o=>o[1])],a:0,say:w[0]});
+      else pool.push({k:nm+' · como se diz em espanhol?',q:w[1],o:[strip(w[0]),...others.map(o=>strip(o[0]))],a:0,sayA:w[0]});
+    });
+  });
+  return shuffle(pool).slice(0,qN).map(q=>{const ix=shuffle([...q.o.keys()]);return {...q,o:ix.map(i=>q.o[i]),a:ix.indexOf(q.a)}});
+}
+let K=null,tick=null;
+function kIdle(msg){$('kstage').innerHTML=`<div class="podium"><b>¡Olé!</b><p style="font-size:20px;font-weight:700">${msg||'Escolha lições ou textos e aperte “Começar quiz”.'}</p></div>`}
+$('qstart').onclick=()=>{if(!qsel.size){kIdle('Escolha pelo menos uma lição ou texto.');return}K={qs:buildQ(),i:0,score:0,streak:0,correct:0};kQ();$('kstage').scrollIntoView({block:'start'})};
+function kQ(){
+  clearInterval(tick);const q=K.qs[K.i];let t=20;const t0=Date.now();K.locked=false;
+  $('kstage').innerHTML=`<div class="ktop"><span>${K.i+1} / ${K.qs.length}</span><div class="timer" id="kt">20</div><span>${K.score} pts${K.streak>1?' · 🔥'+K.streak:''}</span></div>
+  <div class="kq"><div><small>${esc(q.k)}</small>${q.audio?'<button class="btn" id="krep" style="font-size:22px;background:#46178f;color:#fff">🔊 Ouvir de novo</button>':esc(q.q)}</div></div>
+  <div class="kans">${q.o.map((o,j)=>`<button class="c${j}" data-j="${j}">${shapes[j]}<span>${esc(o)}</span></button>`).join('')}</div>`;
+  if(q.say)say(q.say);
+  if(q.audio)$('krep').onclick=()=>say(q.say,.7);
+  $('kstage').querySelectorAll('.kans button').forEach(b=>b.onclick=()=>kAns(+b.dataset.j,(Date.now()-t0)/1000));
+  tick=setInterval(()=>{t--;const e=$('kt');if(e)e.textContent=t;if(t<=0)kAns(-1,20)},1000);
+}
+function kAns(j,sec){
+  if(K.locked)return;K.locked=true;clearInterval(tick);const q=K.qs[K.i];const ok=j===q.a;
+  let pts=0;if(ok){K.streak++;K.correct++;pts=Math.round(1000*(1-Math.min(sec,20)/40))+(K.streak>1?Math.min(K.streak-1,5)*100:0);K.score+=pts}else K.streak=0;
+  $('kstage').querySelectorAll('.kans button').forEach(b=>{const k=+b.dataset.j;if(k===q.a)b.classList.add('win');else b.classList.add('dim')});
+  if(q.sayA)say(q.sayA);
+  const r=document.createElement('div');r.className='kres '+(ok?'ok':'bad');
+  r.innerHTML=(ok?`Certo! +${pts}${K.streak>1?' (sequência '+K.streak+')':''}`:j<0?'Tempo esgotado!':'Errou!')+(q.h||q.reveal?`<div style="font-weight:500;font-size:15px">${esc(q.reveal?'A palavra era: '+q.reveal:q.h)}</div>`:'')+`<div style="margin-top:8px"><button class="btn" id="knext" style="background:#fff;color:#46178f">${K.i+1<K.qs.length?'Próxima':'Ver resultado'}</button></div>`;
+  $('kstage').appendChild(r);$('knext').focus();
+  $('knext').onclick=()=>{K.i++;K.i<K.qs.length?kQ():kEnd()};
+}
+function kEnd(){
+  const best=store.get('best',0),rec=K.score>best;if(rec)store.set('best',K.score);
+  const h=store.get('qhist',[]);h.push({s:K.score,c:K.correct,n:K.qs.length});store.set('qhist',h.slice(-20));
+  $('kstage').innerHTML=`<div class="podium"><p style="font-size:18px">${rec?'Novo recorde!':'Fim do quiz'}</p><b>${K.score}</b><p style="font-size:20px;font-weight:700">${K.correct} de ${K.qs.length} certas</p><p>Recorde: ${Math.max(best,K.score)} pts</p><button class="btn" id="kagain" style="background:#fff;color:#46178f">Jogar de novo</button></div>`;
+  $('kagain').onclick=()=>$('qstart').click();K=null;qSetup();stats();
+}
+
+/* ---------- Flashcards (Leitner) ---------- */
+const box=store.get('box',{});let fq=[],fcur=null,fflip=false;
+$('fdeck').innerHTML=[1,2].map(b=>`<optgroup label="${b===1?'Livro 1 — Gramática':'Livro 2 — Traduções'}"><option value="all${b}">Todo o livro ${b}</option>${U.filter(u=>u.b===b).map(u=>`<option value="${u.k}">${uName(u)} — ${esc(u.name)}</option>`).join('')}</optgroup>`).join('');
+{const sv=String(store.get('fdeck','a1'));$('fdeck').value=/^\d+$/.test(sv)?'a'+sv:sv==='all'?'all1':sv;if(!$('fdeck').value)$('fdeck').value='a1'}
+$('fdir').value=store.get('fdir','ru');
+const cards=()=>{const d=$('fdeck').value;const seen=new Set();return U.filter(u=>d==='all'+u.b||u.k===d).flatMap(u=>u.v.map(w=>({id:strip(w[0]),ru:w[0],pt:w[1],l:uName(u)}))).filter(c=>!seen.has(c.id)&&seen.add(c.id))};
+function fDeck(){store.set('fdeck',$('fdeck').value);const c=cards();fq=shuffle(c).sort((a,b)=>(box[a.id]||0)-(box[b.id]||0));fNext()}
+function fNext(){
+  const c=fq.filter(x=>(box[x.id]||0)<4);fcur=c[0]||null;fflip=false;$('fcard').classList.remove('flip');fRender();
+}
+function fRender(){
+  const dir=$('fdir').value;
+  if(!fcur){$('ff').innerHTML='<div><div class="w">¡Muy bien!</div><small>Você dominou todo este baralho. Zere o progresso ou escolha outro.</small></div>';$('fb').innerHTML=''}
+  else{
+    const ru=`<div><div class="w" lang="es">${esc(fcur.ru)}</div><small>${fcur.l} · toque no 🔊 para ouvir</small><button class="say" data-say style="color:inherit">🔊</button></div>`;
+    const pt=`<div><div class="w">${esc(fcur.pt)}</div><small>${fcur.l}</small></div>`;
+    $('ff').innerHTML=dir==='ru'?ru:pt+'<small style="position:absolute;bottom:16px;left:0;right:0">toque para ver em espanhol</small>';
+    $('fb').innerHTML=dir==='ru'?pt:ru;
+    document.querySelectorAll('[data-say]').forEach(b=>b.onclick=e=>{e.stopPropagation();say(fcur.ru)});
+  }
+  const c=cards(),cnt=[0,0,0,0,0];c.forEach(x=>cnt[Math.min(box[x.id]||0,4)]++);const mx=Math.max(1,...cnt);
+  $('fboxes').innerHTML=cnt.map(n=>`<div style="height:${n/mx*100}%"><span>${n}</span></div>`).join('');
+  $('finfo').textContent=`${c.length} palavras · ${cnt[4]} dominadas · faltam ${c.length-cnt[4]}`;
+}
+function flip(){if(!fcur)return;fflip=!fflip;$('fcard').classList.toggle('flip',fflip);if(fflip&&$('fdir').value==='pt')say(fcur.ru)}
+function grade(g){
+  if(!fcur)return;const b=box[fcur.id]||0;box[fcur.id]=g===2?Math.min(b+1,4):g===1?Math.max(b,1):0;store.set('box',box);
+  fq=fq.filter(x=>x!==fcur);const pos=g===0?Math.min(3,fq.length):g===1?Math.min(7,fq.length):fq.length;fq.splice(pos,0,fcur);
+  fNext();stats();
+}
+$('fcard').onclick=flip;
+$('fcard').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}};
+document.querySelectorAll('.fbtn [data-g]').forEach(b=>b.onclick=()=>grade(+b.dataset.g));
+addEventListener('keydown',e=>{if(st.view!=='flashcards'||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key===' '&&e.target.id!=='fcard'){e.preventDefault();flip()}if('123'.includes(e.key)&&e.key.length===1)grade(+e.key-1)});
+$('fdeck').onchange=fDeck;$('fdir').onchange=()=>{store.set('fdir',$('fdir').value);fflip=false;$('fcard').classList.remove('flip');fRender()};
+$('fshuf').onclick=()=>{fq=shuffle(fq);fNext()};
+$('freset').onclick=()=>{cards().forEach(c=>delete box[c.id]);store.set('box',box);fDeck();stats()};
+
+/* ---------- Dicionário para tocar nas palavras ---------- */
+const DICT={};U.forEach(u=>u.v.forEach(w=>{strip(w[0]).split(/[\/,]\s*/).forEach(k=>{k=norm(noArt(clean(k)));if(k&&!DICT[k])DICT[k]=[strip(w[0]),w[1]]})}));
+const DK=Object.keys(DICT);
+const GX=w=>{w=clean(w);return Object.hasOwn(GL,w)?GL[w]:null};
+const NAMES=new Set('minervino salema florêncio perkins vassouras mariquinhas rocha ruth luisa benigna irene elvira daniel julia londres barcelona arthur clara armando badalona madrid bilbao mallorca palma antonio silvia jorge sanabria claudia verónica lars andur authuran alfred carlos susana eric kraken frank arturo david lucía gonzález antxon guggenheim retiro europa asglor thoric niels eskol américa laura nacho elvira andrés lópez vía valior kira aldin maha lunaria caribe aires españa'.split(' '));
+function look(w){
+  const n=norm(w),c0=clean(w);if(NAMES.has(c0)&&(/^\p{Lu}/u.test(w)))return {e:[w,'nome próprio'],x:1};const g=GX(w);if(g)return {e:[c0,g],x:1};if(DICT[n])return {e:DICT[n],x:1};
+  for(let k=n.length-1;k>=Math.max(3,n.length-4);k--){const p=n.slice(0,k);const c=DK.filter(d=>d.startsWith(p)&&Math.abs(d.length-n.length)<=3&&!d.includes(' '));if(c.length){c.sort((a,b)=>Math.abs(a.length-n.length)-Math.abs(b.length-n.length));return {e:DICT[c[0]],x:0}}}
+  return null;
+}
+const wrapW=t=>esc(t).replace(/\p{L}+(?:-\p{L}+)?/gu,m=>`<span class="w">${m}</span>`);
+let pop=null;
+function showPop(el){
+  hidePop();const w=el.textContent,r=look(w);const b=el.getBoundingClientRect();
+  pop=document.createElement('div');pop.className='pop';
+  pop.innerHTML=`<b lang="es">${esc(w)}</b>${r?`${r.x?'':'≈ '}<i>${esc(r.e[0])}</i> — ${esc(r.e[1])}`:'Sem tradução no vocabulário.'}<br><button>🔊 ouvir</button>`;
+  document.body.appendChild(pop);
+  pop.querySelector('button').onclick=e=>{e.stopPropagation();say(w,.75)};
+  const pw=pop.offsetWidth;pop.style.left=Math.max(8,Math.min(innerWidth-pw-8,b.left))+'px';pop.style.top=(b.bottom+6+pop.offsetHeight>innerHeight?b.top-pop.offsetHeight-6:b.bottom+6)+'px';
+  say(w,.8);
+}
+function hidePop(){if(pop){pop.remove();pop=null}}
+addEventListener('click',e=>{if(e.target.classList?.contains('w')&&e.target.closest('#rtext,#tbox,#ttr'))showPop(e.target);else if(!e.target.closest('.pop'))hidePop()});
+addEventListener('scroll',hidePop,{passive:true});
+
+/* ---------- Traduzir frase a frase ---------- */
+const normPt=w=>clean(w).normalize('NFD').replace(/[̀-ͯ]/g,'');
+const dlines=(s,typed,nf)=>{const a=words(s),b=words(typed),A=a.map(nf),B=b.map(nf);
+  const dp=Array.from({length:A.length+1},()=>Array(B.length+1).fill(0));
+  for(let i=A.length-1;i>=0;i--)for(let j=B.length-1;j>=0;j--)dp[i][j]=A[i]===B[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  let i=0,j=0;const out=[];
+  while(i<A.length||j<B.length){if(i<A.length&&j<B.length&&A[i]===B[j]){out.push(`<span class="g">${esc(b[j])}</span>`);i++;j++}else if(j<B.length&&(i>=A.length||dp[i][j+1]>=dp[i+1][j]))out.push(`<span class="o">${esc(b[j++])}</span>`);else i++}
+  return {html:out.join(' '),same:dp[0][0]===A.length&&A.length===B.length,acc:a.map(clean).join(' ')!==b.map(clean).join(' ')}};
+const GR=[['ok','Acertei'],['quase','Quase'],['rever','Preciso rever']];
+function ttRender(){
+  const toPt=st.rm==='espt',c=R2[st.ch-1],key=(toPt?'tp':'tt')+st.ch,S=store.get(key,{}),bare=t=>t.replace(/^— /,'');
+  const save=()=>store.set(key,S);
+  const prog=()=>{if(st.rm!=='ler')$('rprog').textContent=c.s.filter((_,i)=>S[i]&&S[i].g==='ok').length+'/'+c.s.length};
+  $('ttr').innerHTML=c.s.map((x,i)=>`<div class="tl" data-i="${i}"><div class="pt0">${i+1}. ${toPt?`<span class="ru" lang="es">${wrapW(x[0])}</span> <button class="say" data-a="src" aria-label="Ouvir a frase ${i+1}">🔊</button>`:esc(x[1])}</div><textarea id="${toPt?'tp':'tt'}${st.ch}-${i}" lang="${toPt?'pt-BR':'es'}" rows="2" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Escreva em ${toPt?'português':'espanhol'}…" aria-label="Tradução da frase ${i+1}">${esc(S[i]?.t||'')}</textarea><div class="row"><button class="btn" data-a="cmp">Comparar com o gabarito</button><button class="btn alt" data-a="dica">Dica</button></div><div class="hint" aria-live="polite"></div><div class="out" aria-live="polite"></div></div>`).join('')+'<div class="row" style="margin-top:16px"><button class="btn alt" id="ttclr">Apagar minhas respostas deste texto</button></div>';
+  $('ttr').querySelectorAll('.tl').forEach(el=>{const i=+el.dataset.i,es=bare(c.s[i][toPt?1:0]),ta=el.querySelector('textarea'),out=el.querySelector('.out'),hb=el.querySelector('.hint');let h=0;
+    const open=()=>{const d=dlines(es,ta.value,toPt?normPt:norm),has=words(ta.value).length>0;S[i]=S[i]||{};S[i].t=ta.value;S[i].o=1;if(has&&d.same&&!S[i].g)S[i].g='ok';save();
+      out.innerHTML=`<div class="gab">${has?`<div class="diff" style="line-height:1.8">${d.html}</div><div class="hint">${d.same?(d.acc?'Igual ao gabarito. Confira só os acentos.':'Igual ao gabarito!'):'Verde = igual ao gabarito · amarelo = diferente, o que nem sempre é erro.'}</div>`:''}${toPt?`<div class="ru">${esc(es)}</div>`:`<div class="ru" lang="es">${wrapW(es)} <button class="say" aria-label="Ouvir o gabarito">🔊</button></div>`}</div><div class="row" style="margin-top:8px">${GR.map(g=>`<button class="chip" data-g="${g[0]}" aria-pressed="${S[i].g===g[0]}">${g[1]}</button>`).join('')}</div>`;
+      if(!toPt)out.querySelector('.say').onclick=()=>say(es);
+      out.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{S[i].g=b.dataset.g;save();out.querySelectorAll('[data-g]').forEach(o=>o.setAttribute('aria-pressed',o===b));prog()});prog()};
+    el.querySelector('[data-a=cmp]').onclick=open;if(toPt)el.querySelector('[data-a=src]').onclick=()=>say(c.s[i][0]);
+    ta.oninput=()=>{S[i]=S[i]||{};S[i].t=ta.value;save()};
+    ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();open()}};
+    el.querySelector('[data-a=dica]').onclick=()=>{h++;const w=es.split(' ');hb.lang=toPt?'pt-BR':'es';hb.textContent=w.slice(0,Math.min(w.length,h*2)).join(' ')+(h*2<w.length?' …':'')};
+    if(S[i]?.o)open()});
+  $('ttclr').onclick=()=>{store.set(key,{});ttRender()};
+  prog();
+}
+function rMode(m){st.rm=m;store.set('rm2',m);$('leitura').dataset.mode=document.body.dataset.rm=m;$('rmode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('rlab').textContent=m!=='ler'?'frases certas':'frase atual';rStop();if(m!=='ler')ttRender();else $('rprog').textContent='0/'+R2[st.ch-1].s.length}
+
+/* ---------- Leitura ---------- */
+st.ch=store.get('tx',1);let rRun=0,rCur=-1;
+function rInit(){
+  picker('rchips',R2items(),st.ch,'Texto','cada capítulo é um texto separado',n=>{st.ch=n;store.set('tx',n);rStop();rInit()});
+  $('rtrmode').value=store.get('trm','show');
+  rRender();$('rnote').innerHTML='<h3>Armadilhas deste texto</h3>'+R2[st.ch-1].n.map(p=>`<p>${p}</p>`).join('');
+  $('rmode').querySelectorAll('button').forEach(b=>b.onclick=()=>rMode(b.dataset.m));rMode(store.get('rm2','espt'));
+}
+const splitS=c=>c.s.flatMap(x=>{const r=x[0].replace(/^— /,'').split(/(?<=[.!?»])\s+(?=[A-ZÁÉÍÓÚÑ¿¡—])/);const p=x[1].replace(/^— /,'').split(/(?<=[.!?”])\s+(?=[A-ZÀ-Ú—])/);return r.length===p.length?r.map((t,i)=>[t.replace(/^— /,''),p[i].replace(/^— /,'')]):[[x[0].replace(/^— /,''),x[1].replace(/^— /,'')]]});
+function rOrd(){
+  const c=R2[st.ch-1],key='tord'+st.ch,done2=store.get(key,{});
+  const list=splitS(c).filter(x=>{const n=words(x[0]).length;return n>=3&&n<=12});
+  const upd=()=>{const n=Object.keys(done2).length;$('rosc').textContent=n+'/'+list.length;$('robar').style.width=n/list.length*100+'%'};
+  $('rord').innerHTML=list.map((x,i)=>{const ws=words(x[0]);let sh=shuffle(ws);if(sh.join()===ws.join())sh=sh.slice().reverse();const ok=done2[i];
+    return `<div class="ex${ok?' ok':''}" data-i="${i}"><div class="k">${i+1} · Monte a frase</div><div class="q">“${esc(x[1])}”</div><div class="built" data-b>${ok?ws.map(w=>`<button class="tok" lang="es">${esc(w)}</button>`).join(''):''}</div><div class="opts" data-p>${ok?'':sh.map(w=>`<button class="tok" lang="es">${esc(w)}</button>`).join('')}</div><div class="row"><button class="btn" data-a="chk">Verificar</button><button class="btn alt" data-a="clr">Limpar</button><button class="btn alt" data-a="say" aria-label="Ouvir a frase">🔊</button></div><div class="fb${ok?' ok':''}" aria-live="polite">${ok?'Certo! '+esc(x[0]):''}</div></div>`}).join('');
+  $('rord').querySelectorAll('.ex').forEach(el=>{const i=+el.dataset.i,x=list[i],b=el.querySelector('[data-b]'),p=el.querySelector('[data-p]');
+    el.querySelectorAll('.tok').forEach(t=>t.onclick=()=>{(t.parentElement===p?b:p).appendChild(t)});
+    el.querySelector('[data-a=clr]').onclick=()=>b.querySelectorAll('.tok').forEach(t=>p.appendChild(t));
+    el.querySelector('[data-a=say]').onclick=()=>say(x[0]);
+    el.querySelector('[data-a=chk]').onclick=()=>{const fb=el.querySelector('.fb');if(p.children.length){fb.className='fb bad';fb.textContent='Use todas as palavras.';return}
+      const ok=[...b.children].map(t=>norm(t.textContent)).join(' ')===words(x[0]).map(norm).join(' ');
+      el.classList.remove('ok','bad');el.classList.add(ok?'ok':'bad');fb.className='fb '+(ok?'ok':'bad');fb.textContent=ok?'Certo! '+x[0]:'A ordem não está certa ainda.';
+      if(ok){say(x[0]);done2[i]=1;store.set(key,done2);upd()}};
+  });
+  $('roreset').onclick=()=>{store.set(key,{});rOrd()};
+  upd();
+}
+function rRender(){
+  const c=R2[st.ch-1],u=U.find(x=>x.k==='t'+st.ch),m=$('rtrmode').value;
+  $('rtitle').textContent=`${c.t}`;$('rpt').textContent=`${c.pt} · ${c.g}, parte ${c.k}`;$('rprog').textContent=`0/${c.s.length}`;
+  $('rtext').innerHTML=c.s.map((x,i)=>`<div class="sent" id="s${i}"><button class="play" data-i="${i}" aria-label="Ouvir frase ${i+1}">▶</button><div><div class="ru" lang="es">${wrapW(x[0])}</div>${m==='none'?'':`<div class="tr ${m==='blur'?'hide':''}">${esc(x[1])}</div>`}</div></div>`).join('');
+  $('rtext').querySelectorAll('.play').forEach(b=>b.onclick=()=>{rStop();rHi(+b.dataset.i);say(c.s[+b.dataset.i][0])});
+  $('rtext').querySelectorAll('.tr.hide').forEach(t=>t.onclick=()=>t.classList.remove('hide'));
+  $('rvn').textContent=`${u.v.length} palavras.`;
+  $('rvoc').innerHTML=u.v.map(w=>`<div><button class="say" data-w="${esc(w[0])}" aria-label="Ouvir">🔊</button><b lang="es">${esc(w[0])}</b><span>${esc(w[1])}</span></div>`).join('');
+  $('rvoc').querySelectorAll('.say').forEach(b=>b.onclick=()=>say(b.dataset.w,.8));
+  $('rq').innerHTML=c.q.map((x,i)=>{const o=shuffle(x[1].map((t,j)=>[t,j]));return `<div class="ex" data-q="${i}"><div class="q" lang="es">${esc(x[0])}</div><div class="opts">${o.map(([t,j])=>`<button data-j="${j}">${esc(t)}</button>`).join('')}</div><div class="fb"></div></div>`}).join('');
+  rOrd();
+  $('rq').querySelectorAll('.ex').forEach(ex=>ex.querySelectorAll('button').forEach(b=>b.onclick=()=>{const ok=b.dataset.j==='0';ex.querySelectorAll('button').forEach(o=>o.classList.remove('bad'));b.classList.add(ok?'ok':'bad');ex.classList.toggle('ok',ok);const fb=ex.querySelector('.fb');fb.className='fb '+(ok?'ok':'bad');fb.textContent=ok?'Certo!':'Releia o texto e tente de novo.';if(ok)say(b.textContent)}));
+}
+function rHi(i){rCur=i;document.querySelectorAll('.sent.on').forEach(e=>e.classList.remove('on'));const e=$('s'+i);if(e){e.classList.add('on');e.scrollIntoView({block:'nearest',behavior:'smooth'})}$('rprog').textContent=`${i+1}/${R2[st.ch-1].s.length}`}
+function rStop(){rRun++;try{speechSynthesis.cancel()}catch(e){}document.querySelectorAll('.sent.on').forEach(e=>e.classList.remove('on'))}
+function rPlay(from){
+  rStop();const id=++rRun,c=R2[st.ch-1],rep=$('rrep').checked?2:1;let i=from||0,k=0;
+  const next=()=>{if(id!==rRun)return;if(i>=c.s.length){document.querySelectorAll('.sent.on').forEach(e=>e.classList.remove('on'));return}
+    rHi(i);const u=utt(c.s[i][0]);u.onend=()=>{if(id!==rRun)return;k++;if(k>=rep){k=0;i++}setTimeout(next,450)};u.onerror=()=>{if(id===rRun){i++;setTimeout(next,300)}};
+    try{speechSynthesis.speak(u)}catch(e){}};
+  next();
+}
+$('rplay').onclick=()=>rPlay(0);$('rstop').onclick=rStop;
+$('rtrmode').onchange=()=>{store.set('trm',$('rtrmode').value);rRender()};
+
+/* ---------- Treinos ---------- */
+const TM=[['ouvir','Ouça e escolha','Ouça a palavra e escolha o significado'],['escrever','Escreva em espanhol','Veja em português e digite em espanhol'],['ditado','Ditado','Ouça a frase e escreva'],['lacuna','Complete a frase','Escolha a palavra que falta no texto'],['traduzir','Qual é a tradução?','Escolha a frase espanhola certa'],['ordem','Monte a frase','Coloque as palavras em ordem'],['pares','Combine os pares','Ligue espanhol e português contra o relógio']];
+st.tch=store.get('ttx',1);st.tm=store.get('tm','ouvir');let T=null;
+function tInit(){
+  picker('tchips',R2items(),st.tch,'Texto','treino com o vocabulário e o texto deste texto',n=>{st.tch=n;store.set('ttx',n);tInit()});
+  $('tmodes').innerHTML=TM.map(m=>`<button class="tmode" data-m="${m[0]}" aria-pressed="${m[0]===st.tm}"><b>${m[1]}</b><span>${m[2]}</span></button>`).join('');
+  $('tmodes').querySelectorAll('.tmode').forEach(b=>b.onclick=()=>{st.tm=b.dataset.m;store.set('tm',st.tm);tInit()});
+  tStart();
+}
+const words=s=>s.match(/\p{L}+(?:-\p{L}+)?/gu)||[];
+function tItems(){
+  const c=R2[st.tch-1],v=U.find(x=>x.k==='t'+st.tch).v,m=st.tm;
+  const vv=v.filter(w=>!/[\/,]/.test(w[0])&&w[0].length>1);
+  if(m==='ouvir'||m==='escrever')return shuffle(vv).slice(0,10);
+  if(m==='pares')return [0,1,2].map(()=>shuffle(vv).slice(0,6));
+  const sents=splitS(c);
+  if(m==='ordem')return shuffle(sents.filter(x=>{const n=words(x[0]).length;return n>=3&&n<=9&&!x[0].includes('—')})).slice(0,8);
+  return shuffle(sents).slice(0,8).map(x=>({s:x,all:sents}));
+}
+function tStart(){T={items:tItems(),i:0,ok:0,m:st.tm};tShow()}
+function tHead(){const n=T.items.length;return `<div class="ttop"><span>${TM.find(m=>m[0]===T.m)[1]} · ${Math.min(T.i+1,n)} de ${n}</span><span>${T.ok} certo${T.ok===1?'':'s'}</span></div><div class="bar"><i style="width:${T.i/n*100}%"></i></div>`}
+function tNextBtn(){return `<div class="row"><button class="btn" id="tnext">${T.i+1<T.items.length?'Próxima':'Ver resultado'}</button></div>`}
+function tDone(ok,msg){if(T.lock)return;T.lock=1;if(ok)T.ok++;const f=$('tfb');f.className='fb '+(ok?'ok':'bad');f.innerHTML=msg;$('tbox').insertAdjacentHTML('beforeend',tNextBtn());$('tnext').onclick=()=>{T.i++;tShow()};$('tnext').focus()}
+function tShow(){
+  T.lock=0;const box=$('tbox');
+  if(T.i>=T.items.length){const n=T.items.length;box.innerHTML=`<div class="podium"><p>Treino concluído</p><b>${T.ok}/${n}</b><p>${T.ok===n?'Perfeito! ¡Excelente!':T.ok>=n*.7?'Muito bom! ¡Muy bien!':'Continue praticando.'}</p><button class="btn red" id="tagain">Treinar de novo</button></div>`;$('tagain').onclick=tStart;return}
+  const it=T.items[T.i],v=U.find(x=>x.k==='t'+st.tch).v;
+  if(T.m==='ouvir'){
+    const o=shuffle([it[1],...shuffle(v.filter(w=>w[1]!==it[1])).slice(0,3).map(w=>w[1])]);
+    box.innerHTML=tHead()+`<div class="row"><button class="btn red big2" id="tplay" style="font-size:22px">🔊 Ouvir</button><button class="btn alt" id="tslow">🐢 Devagar</button></div><div class="opts">${o.map(t=>`<button>${esc(t)}</button>`).join('')}</div><div class="fb" id="tfb"></div>`;
+    $('tplay').onclick=()=>say(it[0]);$('tslow').onclick=()=>say(it[0],.55);say(it[0]);
+    box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(T.lock)return;const ok=b.textContent===it[1];b.classList.add(ok?'ok':'bad');if(!ok)[...box.querySelectorAll('.opts button')].find(x=>x.textContent===it[1]).classList.add('ok');tDone(ok,`<b lang="es">${esc(it[0])}</b> = ${esc(it[1])}`)});
+  }
+  if(T.m==='escrever'){
+    let hint=0;
+    box.innerHTML=tHead()+`<div class="big2">${esc(it[1])}</div><input id="tin" lang="es" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Digite em espanhol…" aria-label="Resposta em espanhol"><div class="row"><button class="btn" id="tchk">Verificar</button><button class="btn alt" id="thint">Dica (+1 letra)</button><button class="btn alt" id="tskip">Não sei</button></div><div class="fb" id="tfb"></div>`;
+    const inp=$('tin');inp.focus();
+    const chk=()=>{const ok=norm(noArt(clean(inp.value)))===norm(noArt(clean(it[0])));if(!ok&&inp.value&&!T.lock){const f=$('tfb');f.className='fb bad';f.textContent='Ainda não — tente de novo ou peça uma dica.';return}tDone(ok&&hint<2,`<b lang="es">${esc(it[0])}</b> — ${esc(it[1])}${accNote(inp.value,it[0])}`);say(it[0])};
+    $('tchk').onclick=chk;inp.onkeydown=e=>{if(e.key==='Enter')chk()};
+    $('thint').onclick=()=>{hint++;inp.value=strip(it[0]).slice(0,hint);inp.focus()};
+    $('tskip').onclick=()=>{tDone(false,`Resposta: <b lang="es">${esc(it[0])}</b>`);say(it[0])};
+  }
+  if(T.m==='ditado'){
+    const s=it.s[0];
+    box.innerHTML=tHead()+`<div class="row"><button class="btn red" id="tplay" style="font-size:20px">🔊 Ouvir a frase</button><button class="btn alt" id="tslow">🐢 Devagar</button></div><input id="tin" lang="es" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escreva o que ouviu…" aria-label="Ditado"><div class="row"><button class="btn" id="tchk">Corrigir</button><button class="btn alt" id="tpt">Ver tradução</button></div><div class="fb" id="tfb"></div>`;
+    $('tplay').onclick=()=>say(s);$('tslow').onclick=()=>say(s,.55);say(s);$('tin').focus();
+    $('tpt').onclick=()=>{$('tpt').textContent=it.s[1];$('tpt').disabled=true};
+    const chk=()=>{const a=words(s).map(norm),b=words($('tin').value).map(norm);
+      const dp=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+      for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+      let i=0,j=0;const out=[];const orig=words(s);
+      while(i<a.length||j<b.length){if(i<a.length&&j<b.length&&a[i]===b[j]){out.push(`<span class="g">${esc(orig[i])}</span>`);i++;j++}else if(j<b.length&&(i>=a.length||dp[i][j+1]>=dp[i+1][j])){out.push(`<span class="r">${esc(words($('tin').value)[j])}</span>`);j++}else{out.push(`<span class="m">${esc(orig[i])}</span>`);i++}}
+      const ok=dp[0][0]===a.length&&b.length===a.length;
+      tDone(ok,`<div class="diff" lang="es" style="font-size:19px;line-height:1.8">${out.join(' ')}</div>${ok?(words(s).map(clean).join(' ')===words($('tin').value).map(clean).join(' ')?'Perfeito!':'Certo! Só confira os acentos na frase abaixo.'):'<span style="color:var(--mut)">Verde = certo · amarelo = faltou · riscado = sobrando ou errado.</span>'}<div style="color:var(--ink)">${esc(s)}</div>`)};
+    $('tchk').onclick=chk;$('tin').onkeydown=e=>{if(e.key==='Enter')chk()};
+  }
+  if(T.m==='lacuna'){
+    const s=it.s[0],ws=words(s);const cand=ws.filter(w=>w.length>=4);const tgt=(shuffle(cand).find(w=>DICT[norm(w)]&&!NAMES.has(clean(w)))||cand.sort((a,b)=>b.length-a.length)[0]||ws[0]);
+    const pool=[...new Set(it.all.flatMap(x=>words(x[0])).filter(w=>w.length>=3&&norm(w)!==norm(tgt)))];
+    const o=shuffle([tgt,...shuffle(pool).sort((a,b)=>Math.abs(a.length-tgt.length)-Math.abs(b.length-tgt.length)).slice(0,3)]);
+    const html=esc(s).replace(new RegExp('(^|[^\\p{L}])'+tgt+'(?!\\p{L})','u'),'$1<b style="border-bottom:3px solid var(--red)">_____</b>');
+    box.innerHTML=tHead()+`<div class="big2" lang="es" style="font-size:clamp(22px,3vw,30px)">${html}</div><div style="color:var(--mut)">${esc(it.s[1])}</div><div class="opts">${o.map(t=>`<button lang="es">${esc(t)}</button>`).join('')}</div><div class="fb" id="tfb"></div>`;
+    box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(T.lock)return;const ok=b.textContent===tgt;b.classList.add(ok?'ok':'bad');tDone(ok,`<span lang="es">${esc(s)}</span>`);say(s)});
+  }
+  if(T.m==='traduzir'){
+    const o=shuffle([it.s,...shuffle(it.all.filter(x=>x[0]!==it.s[0])).slice(0,3)]);
+    box.innerHTML=tHead()+`<div class="big2" style="font-size:clamp(22px,3vw,30px)">${esc(it.s[1])}</div><div class="opts" style="flex-direction:column">${o.map(x=>`<button lang="es" style="text-align:left">${esc(x[0])}</button>`).join('')}</div><div class="fb" id="tfb"></div>`;
+    box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{if(T.lock)return;const ok=b.textContent===it.s[0];b.classList.add(ok?'ok':'bad');if(!ok)[...box.querySelectorAll('.opts button')].find(x=>x.textContent===it.s[0]).classList.add('ok');tDone(ok,ok?'Certo!':'A certa está em verde.');say(it.s[0])});
+  }
+  if(T.m==='ordem'){
+    const ws=words(it[0]);let sh=shuffle(ws);if(sh.join()===ws.join())sh=sh.reverse();
+    box.innerHTML=tHead()+`<div class="big2" style="font-size:clamp(20px,3vw,28px)">${esc(it[1])}</div><div class="built" id="tb"></div><div class="opts" id="tp">${sh.map(w=>`<button class="tok" lang="es">${esc(w)}</button>`).join('')}</div><div class="row"><button class="btn" id="tchk">Verificar</button><button class="btn alt" id="tclr">Limpar</button></div><div class="fb" id="tfb"></div>`;
+    box.querySelectorAll('.tok').forEach(t=>t.onclick=()=>{(t.parentElement.id==='tp'?$('tb'):$('tp')).appendChild(t)});
+    $('tclr').onclick=()=>$('tb').querySelectorAll('.tok').forEach(t=>$('tp').appendChild(t));
+    $('tchk').onclick=()=>{const g=[...$('tb').querySelectorAll('.tok')].map(t=>norm(t.textContent)).join(' ');const ok=g===ws.map(norm).join(' ');if(!ok&&$('tp').children.length){const f=$('tfb');f.className='fb bad';f.textContent='Use todas as palavras.';return}tDone(ok,`<span lang="es">${esc(it[0])}</span>`);say(it[0])};
+  }
+  if(T.m==='pares'){
+    const L2=shuffle(it.map((w,i)=>[w[0],i])),R=shuffle(it.map((w,i)=>[w[1],i]));let sel=null,left=it.length,err=0;const t0=Date.now();
+    box.innerHTML=tHead()+`<div class="ttop"><span>Toque numa palavra espanhola e depois no significado.</span><span id="ttime">0 s</span></div><div class="match"><div>${L2.map(([t,i])=>`<button data-i="${i}" data-s="l" lang="es">${esc(strip(t))}</button>`).join('')}</div><div>${R.map(([t,i])=>`<button data-i="${i}" data-s="r">${esc(t)}</button>`).join('')}</div></div><div class="fb" id="tfb"></div>`;
+    const tm=setInterval(()=>{const e=$('ttime');if(!e||T.lock){clearInterval(tm);return}e.textContent=Math.round((Date.now()-t0)/1000)+' s'},500);
+    box.querySelectorAll('.match button').forEach(b=>b.onclick=()=>{if(b.classList.contains('ok'))return;
+      if(b.dataset.s==='l')say(it[+b.dataset.i][0],.8);
+      if(!sel||sel.dataset.s===b.dataset.s){if(sel)sel.classList.remove('sel');sel=b;b.classList.add('sel');return}
+      if(sel.dataset.i===b.dataset.i){sel.classList.add('ok');b.classList.add('ok');left--;sel=null;if(!left){clearInterval(tm);tDone(err<=1,`Todos ligados em ${Math.round((Date.now()-t0)/1000)} s, com ${err} erro${err===1?'':'s'}.`)}}
+      else{err++;const a=sel;a.classList.add('bad');b.classList.add('bad');setTimeout(()=>{a.classList.remove('bad','sel');b.classList.remove('bad')},450);sel=null}});
+  }
+}
+
+/* ---------- Teclado espanhol na tela ---------- */
+{
+  const rows=['á é í ó ú ü ¿ ¡','q w e r t y u i o p','a s d f g h j k l ñ','z x c v b n m'];let tgt=null,caps=false;
+  const draw=()=>{$('kb').innerHTML=rows.map(r=>`<div class="r">${r.split(' ').map(c=>`<button data-c="${c}">${caps?c.toUpperCase():c}</button>`).join('')}</div>`).join('')+`<div class="r"><button class="wide" data-c="caps">⇧ Maiúsc.</button><button class="wide" data-c=" " style="max-width:260px;flex:4">espaço</button><button class="wide" data-c="bs">⌫</button><button class="wide" data-c="ok">↵ OK</button></div>`};
+  draw();
+  addEventListener('focusin',e=>{if(e.target.matches('input[lang=es],textarea[lang=es]'))tgt=e.target});
+  $('kb').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();const c=b.dataset.c;
+    if(c==='caps'){caps=!caps;draw();return}
+    if(!tgt||!document.body.contains(tgt)){tgt=document.querySelector('section:not([hidden]) :is(input,textarea)[lang=es]');if(!tgt)return}
+    tgt.focus();const s=tgt.selectionStart??tgt.value.length,en=tgt.selectionEnd??s;
+    if(c==='ok'){tgt.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));return}
+    if(c==='bs'){if(s===en&&s>0)tgt.setRangeText('',s-1,s,'end');else tgt.setRangeText('',s,en,'end')}
+    else{tgt.setRangeText(caps?c.toUpperCase():c,s,en,'end');if(caps){caps=false;draw()}}
+    tgt.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  $('kbt').onclick=()=>{const on=$('kb').classList.toggle('on');document.body.classList.toggle('kbon',on);$('kbt').style.bottom=on?'258px':'14px';store.set('kb',on)};
+  if(store.get('kb',false))$('kbt').click();
+}
+
+/* ---------- Alfabeto ---------- */
+$('alpha').innerHTML=AB.map(a=>`<button class="al" data-w="${esc(a[2])}"><b>${a[0]}</b><span>som: ${esc(a[1])}</span><em lang="es">${esc(a[2])}</em><span>${esc(a[3])}</span></button>`).join('');
+$('alpha').querySelectorAll('.al').forEach(b=>b.onclick=()=>say(b.dataset.w));
+
+/* ---------- Início ---------- */
+const start=d=>{if(d&&d.les)st.les=d.les;if(d&&d.view)st.view=d.view;
+  const h=location.hash.slice(1);if(tabs.some(b=>b.dataset.v===h))st.view=h;
+  chips();lesson();rInit();tInit();qSetup();kIdle();fDeck();loadV();ttsBar();stats();show(st.view)};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+};
+</script>
+<script>
+(async()=>{await DB.requireAuth();let d=await ProgressSync.load('es1-prog','__espanhol_pratica__');if(!d){d={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('es1:'))d[k.slice(4)]=JSON.parse(localStorage.getItem(k))}}catch(e){}}window.__PROG=d;window.__APP()})();
+</script>
+<script>
+DB.getProfile().then(p=>{if(!p)return;const n=(p.name||p.email||'?').trim();const el=document.getElementById('navUser');
+ el.textContent=n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();el.title=n}).catch(()=>{});
+</script>
+</body>
+</html>
