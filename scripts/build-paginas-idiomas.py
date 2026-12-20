@@ -106,24 +106,31 @@ def build_lang(title, out, pfx, ls, deck, active):
 
 
 def build_c2():
+    """Versão com textos da prova (tradução) + gramática. Todo o progresso vai num único objeto P
+    salvo em ProgressSync('c2-gram','__rumo_c2_gram__'): {S,M,K,D} da gramática + 'tx-tr','tx-or','tx-bx','tx-area'."""
     global h
+    SAVE = "ProgressSync.save('c2-gram','__rumo_c2_gram__',window.__PROG)"
     rep('<title>Rumo ao C2 · Gramática inglesa</title>',
         '<title>Rumo ao C2 — Atlas Diplomático</title>\n<link rel="stylesheet" href="theme.css"/>\n' + ATLAS_HEAD)
     rep('</style></head>', 'p{margin-block:1em}\n' + NAV_CSS + '.sb-close{border:0 !important;min-height:auto !important;background:none !important}\n</style></head>')
     rep('<body>\n', '<body>\n' + nav('/rumo-c2.html'))
+    rep('<script>{\n', '<script>\nwindow.__APP=function(){\n')
     rep("try{S=JSON.parse(localStorage.getItem('gram-prog')||'{}')}catch(e){}\n"
         "try{M=JSON.parse(localStorage.getItem('gram-miss')||'{}')}catch(e){}\n"
         "try{K=JSON.parse(localStorage.getItem('gram-kahoot')||'{}')}catch(e){}\n"
-        "try{D=JSON.parse(localStorage.getItem('gram-done')||'null')}catch(e){}\n", '')
-    mig = "if(!D){D={};Object.keys(S).forEach(t=>{if(TP[t]&&S[t].ok!==undefined)TP[t][3].forEach((q,k)=>{if(!isO(q))D[QID(t,k)]=M[QID(t,k)]?0:1})})}"
-    rep(mig, 'const migD=()=>{' + mig + '};migD();')
-    s = h.index('const save=()=>{try{localStorage.setItem(\'gram-done\''); e = h.index('\n', s)
-    h = h[:s] + "const save=()=>ProgressSync.save('c2-gram','__rumo_c2_gram__',{S,M,K,D});" + h[e:]
+        "try{D=JSON.parse(localStorage.getItem('gram-done')||'null')}catch(e){}\n",
+        "{const d=window.__PROG;S=d.S||{};M=d.M||{};K=d.K||{};D=d.D||null}\n")
+    s = h.index("const save=()=>{try{localStorage.setItem('gram-done'"); e = h.index('\n', s)
+    h = h[:s] + "const save=()=>{Object.assign(window.__PROG,{S,M,K,D});" + SAVE + "};" + h[e:]
+    s = h.index("const tj={get(k){try{return JSON.parse(localStorage.getItem('gram-tx-'"); e = h.index('\n', s)
+    h = (h[:s] + "const tj={get(k){return window.__PROG['tx-'+k]||{}},set(k,v){window.__PROG['tx-'+k]=v;" + SAVE + "}};" + h[e:])
     rep('(guardada só neste navegador)', '(guardada na sua conta do Atlas)')
-    rep("window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);",
-        "(async()=>{await DB.requireAuth();const d=await ProgressSync.load('c2-gram','__rumo_c2_gram__')||{};"
-        "S=d.S||{};M=d.M||{};K=d.K||{};D=d.D||null;migD();start()})();")
-    rep('</body>', PROFILE + '</body>')
+    rep("try{window.claude?.hot?.snapshot?.(()=>({cur,view,area,xc}))}catch(e){}\n"
+        "window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);",
+        "start();")
+    rep('}</script>\n</body>', '};</script>\n<script>\n(async()=>{await DB.requireAuth();'
+        "window.__PROG=await ProgressSync.load('c2-gram','__rumo_c2_gram__')||{};window.__APP()})();\n</script>\n" + PROFILE + '</body>')
+    assert 'gram-prog' not in h and 'gram-done' not in h and 'gram-tx-' not in h
     open(os.path.join(ROOT, 'rumo-c2.html'), 'w', encoding='utf-8', newline='\n').write(h)
     print('ok rumo-c2.html', len(h))
 
