@@ -164,6 +164,21 @@ div.tabs{position:sticky;top:52px;z-index:5;background:var(--bg);border-bottom:1
 div.tabs .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:8px}
 div.tabs button{flex:none;border:0;background:none;padding:10px 16px;border-radius:999px;font-weight:600;min-height:44px}
 div.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+
+/* ── grade de lições/textos no cabeçalho (como no Rumo ao C2) ── */
+header #hgrid{display:block;padding-block:0 30px}
+header #hgrid[hidden]{display:none}
+#hgrid .hgl{font-size:13px;font-weight:700;opacity:.8;margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em}
+#hgrid .hgg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+#hgrid h4{grid-column:1/-1;margin:8px 0 0;font-size:14px;opacity:.85}
+#hgrid button{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 12px;border:0;border-radius:8px;background:color-mix(in srgb,currentColor 14%,transparent);color:inherit;text-align:left;font:inherit;cursor:pointer}
+#hgrid button:hover{background:color-mix(in srgb,currentColor 24%,transparent)}
+#hgrid .n{flex:none;min-width:26px;font-weight:800;opacity:.75}
+#hgrid .tt{flex:1;line-height:1.25}#hgrid .tt b{display:block;font-weight:600;font-size:15px}#hgrid .tt small{font-size:13px;opacity:.8}
+#hgrid .pc{flex:none;font-size:12px;font-weight:700}
+#hgrid button.cur{background:#fff;color:#161616}
+#lchips,#rchips,#tchips{scroll-margin-top:120px}
+.cbar .all,.cgrid{display:none!important}
 </style>
 <header>
   <div class="wrap">
@@ -174,6 +189,7 @@ div.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
     </div>
     <div class="big" aria-hidden="true">Я ❤<span>РУС</span></div>
   </div>
+<div class="wrap" id="hgrid" hidden></div>
 </header>
 <div class="tabs" role="navigation" aria-label="Seções"><div class="wrap" role="tablist">
   <button role="tab" data-v="exercicios" aria-selected="true">Livro 1 · Exercícios</button>
@@ -932,7 +948,7 @@ const done=store.get('done',{}); // "l-i": 1 ok / 0 errado
 const saveUI=()=>{store.set('ui',{view:st.view,les:st.les});try{window.claude?.hot?.snapshot?.(()=>({view:st.view,les:st.les}))}catch(e){}};
 const $=id=>document.getElementById(id);
 
-function stats(){
+function stats(){setTimeout(hgrid);
   const nEx=L.reduce((s,l)=>s+l.e.length,0),nV=new Set(U.flatMap(u=>u.v.map(w=>strip(w[0])))).size;
   const ok=Object.values(done).filter(x=>x===1).length;
   const box=store.get('box',{});const mast=Object.values(box).filter(b=>b>=4).length;
@@ -941,7 +957,7 @@ function stats(){
 
 /* ---------- Abas ---------- */
 const tabs=[...document.querySelectorAll('[role=tab]')];
-function show(v){
+function show(v){setTimeout(hgrid);
   st.view=v;document.body.dataset.v=v;tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
   ['exercicios','leitura','treinos','quiz','flashcards','alfabeto'].forEach(id=>$(id).hidden=id!==v);
   if(v!=='leitura')rStop();
@@ -953,8 +969,9 @@ tabs.forEach(b=>b.onclick=()=>show(b.dataset.v));
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(tabs.some(b=>b.dataset.v===h))show(h)});
 
 /* ---------- Seletor de lição/capítulo ---------- */
-const openP={};
-function picker(id,items,cur,unit,note,pick){
+const openP={};const __PK={},__HV={exercicios:'lchips',leitura:'rchips',treinos:'tchips'};function __hpc(id,i){try{if(id==='lchips'){const l=L[i],ok=l.e.filter((_,k)=>done[l.n+'-'+k]===1).length;return ok?`<span class="pc">${ok}/${l.e.length}</span>`:''}}catch(e){}return ''}function hgrid(){const el=$('hgrid');if(!el)return;const id=__HV[st.view],p=id&&__PK[id];if(!p){el.hidden=true;return}el.hidden=false;const [items,cur,pick,unit]=p;el.innerHTML=`<div class="hgl">${unit==='Lição'?'Lições':unit==='Texto'?'Textos':'Capítulos'} · toque para abrir</div><div class="hgg">`+items.map((x,i)=>`${x.g&&(!i||items[i-1].g!==x.g)?`<h4>${esc(x.g)}</h4>`:''}<button type="button" data-i="${i+1}" class="${i+1===cur?'cur':''}"><span class="n">${x.k||i+1}</span><span class="tt"><b>${esc(x.ru??x.de)}</b><small>${esc(x.pt)}</small></span>${__hpc(id,i)}</button>`).join('')+'</div>';el.querySelectorAll('button').forEach(b=>b.onclick=()=>{pick(+b.dataset.i);$(id).scrollIntoView({behavior:'smooth'})})}
+
+function picker(id,items,cur,unit,note,pick){__PK[id]=[items,cur,pick,unit];setTimeout(hgrid);
   const n=items.length,c=items[cur-1];
   $(id).innerHTML=`<div class="cbar"><button class="nav" data-d="-1" aria-label="${unit} anterior" ${cur<=1?'disabled':''}>◀</button>
   <div class="ccur"><small>${unit} ${cur} de ${n} · ${note}</small><b lang="ru">${esc(c.ru)}</b><span>${esc(c.pt)}</span></div>

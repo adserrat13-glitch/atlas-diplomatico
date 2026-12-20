@@ -5,6 +5,7 @@ Uso:
   python scripts/build-paginas-idiomas.py alemao  <Alemao A1-B1.html>
   python scripts/build-paginas-idiomas.py russo   <Russo A1.html>
   python scripts/build-paginas-idiomas.py espanhol <Espanhol.html>
+  python scripts/build-paginas-idiomas.py hgrid   <pagina-ja-gerada.html>
 
 Injeta a nav/sidebar do Atlas e troca o localStorage por ProgressSync
 (progresso salvo na conta: simulado_checkpoints deck '__...__').
@@ -79,6 +80,48 @@ def sidebar_css():
     return css + '.sb-close{border:0 !important;min-height:auto !important;background:none !important}\n#sidebar{font-family:Inter,system-ui,sans-serif}\n'
 
 
+HG_CSS = """
+/* ── grade de lições/textos no cabeçalho (como no Rumo ao C2) ── */
+header #hgrid{display:block;padding-block:0 30px}
+header #hgrid[hidden]{display:none}
+#hgrid .hgl{font-size:13px;font-weight:700;opacity:.8;margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em}
+#hgrid .hgg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+#hgrid h4{grid-column:1/-1;margin:8px 0 0;font-size:14px;opacity:.85}
+#hgrid button{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 12px;border:0;border-radius:8px;background:color-mix(in srgb,currentColor 14%,transparent);color:inherit;text-align:left;font:inherit;cursor:pointer}
+#hgrid button:hover{background:color-mix(in srgb,currentColor 24%,transparent)}
+#hgrid .n{flex:none;min-width:26px;font-weight:800;opacity:.75}
+#hgrid .tt{flex:1;line-height:1.25}#hgrid .tt b{display:block;font-weight:600;font-size:15px}#hgrid .tt small{font-size:13px;opacity:.8}
+#hgrid .pc{flex:none;font-size:12px;font-weight:700}
+#hgrid button.cur{background:#fff;color:#161616}
+#lchips,#rchips,#tchips{scroll-margin-top:120px}
+.cbar .all,.cgrid{display:none!important}
+"""
+
+HG_JS = ("const __PK={},__HV={exercicios:'lchips',leitura:'rchips',treinos:'tchips'};"
+ "function __hpc(id,i){try{if(id==='lchips'){const l=L[i],ok=l.e.filter((_,k)=>done[l.n+'-'+k]===1).length;"
+ "return ok?`<span class=\"pc\">${ok}/${l.e.length}</span>`:''}}catch(e){}return ''}"
+ "function hgrid(){const el=$('hgrid');if(!el)return;const id=__HV[st.view],p=id&&__PK[id];if(!p){el.hidden=true;return}el.hidden=false;"
+ "const [items,cur,pick,unit]=p;"
+ "el.innerHTML=`<div class=\"hgl\">${unit==='Lição'?'Lições':unit==='Texto'?'Textos':'Capítulos'} · toque para abrir</div><div class=\"hgg\">`"
+ "+items.map((x,i)=>`${x.g&&(!i||items[i-1].g!==x.g)?`<h4>${esc(x.g)}</h4>`:''}<button type=\"button\" data-i=\"${i+1}\" class=\"${i+1===cur?'cur':''}\">"
+ "<span class=\"n\">${x.k||i+1}</span><span class=\"tt\"><b>${esc(x.ru??x.de)}</b><small>${esc(x.pt)}</small></span>${__hpc(id,i)}</button>`).join('')+'</div>';"
+ "el.querySelectorAll('button').forEach(b=>b.onclick=()=>{pick(+b.dataset.i);$(id).scrollIntoView({behavior:'smooth'})})}\n")
+
+
+def add_hgrid():
+    """Grade de lições/textos no cabeçalho, ligada ao picker() das páginas de idioma."""
+    global h
+    if 'id="hgrid"' in h:
+        return
+    i = h.index('</style>\n<header>')
+    h = h[:i] + HG_CSS + h[i:]
+    rep('</header>', '<div class="wrap" id="hgrid" hidden></div>\n</header>')
+    rep('const openP={};', 'const openP={};' + HG_JS)
+    rep('function picker(id,items,cur,unit,note,pick){', 'function picker(id,items,cur,unit,note,pick){__PK[id]=[items,cur,pick,unit];setTimeout(hgrid);')
+    rep('function show(v){\n', 'function show(v){setTimeout(hgrid);\n')
+    rep('function stats(){', 'function stats(){setTimeout(hgrid);')
+
+
 def build_lang(title, out, pfx, ls, deck, active):
     global h
     h = re.sub(r'<title>.*?</title>', f'<title>{title} — Atlas Diplomático</title>\n' + ATLAS_HEAD, h, count=1)
@@ -102,6 +145,7 @@ def build_lang(title, out, pfx, ls, deck, active):
               f"if(k.startsWith('{pfx}'))d[k.slice({len(pfx)})]=JSON.parse(localStorage.getItem(k))}}}}catch(e){{}}}}"
               f"window.__PROG=d;window.__APP()}})();\n</script>\n")
     rep('}\n</script>\n</body>', '};\n</script>\n' + loader + PROFILE + '</body>')
+    add_hgrid()
     open(os.path.join(ROOT, out), 'w', encoding='utf-8', newline='\n').write(h)
     print('ok', out, len(h))
 
@@ -144,3 +188,7 @@ elif kind == 'russo':
     build_lang('Russo A1', 'russo-a1.html', 'ru1:', 'ru1-prog', '__russo_a1__', '/russo-a1.html')
 elif kind == 'espanhol':
     build_lang('Espanhol prática', 'espanhol-pratica.html', 'es1:', 'es1-prog', '__espanhol_pratica__', '/espanhol-pratica.html')
+elif kind == 'hgrid':  # aplica a grade do cabeçalho numa página já gerada
+    add_hgrid()
+    open(src, 'w', encoding='utf-8', newline='\n').write(h)
+    print('ok hgrid', src)
