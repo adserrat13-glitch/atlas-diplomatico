@@ -54,18 +54,42 @@
     /* LOADER */
     .loader-title { font-size:28px; font-weight:700; letter-spacing:1px; }
     .loader-sub { color:var(--muted); font-size:14px; }
+    .sim-head { text-align:center; display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:4px; }
+    .sim-kicker { font-size:10px; font-weight:800; letter-spacing:3px; text-transform:uppercase; color:var(--gold);
+      padding:4px 12px; border:1px solid rgba(212,175,55,.3); border-radius:999px; background:var(--gold-dim); }
+    .sim-title { font-size:38px; font-weight:800; letter-spacing:.5px; line-height:1.1; margin-top:6px;
+      background:linear-gradient(180deg,#fff 0%,#e9d9a0 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .sim-sub { color:var(--muted); font-size:14px; }
+    .sim-sub span { color:var(--text); font-weight:600; }
+    .sim-tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; width:100%; max-width:640px; }
+    .sim-tile { display:flex; align-items:center; gap:11px; padding:12px 14px; text-decoration:none; color:var(--text);
+      background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02)); border:1px solid var(--border);
+      border-radius:14px; transition:border-color .15s, transform .15s, background .15s, box-shadow .15s; }
+    .sim-tile:hover { border-color:rgba(212,175,55,.6); background:var(--gold-dim); transform:translateY(-2px);
+      box-shadow:0 8px 22px rgba(0,0,0,.35); }
+    .sim-tile-ic { width:36px; height:36px; flex-shrink:0; border-radius:10px; display:flex; align-items:center; justify-content:center;
+      font-size:18px; background:rgba(212,175,55,.08); border:1px solid rgba(212,175,55,.22); }
+    .sim-tile-tx { display:flex; flex-direction:column; min-width:0; }
+    .sim-tile-tx b { font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sim-tile-tx small { font-size:10.5px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    @media (max-width:640px) { .sim-tiles { grid-template-columns:repeat(2,1fr); } .sim-title { font-size:30px; } }
     .upload-area {
-      width:100%; max-width:540px; border:2px dashed var(--border); border-radius:18px;
-      padding:40px; text-align:center; cursor:pointer; transition:0.2s; background:var(--card);
+      width:100%; max-width:640px; border:1px dashed var(--border); border-radius:14px;
+      padding:12px 16px; cursor:pointer; transition:0.2s; background:transparent;
+      display:flex; align-items:center; gap:12px; text-align:left;
     }
-    .upload-area:hover { border-color:var(--accent); background:rgba(142,167,255,0.05); }
+    .upload-area:hover { border-color:var(--accent); background:var(--gold-dim); }
     .upload-area input { display:none; }
-    .upload-icon { font-size:40px; margin-bottom:12px; }
-    .upload-label { font-size:14px; color:var(--muted); }
-    .upload-label strong { color:var(--accent); }
-    .upload-hint { font-size:12px; color:var(--muted); margin-top:8px; }
+    .upload-icon { font-size:20px; opacity:.8; }
+    .upload-txt { flex:1; min-width:0; }
+    .upload-label { font-size:13px; color:var(--muted); }
+    .upload-label strong { color:var(--text); font-weight:600; }
+    .upload-hint { font-size:11px; color:var(--muted); margin-top:2px; opacity:.8; }
+    .upload-go { font-size:12px; font-weight:700; color:var(--gold); padding:6px 12px; border-radius:999px;
+      border:1px solid rgba(212,175,55,.35); white-space:nowrap; }
+    .upload-area:hover .upload-go { background:var(--gold); color:#111; }
 
-    .sim-browser { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; width:100%; max-width:540px; align-content:start; }
+    .sim-browser { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; width:100%; max-width:640px; align-content:start; }
     .sb-file { background:var(--card); border:1px solid var(--border); border-radius:10px;
       padding:10px 14px; font-size:13px; color:var(--text); cursor:pointer;
       display:flex; align-items:center; gap:8px; transition:.15s; }
@@ -412,23 +436,29 @@
 
     <!-- LOADER -->
     <div class="view active" id="viewLoader">
-      <div class="loader-title">SIMULADOS</div>
-      <div class="loader-sub">Questões de provas anteriores (CERTO / ERRADO)</div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
-        <a class="btn btn-secondary" href="diagnostico-cacd.html" style="text-decoration:none;border-color:rgba(212,175,55,.45)">🎯 Diagnóstico CACD</a>
-        <a class="btn btn-secondary" href="rumo-c2.html" style="text-decoration:none;border-color:rgba(212,175,55,.45)">📘 Rumo ao C2</a>
-        <a class="btn btn-secondary" href="alemao-a1b1.html" style="text-decoration:none;border-color:rgba(212,175,55,.45)">🇩🇪 Alemão</a>
-        <a class="btn btn-secondary" href="russo-a1.html" style="text-decoration:none;border-color:rgba(212,175,55,.45)">🇷🇺 Russo</a>
-        <a class="btn btn-secondary" href="espanhol-pratica.html" style="text-decoration:none;border-color:rgba(212,175,55,.45)">🇪🇸 Espanhol</a>
-        <a class="btn btn-secondary" href="montagem-respostas.html" style="text-decoration:none;border-color:rgba(212,175,55,.45)">✍️ Discursivas</a>
+      <div class="sim-head">
+        <div class="sim-kicker">Atlas · CACD</div>
+        <h1 class="sim-title">Simulados</h1>
+        <div class="sim-sub">Questões de provas anteriores · <span>CERTO</span> / <span>ERRADO</span></div>
+      </div>
+      <div class="sim-tiles">
+        <a class="sim-tile" href="diagnostico-cacd.html"><span class="sim-tile-ic">🎯</span><span class="sim-tile-tx"><b>Diagnóstico CACD</b><small>Provas reais · você × aprovados</small></span></a>
+        <a class="sim-tile" href="rumo-c2.html"><span class="sim-tile-ic">📘</span><span class="sim-tile-tx"><b>Rumo ao C2</b><small>Gramática + tradução</small></span></a>
+        <a class="sim-tile" href="montagem-respostas.html"><span class="sim-tile-ic">✍️</span><span class="sim-tile-tx"><b>Discursivas</b><small>Montagem de respostas</small></span></a>
+        <a class="sim-tile" href="espanhol-pratica.html"><span class="sim-tile-ic">🇪🇸</span><span class="sim-tile-tx"><b>Espanhol</b><small>Lições + traduções</small></span></a>
+        <a class="sim-tile" href="alemao-a1b1.html"><span class="sim-tile-ic">🇩🇪</span><span class="sim-tile-tx"><b>Alemão</b><small>A1 → B1</small></span></a>
+        <a class="sim-tile" href="russo-a1.html"><span class="sim-tile-ic">🇷🇺</span><span class="sim-tile-tx"><b>Russo</b><small>A1</small></span></a>
       </div>
       <div class="upload-area" id="uploadArea" onclick="document.getElementById('csvInput').click()">
         <input type="file" id="csvInput" accept=".csv" />
-        <div class="upload-icon">📝</div>
-        <div class="upload-label"><strong>Clique para selecionar</strong> um arquivo CSV de questões</div>
-        <div class="upload-hint">Formato: questão ; CERTO (ou ERRADO)</div>
+        <div class="upload-icon">📄</div>
+        <div class="upload-txt">
+          <div class="upload-label"><strong>Carregar CSV próprio</strong></div>
+          <div class="upload-hint">Formato: questão ; CERTO (ou ERRADO)</div>
+        </div>
+        <span class="upload-go">Selecionar</span>
       </div>
-      <div id="srsHomeBox" style="display:none;padding:14px 20px;background:#1a1d24;border:1px solid #d4af37;border-radius:12px;text-align:center;width:100%;max-width:540px">
+      <div id="srsHomeBox" style="display:none;padding:14px 20px;background:#1a1d24;border:1px solid #d4af37;border-radius:12px;text-align:center;width:100%;max-width:640px">
         <div style="font-size:13px;color:#9ca3af;margin-bottom:10px" id="srsHomeMsg"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin-bottom:10px">
           <button class="btn btn-primary" id="btnSrsGeneral" onclick="startSrsHome(null)">🧠 Revisão geral</button>
