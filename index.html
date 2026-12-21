@@ -259,6 +259,50 @@
     .tps-chip-extra { background: rgba(52,211,153,.06); border-color: rgba(52,211,153,.22); color: #34d399; }
     .tps-chip-extra:hover { background: rgba(52,211,153,.16); }
 
+    /* ── SIMULADOS FEATURE ── */
+    .sim-feature {
+      position: relative; overflow: hidden;
+      background: var(--bg-card); border: 1px solid var(--border-cl);
+      border-radius: var(--r-md); box-shadow: var(--sh-sm);
+    }
+    .sim-feature::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(120% 80% at 0% 0%, rgba(200,168,75,.10), transparent 55%);
+    }
+    .sim-hero {
+      position: relative; display: flex; align-items: center; gap: 18px;
+      padding: 26px 28px; text-decoration: none; color: var(--text-main);
+      border-bottom: 1px solid var(--border-cl);
+    }
+    .sim-hero-icon {
+      width: 56px; height: 56px; flex-shrink: 0; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center; font-size: 26px;
+      background: rgba(200,168,75,.10); border: 1px solid rgba(200,168,75,.28);
+      transition: transform .2s;
+    }
+    .sim-hero:hover .sim-hero-icon { transform: scale(1.06) rotate(-3deg); }
+    .sim-hero-body { flex: 1; min-width: 0; }
+    .sim-hero-kicker { font-size: 9px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin-bottom: 4px; }
+    .sim-hero-title { font-size: 22px; font-weight: 800; letter-spacing: -.3px; line-height: 1.15; }
+    .sim-hero-sub { font-size: 12px; color: var(--text-faint); margin-top: 5px; }
+    .sim-hero-cta {
+      flex-shrink: 0; padding: 10px 18px; border-radius: 999px;
+      background: var(--red-dipl); color: #fff; font-size: 12px; font-weight: 700;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .sim-hero:hover .sim-hero-cta { transform: translateX(3px); box-shadow: 0 6px 18px rgba(184,58,45,.35); }
+    .sim-sections { position: relative; display: grid; grid-template-columns: 1.6fr 1fr; }
+    .sim-section { padding: 18px 28px 22px; }
+    .sim-section + .sim-section { border-left: 1px solid var(--border-cl); }
+    .sim-section .tps-chip { padding: 6px 12px; font-size: 11px; border-radius: 8px; }
+    @media (max-width: 900px) {
+      .sim-hero { flex-wrap: wrap; padding: 22px; }
+      .sim-hero-cta { width: 100%; text-align: center; }
+      .sim-sections { grid-template-columns: 1fr; }
+      .sim-section { padding: 16px 22px; }
+      .sim-section + .sim-section { border-left: 0; border-top: 1px solid var(--border-cl); }
+    }
+
     /* ── PERF CARD (Análise de Desempenho) ── */
     .perf-card {
       background: var(--bg-card); border: 1px solid var(--border-cl);
@@ -508,103 +552,25 @@
       </div>
     </div>
 
-    <!-- AREAS -->
-    <div class="areas-row">
-
-      <!-- OBJETIVAS -->
-      <div class="area-card">
-        <div class="area-title">Área Objetivas</div>
-        <div class="area-desc">Games, flashcards e simulados de provas</div>
-        <div class="nav-links">
-          <a href="GAMES/index.html" class="nav-link">
-            <span class="nav-link-icon">🎮</span>
-            <div class="nav-link-body"><div class="nav-link-name">Games Hub</div><div class="nav-link-sub">15 jogos · +17.000 pares</div></div>
-            <span class="nav-link-arr">›</span>
-          </a>
-          <a href="flashcards.html" class="nav-link">
-            <span class="nav-link-icon">🃏</span>
-            <div class="nav-link-body"><div class="nav-link-name">Flashcards</div><div class="nav-link-sub">Estudo por matéria · SRS</div></div>
-            <span class="nav-link-arr">›</span>
-          </a>
-          <a href="simulados.html" class="nav-link">
-            <span class="nav-link-icon">📋</span>
-            <div class="nav-link-body"><div class="nav-link-name">Simulados / TPS</div><div class="nav-link-sub">Questões certo/errado</div></div>
-            <span class="nav-link-arr">›</span>
-          </a>
-          <a href="revisao.html" class="nav-link">
-            <span class="nav-link-icon">📚</span>
-            <div class="nav-link-body"><div class="nav-link-name">Revisão SRS</div><div class="nav-link-sub">Pares com erros pendentes</div></div>
-            <span class="nav-link-arr">›</span>
-          </a>
-          <a href="discursivas.html" class="nav-link">
-            <span class="nav-link-icon">⌨️</span>
-            <div class="nav-link-body"><div class="nav-link-name">Type In</div><div class="nav-link-sub">Perguntas discursivas · correção por IA</div></div>
-            <span class="nav-link-arr">›</span>
-          </a>
-          <a href="gramatica-matching.html" class="nav-link">
-            <span class="nav-link-icon">📖</span>
-            <div class="nav-link-body"><div class="nav-link-name">Gramática</div><div class="nav-link-sub">Matching · 142 pares</div></div>
-            <span class="nav-link-arr">›</span>
-          </a>
-          <a href="gramatica.html" class="nav-link">
-            <span class="nav-link-icon">🎓</span>
-            <div class="nav-link-body"><div class="nav-link-name">Gramática C2</div><div class="nav-link-sub">Teoria + Quiz · PT · EN · ES</div></div>
-            <span class="nav-link-arr">›</span>
-          </a>
+    <!-- SIMULADOS (destaque único) -->
+    <div class="sim-feature">
+      <a href="simulados.html" class="sim-hero">
+        <div class="sim-hero-icon">📋</div>
+        <div class="sim-hero-body">
+          <div class="sim-hero-kicker">Área de estudo</div>
+          <div class="sim-hero-title">Simulados / TPS</div>
+          <div class="sim-hero-sub">Questões certo/errado · revisão espaçada · fila de estudo por matéria</div>
         </div>
-        <div class="tps-block">
+        <span class="sim-hero-cta">Abrir simulados →</span>
+      </a>
+      <div class="sim-sections">
+        <div class="sim-section">
           <div class="tps-block-lbl">Provas Anteriores · TPS 2013–2026</div>
           <div class="tps-chips" id="tpsChips"></div>
-          <div class="tps-block-lbl" style="margin-top:8px;font-size:11px;opacity:.7">Bancos Temáticos</div>
-          <div class="tps-chips" id="tpsChipsExtra"></div>
         </div>
-      </div>
-
-      <!-- DISCURSIVAS -->
-      <div class="area-card">
-        <div class="area-title">Área Discursivas</div>
-        <div class="area-desc">Idiomas, redações e análise avançada</div>
-        <div class="nav-links">
-          <a href="portugues.html" class="nav-link">
-            <span class="nav-link-icon">📝</span>
-            <div class="nav-link-body"><div class="nav-link-name">Língua Portuguesa</div><div class="nav-link-sub">Questões CESPE/CEBRASPE · CACD</div></div>
-            <span class="nav-link-arr">›</span>
-          </a>
-          <a href="ingles.html" class="nav-link">
-            <span class="nav-link-icon">🎧</span>
-            <div class="nav-link-body"><div class="nav-link-name">Inglês</div><div class="nav-link-sub">Flashcards + Grammar</div></div>
-            <span class="nav-link-arr">›</span>
-          </a>
-          <a href="espanhol.html" class="nav-link">
-            <span class="nav-link-icon">🇪🇸</span>
-            <div class="nav-link-body"><div class="nav-link-name">Espanhol</div><div class="nav-link-sub">Gramática + Vocabulário</div></div>
-            <span class="nav-link-arr">›</span>
-          </a>
-          <a href="speed-read.html" class="nav-link">
-            <span class="nav-link-icon">⚡</span>
-            <div class="nav-link-body"><div class="nav-link-name">Speed Read</div><div class="nav-link-sub">Leitura guiada por voz · multi-idiomas</div></div>
-            <span class="nav-link-arr">›</span>
-          </a>
-          <a href="segunda-fase.html" class="nav-link">
-            <span class="nav-link-icon">✍️</span>
-            <div class="nav-link-body"><div class="nav-link-name">2ª Fase</div><div class="nav-link-sub">Redações por tema · praticar</div></div>
-            <span class="nav-link-arr">›</span>
-          </a>
-          <a href="terceira-fase.html" class="nav-link">
-            <span class="nav-link-icon">🎓</span>
-            <div class="nav-link-body"><div class="nav-link-name">3ª Fase</div><div class="nav-link-sub">Produção oral e escrita</div></div>
-            <span class="nav-link-arr">›</span>
-          </a>
-          <a href="detector/index.html" class="nav-link">
-            <span class="nav-link-icon">🧭</span>
-            <div class="nav-link-body"><div class="nav-link-name">Detector</div><div class="nav-link-sub">Análise avançada de tendências</div></div>
-            <span class="nav-link-arr">›</span>
-          </a>
-          <a href="analise-detector.html" class="nav-link">
-            <span class="nav-link-icon">🔍</span>
-            <div class="nav-link-body"><div class="nav-link-name">Evolução</div><div class="nav-link-sub">Detector de tendências</div></div>
-            <span class="nav-link-arr">›</span>
-          </a>
+        <div class="sim-section">
+          <div class="tps-block-lbl">Bancos Temáticos</div>
+          <div class="tps-chips" id="tpsChipsExtra"></div>
         </div>
       </div>
     </div>
