@@ -63,6 +63,7 @@ tr.is-you td:first-child{border-left:3px solid var(--gold)}
 .name a{color:inherit;text-decoration:none}
 .name a:hover{text-decoration:underline}
 .status{padding:40px;text-align:center;color:var(--muted2)}
+.world-rank{font-size:11px;color:var(--muted2);margin-left:8px}
 .foot{font-size:11px;color:var(--muted2);margin-top:20px;line-height:1.6}
 @media(max-width:700px){main{padding:16px}.vs-val{font-size:22px}.bar{display:none}}
 </style>
@@ -83,10 +84,14 @@ tr.is-you td:first-child{border-left:3px solid var(--gold)}
 <main>
   <div class="page-header">
     <h1>🏆 Ranking Anki</h1>
-    <p>Quem está no topo hoje no <a href="https://shigeyuki.pythonanywhere.com/" target="_blank" rel="noopener">Anki Leaderboard V2</a> (add-on do Shige, ranking mundial).
+    <p>Quem está no topo hoje, no Brasil e no mundo, no <a href="https://shigeyuki.pythonanywhere.com/" target="_blank" rel="noopener">Anki Leaderboard V2</a> (add-on do Shige, ranking mundial).
       Você entra só para comparar, com os números do Atlas de hoje. Nada é enviado para lá.</p>
   </div>
 
+  <div class="filter-row" id="scope">
+    <button class="filter-btn" data-s="world">🌍 Mundial</button>
+    <button class="filter-btn active" data-s="br">🇧🇷 Brasil</button>
+  </div>
   <div class="filter-row" id="tabs">
     <button class="filter-btn active" data-k="reviews">Revisões hoje</button>
     <button class="filter-btn" data-k="time">Minutos hoje</button>
@@ -129,7 +134,7 @@ const KINDS = {
                youSub: 'acerto hoje' },
 };
 const cache = {};
-let mine = null, myName = 'Você', current = 'reviews';
+let mine = null, myName = 'Você', current = 'reviews', scope = localStorage.getItem('anki_rk_scope') || 'br', retryTimer = null;
 
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
@@ -170,22 +175,35 @@ async function loadMine() {
   };
 }
 
-async function fetchKind(k) {
-  if (cache[k]) return cache[k];
-  const r = await fetch('/api/ingest?anki=' + k);
+async function fetchKind(k, s, bust) {
+  const key = s + ':' + k;
+  if (cache[key] && !bust) return cache[key];
+  const url = '/api/ingest?anki=' + k + (s === 'br' ? '&country=Brazil' : '') + (bust ? '&t=' + Date.now() : '');
+  const r = await fetch(url);
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
-  return (cache[k] = j);
+  if (!j.pending) cache[key] = j;
+  return j;
 }
 
 function render(k, data) {
   const K = KINDS[k], rows = data.rows;
   const you = mine ? mine[k] : null;
   const top = rows[0];
+  const isBr = scope === 'br';
+  const where1 = isBr ? 'do Brasil' : 'do mundo';
+  if (!top) {
+    document.getElementById('vsWrap').style.display = 'none';
+    document.getElementById('tableWrap').innerHTML = '<div class="status">' + (data.pending
+      ? `Identificando o país dos usuários… faltam ${data.pending.toLocaleString('pt-BR')}.`
+      : 'Nenhum brasileiro no ranking de hoje ainda.') + '</div>';
+    return;
+  }
 
   // Comparação com o 1º lugar
   const vs = document.getElementById('vsWrap');
   vs.style.display = '';
+  document.querySelector('#vsWrap .vs-side:last-child .vs-lbl').textContent = isBr ? '1º do Brasil' : '1º do mundo';
   document.getElementById('youVal').textContent = you == null ? '—' : K.fmt(you);
   document.getElementById('youSub').textContent = you == null ? 'sem questões hoje' : K.youSub;
   document.getElementById('topVal').textContent = K.fmt(top.value);
@@ -205,7 +223,7 @@ function render(k, data) {
     const pct = Math.max(0, Math.min(100, you / top.value * 100));
     const last = rows[rows.length - 1];
     const where = pos
-      ? `Com isso você estaria em <strong>#${pos}</strong> do mundo.`
+      ? `Com isso você estaria em <strong>#${pos}</strong> ${where1}.`
       : `Para entrar no top ${rows.length} faltam <strong>${K.fmt(last.value - you)}</strong> (o ${rows.length}º tem ${K.fmt(last.value)}).`;
     gapEl.innerHTML = `Faltam <strong>${K.fmt(top.value - you)}</strong> ${k === 'retention' ? 'pontos' : K.unit} para alcançar o 1º lugar. ${where}
       <div class="meter"><div style="width:${pct.toFixed(1)}%"></div></div>${pct.toFixed(0)}% do líder`;
@@ -218,7 +236,8 @@ function render(k, data) {
   const row = r => `<tr class="${r.you ? 'is-you' : ''}">
       <td><span class="rank-badge ${r.rank <= 3 && !r.you ? 'top3' : ''}">${r.you ? '#' + r.rank : r.rank}</span></td>
       <td class="name">${r.you ? esc(r.name) + '<span class="you-tag">VOCÊ · Atlas</span>'
-        : `<a href="https://shigeyuki.pythonanywhere.com/user/${encodeURIComponent(r.name)}" target="_blank" rel="noopener">${esc(r.name)}</a>`}</td>
+        : `<a href="https://shigeyuki.pythonanywhere.com/user/${encodeURIComponent(r.name)}" target="_blank" rel="noopener">${esc(r.name)}</a>`
+          + (r.worldRank ? `<span class="world-rank">#${r.worldRank} mundial</span>` : '')}</td>
       <td><div class="bar-wrap"><div class="bar"><div style="width:${(r.value / max * 100).toFixed(1)}%;${r.you ? 'background:var(--gold)' : ''}"></div></div>
         <span class="val" style="${r.you ? 'color:var(--gold)' : ''}">${K.fmt(r.value)}</span></div></td>
     </tr>`;
@@ -226,23 +245,32 @@ function render(k, data) {
   if (!pos && you != null) html += row({ you: true, rank: `${rows.length}+`, name: myName, value: you });
   html += '</tbody></table>';
   document.getElementById('tableWrap').innerHTML = html;
-  document.getElementById('tableLabel').textContent = `Top ${rows.length} mundial`;
+  document.getElementById('tableLabel').textContent = isBr
+    ? `Brasil · ${rows.length} usuários ativos hoje (de ${data.worldTotal.toLocaleString('pt-BR')} no mundo)`
+    : `Top ${rows.length} mundial`;
   const t = new Date(data.ts);
   document.getElementById('foot').innerHTML =
-    `Atualizado às ${t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} (renova a cada 5 min). ` +
+    (data.pending ? `<strong style="color:var(--amber)">Ainda identificando o país de ${data.pending.toLocaleString('pt-BR')} usuários: a lista vai se completar sozinha em instantes.</strong><br>` : '') +
+    `Atualizado às ${t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} (renova a cada ${isBr ? '30' : '5'} min). ` +
     `O placar do Anki conta revisões de cards e o seu conta questões do Atlas: a comparação é só para motivar. ` +
     `O "hoje" do leaderboard segue o fuso do servidor e pode virar em horário diferente do seu.`;
 }
 
-async function show(k) {
+async function show(k, bust) {
   current = k;
+  clearTimeout(retryTimer);
+  const s = scope, key = s + ':' + k;
   document.querySelectorAll('#tabs .filter-btn').forEach(b => b.classList.toggle('active', b.dataset.k === k));
-  if (!cache[k]) document.getElementById('tableWrap').innerHTML = '<div class="status">Carregando ranking…</div>';
+  document.querySelectorAll('#scope .filter-btn').forEach(b => b.classList.toggle('active', b.dataset.s === s));
+  if (!cache[key] && !bust) document.getElementById('tableWrap').innerHTML =
+    `<div class="status">Carregando ranking${s === 'br' ? ' do Brasil (lê o ranking mundial inteiro, pode levar uns 20 s)' : ''}…</div>`;
   try {
-    const data = await fetchKind(k);
-    if (current === k) render(k, data);
+    const data = await fetchKind(k, s, bust);
+    if (current !== k || scope !== s) return;
+    render(k, data);
+    if (data.pending) retryTimer = setTimeout(() => show(k, true), 3000);
   } catch (e) {
-    if (current !== k) return;
+    if (current !== k || scope !== s) return;
     document.getElementById('vsWrap').style.display = 'none';
     document.getElementById('tableWrap').innerHTML =
       `<div class="status">Não consegui ler o ranking agora (${esc(e.message)}).<br>
@@ -251,6 +279,9 @@ async function show(k) {
 }
 
 document.querySelectorAll('#tabs .filter-btn').forEach(b => b.addEventListener('click', () => show(b.dataset.k)));
+document.querySelectorAll('#scope .filter-btn').forEach(b => b.addEventListener('click', () => {
+  scope = b.dataset.s; localStorage.setItem('anki_rk_scope', scope); show(current);
+}));
 
 (async () => {
   try { await loadMine(); } catch (e) { console.warn('Atlas: sem dados do usuário', e); }

@@ -5,6 +5,9 @@
     },
     "api/tutor.js": {
       "maxDuration": 30
+    },
+    "api/ingest.js": {
+      "maxDuration": 60
     }
   },
   "crons": [

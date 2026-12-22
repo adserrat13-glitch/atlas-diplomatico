@@ -250,8 +250,82 @@ function parseAnkiTable(html) {
   return rows;
 }
 
+async function fetchAnkiPage(kind, page) {
+  const url = ANKI_LB_BASE + ANKI_LB_PAGES[kind] + (page > 1 ? '?page=' + page : '');
+  let last;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; leaderboard-viewer)' } });
+      if (!r.ok) throw new Error(`HTTP ${r.status} (página ${page})`);
+      return parseAnkiTable(await r.text());
+    } catch (e) { last = e; }
+  }
+  throw last;
+}
+
+// Ranking de um país: o site só tem o mundial, então lemos todas as páginas do dia
+// e cruzamos com o país de cada usuário (getUserinfo é público). O país fica guardado
+// em anki_lb_country para cada usuário ser consultado uma vez só.
+async function ankiCountryLeaderboard(kind, country, res) {
+  const t0 = Date.now();
+  const all = [];
+  for (let start = 1; ; start += 10) {
+    const batch = await Promise.all(Array.from({ length: 10 }, (_, i) => fetchAnkiPage(kind, start + i)));
+    batch.forEach(rows => all.push(...rows));
+    if (batch.some(rows => rows.length === 0) || start > 600) break;
+  }
+  const seen = new Set();
+  const rows = all.filter(r => !seen.has(r.rank) && seen.add(r.rank));
+
+  const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
+  const known = new Map();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from('anki_lb_country').select('username, country').range(from, from + 999);
+    if (error) throw new Error('tabela anki_lb_country: ' + error.message);
+    data.forEach(d => known.set(d.username, d.country || ''));
+    if (data.length < 1000) break;
+  }
+
+  // Consulta quem ainda não tem país, dentro do tempo da função
+  const unknown = rows.map(r => r.name).filter(n => !known.has(n));
+  const found = [];
+  for (let i = 0; i < unknown.length && Date.now() - t0 < 40000; i += 10) {
+    const part = await Promise.all(unknown.slice(i, i + 10).map(async username => {
+      try {
+        const r = await fetch(ANKI_LB_BASE + '/api/v2/getUserinfo/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Mozilla/5.0 (compatible; leaderboard-viewer)' },
+          body: new URLSearchParams({ username }).toString(),
+        });
+        if (r.status === 404) return { username, country: '' };
+        if (!r.ok) return null;
+        const j = await r.json();
+        return { username, country: (Array.isArray(j) && typeof j[0] === 'string') ? j[0] : '' };
+      } catch { return null; }
+    }));
+    part.filter(Boolean).forEach(p => { known.set(p.username, p.country); found.push(p); });
+  }
+  for (let i = 0; i < found.length; i += 500) {
+    await sb.from('anki_lb_country').upsert(found.slice(i, i + 500).map(f => ({ ...f, checked_at: new Date().toISOString() })));
+  }
+
+  const want = country.toLowerCase();
+  const out = rows.filter(r => (known.get(r.name) || '').toLowerCase() === want)
+    .map((r, i) => ({ rank: i + 1, worldRank: r.rank, name: r.name, value: r.value }));
+  const pending = rows.filter(r => !known.has(r.name)).length;
+  res.setHeader('Cache-Control', pending ? 'no-store' : 's-maxage=1800, stale-while-revalidate=3600');
+  return res.status(200).json({ ok: true, kind, country, rows: out, worldTotal: rows.length, pending, ts: new Date().toISOString() });
+}
+
 async function ankiLeaderboard(req, res) {
   const kind = ANKI_LB_PAGES[req.query.anki] ? req.query.anki : 'reviews';
+  if (req.query.country) {
+    try {
+      return await ankiCountryLeaderboard(kind, String(req.query.country).slice(0, 60), res);
+    } catch (e) {
+      return res.status(502).json({ ok: false, kind, error: e.message });
+    }
+  }
   const sep = ANKI_LB_PAGES[kind].includes('?') ? '&' : '?';
   try {
     const urls = [ANKI_LB_BASE + ANKI_LB_PAGES[kind], ANKI_LB_BASE + ANKI_LB_PAGES[kind] + sep + 'page=2'];
