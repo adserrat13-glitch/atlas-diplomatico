@@ -605,7 +605,7 @@
       <div class="metric-chip mc-blue">
         <div class="mc-lbl">Sessões Hoje</div>
         <div class="mc-val" id="mcSessions">—</div>
-        <div class="mc-sub">sessões registradas</div>
+        <div class="mc-sub" id="mcSessionsSub">sessões registradas</div>
       </div>
       <div class="metric-chip mc-yellow">
         <div class="mc-lbl">Sequência</div>
@@ -1279,7 +1279,21 @@
       renderAnnouncements(announcements);
       renderHeatmap();
       renderPerf();
-      loadAnkiArena(sessions.filter(s => s.date === todayKey).reduce((a, s) => a + (s.total || 0), 0));
+
+      // Hoje ao vivo: sessão aberta (ainda não gravada) e revisões SRS também contam
+      const todayQ = await DB.getTodayQuestionCount(sessions);
+      if (todayQ.pending) _todaySessionsCount += 1;
+      if (!_todaySessionsCount && todayQ.srs) _todaySessionsCount = 1;   // estudando em outro aparelho
+      setEl('mcSessions', _todaySessionsCount);
+      setEl('mcSessionsSub', todayQ.total
+        ? `${todayQ.total.toLocaleString('pt-BR')} questões hoje${todayQ.pending ? ' · 1 em andamento' : ''}`
+        : 'sessões registradas');
+      if (todayQ.total && !(_activity[todayKey] > 0)) {      // estudou hoje: conta na sequência/heatmap
+        _activity[todayKey] = 1;
+        setEl('mcStreak', computeStreak(combinedActivity()));
+        renderHeatmap();
+      }
+      loadAnkiArena(todayQ.total);
     })();
   </script>
 <aside id="sidebar"></aside>

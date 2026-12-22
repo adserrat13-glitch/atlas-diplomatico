@@ -159,19 +159,19 @@ async function loadMine() {
   myName = (profile && profile.name) || 'Você';
   document.getElementById('navUser').textContent = (myName || user.email || '?').slice(0, 2).toUpperCase();
   const today = localDateStr();
-  const todayS = sessions.filter(s => s.date === today);
-  const total = todayS.reduce((a, s) => a + (s.total || 0), 0);
-  const correct = todayS.reduce((a, s) => a + (s.correct || 0), 0);
+  const tq = await DB.getTodayQuestionCount(sessions);
+  const total = tq.total, correct = tq.correct, localTotal = tq.localTotal;
   const combined = Object.assign({}, activity);
   for (const s of sessions) {
     const day = s.date || (s.created_at || '').slice(0, 10);
     if (day) combined[day] = (combined[day] || 0) + (s.total || 1);
   }
+  if (total && !(combined[today] > 0)) combined[today] = 1;
   mine = {
     reviews: total,
-    time: todayS.reduce((a, s) => a + (s.time_seconds || 0), 0) / 60,
+    time: tq.time_seconds / 60,
     streak: computeStreak(combined),
-    retention: total ? correct / total * 100 : null,
+    retention: localTotal ? correct / localTotal * 100 : null,
   };
 }
 

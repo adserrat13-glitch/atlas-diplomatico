@@ -259,6 +259,38 @@ const DB = {
   },
 
   /** Returns map: { deck: quantidade revisada hoje } (last_review = hoje) só para os baralhos pedidos */
+  /** Questões respondidas hoje que já foram para a agenda SRS (inclui sessão ainda aberta, em qualquer aparelho). */
+  async getSrsReviewedTodayCount(today = localDateStr()) {
+    const user = await this.getUser();
+    if (!user) return 0;
+    const { count, error } = await _sb.from('simulado_srs')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id).eq('last_review', today);
+    if (error) { console.warn('srs hoje:', error.message); return 0; }
+    return count || 0;
+  },
+
+  /** Sessão de simulado em andamento neste navegador (ainda não gravada em sessions). */
+  getPendingSimSession(today = localDateStr()) {
+    try {
+      const p = JSON.parse(localStorage.getItem('sim_pending_session'));
+      return (p && p.date === today && p.session && p.session.total) ? p.session : null;
+    } catch { return null; }
+  },
+
+  /** Questões de hoje: sessões gravadas + sessão aberta, ou o SRS de hoje se for maior. */
+  async getTodayQuestionCount(sessions) {
+    const today = localDateStr();
+    const saved = (sessions || []).filter(s => s.date === today && s.type !== 'flashcard');
+    const pending = this.getPendingSimSession(today);
+    const local = saved.reduce((a, s) => a + (s.total || 0), 0) + (pending ? pending.total : 0);
+    const localCorrect = saved.reduce((a, s) => a + (s.correct || 0), 0) + (pending ? pending.correct || 0 : 0);
+    const localTime = saved.reduce((a, s) => a + (s.time_seconds || 0), 0) + (pending ? pending.time_seconds || 0 : 0);
+    const srs = await this.getSrsReviewedTodayCount(today);
+    return { total: Math.max(local, srs), correct: localCorrect, localTotal: local, time_seconds: localTime,
+             sessions: saved.length, pending: !!pending, srs };
+  },
+
   async getSrsReviewedByDecks(today, decks) {
     const user = await this.getUser();
     if (!user) throw new Error('sem usuário');
