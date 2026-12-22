@@ -2182,7 +2182,7 @@
       document.getElementById('qNum').textContent = currentIdx + 1;
       document.getElementById('sectionLabel').textContent = q.section || '';
       document.getElementById('sectionLabel').style.display = q.section ? 'block' : 'none';
-      document.getElementById('simCounter').textContent = ` ${currentIdx + 1}/${queue.length}`;
+      document.getElementById('simCounter').textContent = ` ${queue.length - currentIdx}`;
       document.getElementById('questionTags').innerHTML = renderTags(q) +
         (q.srsLapses >= SRS.LEECH_LAPSES ? `<span class="tag-pill tag-keyword" title="Errada ${q.srsLapses} vezes: vale gerar um resumo e salvar no Caderno">⚠ Difícil</span>` : '');
       setAnswerButtons(q);
@@ -2276,6 +2276,7 @@
         subjectLabel: q.subjectLabel, tags: q.tags || [],
         grade: correct ? null : 'errou'
       });
+      document.getElementById('simCounter').textContent = ` ${queue.length - currentIdx - 1}`;
       if (correct && srsCounts()) {
         if ('speechSynthesis' in window) speechSynthesis.cancel();
         _pendingRating = q;
