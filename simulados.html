@@ -485,7 +485,7 @@
           <div style="font-size:12px;color:#9ca3af;margin-bottom:8px">Dominadas + já erradas, das mais erradas para as menos erradas</div>
           <div id="srsFinalSubjects" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"></div>
         </div>
-        <div id="srsRetention" style="display:none;margin-top:12px;font-size:12px;color:#9ca3af;line-height:1.6"></div>
+        <div id="srsRetention" style="display:none;margin-top:14px;font-size:12px;color:#9ca3af;line-height:1.5"></div>
         <div id="ttsSlotHome" style="margin-top:12px;text-align:left;display:flex;justify-content:center"></div>
       </div>
       <div class="sim-browser" id="simBrowser">
@@ -1647,20 +1647,145 @@
       el.style.display = 'block';
     }
 
+    // ── Curva de esquecimento por matéria ──
+    // Modelo: cada cartão segue R(t) = r^(t/I), onde I = intervalo agendado (vencimento − última revisão)
+    // e r = retenção observada da matéria nas revisões dos últimos 30 dias (o que você de fato lembrou
+    // quando a questão voltou). Retenção da matéria no dia d = média de R(dias desde a revisão + d).
+    const CURVE_DAYS = 30, CURVE_META = 0.95;
+    let _curveData = null, _curveSel = null, _curveBusy = false;
+
+    function buildForgettingCurves(cards, stats, today) {
+      let gs = 0, gt = 0;
+      Object.values(stats).forEach(v => { gs += v.sabia; gt += v.total; });
+      const glob = gt >= 20 ? gs / gt : 0.85;
+      const by = {};
+      cards.forEach(c => { (by[c.subject_code || ''] = by[c.subject_code || ''] || []).push(c); });
+      return Object.keys(by).filter(k => by[k].length >= 10).map(k => {
+        const st = stats[k];
+        const observed = st && st.total >= 20 ? st.sabia / st.total : null;
+        const r = Math.min(0.99, Math.max(0.3, observed ?? glob));
+        const lnr = Math.log(r);
+        const curve = new Array(CURVE_DAYS + 1).fill(0);
+        let due = 0;
+        by[k].forEach(c => {
+          const mastered = c.status === 'mastered' || (c.due_date || '') >= '2999';
+          const I = mastered ? 120 : Math.max(1, c.last_review && c.due_date ? SRS.daysBetween(c.last_review, c.due_date) : 7);
+          const el = c.last_review ? Math.max(0, SRS.daysBetween(c.last_review, today)) : I;
+          if (!mastered && c.due_date && c.due_date <= today) due++;
+          for (let d = 0; d <= CURVE_DAYS; d++) curve[d] += Math.exp(lnr * (el + d) / I);
+        });
+        const n = by[k].length;
+        for (let d = 0; d <= CURVE_DAYS; d++) curve[d] /= n;
+        const forgotten = Math.round(n * (1 - curve[0]));
+        const at85 = curve.findIndex(v => v < 0.85);
+        return { k, n, due, r, observed, obsTotal: st ? st.total : 0, curve, forgotten, at85 };
+      }).sort((a, b) => a.curve[0] - b.curve[0]);
+    }
+
+    function curveStatus(v) {
+      return v >= CURVE_META ? { c: 'var(--green)', t: '✓ ok' } : v >= 0.85 ? { c: '#d4af37', t: '⚠ atenção' } : { c: 'var(--red)', t: '⛔ urgente' };
+    }
+
+    function renderCurveChart() {
+      const box = document.getElementById('curveChart');
+      if (!box || !_curveData) return;
+      const W = 640, H = 230, L = 38, R = 12, T = 10, B = 28;
+      const xs = d => L + d / CURVE_DAYS * (W - L - R);
+      const lo = Math.max(0, Math.floor(Math.min(..._curveData.map(s => s.curve[CURVE_DAYS])) * 10) / 10 - 0.1);
+      const ys = v => T + (1 - (v - lo) / (1 - lo)) * (H - T - B);
+      const path = c => c.map((v, d) => (d ? 'L' : 'M') + xs(d).toFixed(1) + ' ' + ys(v).toFixed(1)).join('');
+      let g = '';
+      for (let v = Math.ceil(lo * 10) / 10; v <= 1.0001; v += 0.1) {
+        g += `<line x1="${L}" x2="${W - R}" y1="${ys(v)}" y2="${ys(v)}" stroke="rgba(255,255,255,.06)"/>` +
+             `<text x="${L - 6}" y="${ys(v) + 4}" text-anchor="end" font-size="10" fill="#9ca3af">${Math.round(v * 100)}%</text>`;
+      }
+      [0, 7, 14, 21, 30].forEach(d => {
+        g += `<text x="${xs(d)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#9ca3af">${d ? '+' + d + 'd' : 'hoje'}</text>`;
+      });
+      g += `<line x1="${L}" x2="${W - R}" y1="${ys(CURVE_META)}" y2="${ys(CURVE_META)}" stroke="var(--green)" stroke-dasharray="4 4" opacity=".7"/>` +
+           `<text x="${W - R}" y="${ys(CURVE_META) - 4}" text-anchor="end" font-size="10" fill="var(--green)">meta 95%</text>`;
+      const others = _curveData.filter(s => s.k !== _curveSel).map(s =>
+        `<path d="${path(s.curve)}" fill="none" stroke="rgba(156,163,175,.35)" stroke-width="1.2"/>`).join('');
+      const sel = _curveData.find(s => s.k === _curveSel);
+      const selPath = sel ? `<path d="${path(sel.curve)}" fill="none" stroke="#d4af37" stroke-width="2.5"/>` +
+        `<circle cx="${xs(0)}" cy="${ys(sel.curve[0])}" r="4" fill="#d4af37" stroke="var(--card,#1a1d24)" stroke-width="2"/>` +
+        `<text x="${xs(0) + 8}" y="${ys(sel.curve[0]) - 6}" font-size="11" fill="#e5e7eb">${escHtml(subjectLabel(sel.k))} ${Math.round(sel.curve[0] * 100)}%</text>` : '';
+      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" id="curveSvg">${g}${others}${selPath}
+        <line id="curveX" y1="${T}" y2="${H - B}" stroke="rgba(255,255,255,.3)" style="display:none"/>
+        <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="curveHit"/></svg>
+        <div id="curveTip" style="display:none;position:absolute;pointer-events:none;background:#111318;border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:11px;color:#e5e7eb;white-space:nowrap;z-index:5"></div>`;
+      const svg = document.getElementById('curveSvg'), hit = document.getElementById('curveHit');
+      const tip = document.getElementById('curveTip'), xl = document.getElementById('curveX');
+      hit.addEventListener('mousemove', ev => {
+        const pt = svg.getBoundingClientRect();
+        const x = (ev.clientX - pt.left) / pt.width * W;
+        const d = Math.max(0, Math.min(CURVE_DAYS, Math.round((x - L) / (W - L - R) * CURVE_DAYS)));
+        xl.setAttribute('x1', xs(d)); xl.setAttribute('x2', xs(d)); xl.style.display = '';
+        const rows = [..._curveData].sort((a, b) => a.curve[d] - b.curve[d]).slice(0, 5);
+        tip.innerHTML = `<b>${d ? 'Daqui a ' + d + ' dia(s)' : 'Hoje'}</b> · sem revisar` +
+          (sel ? `<br><span style="color:#d4af37">● ${escHtml(subjectLabel(sel.k))}: ${Math.round(sel.curve[d] * 100)}%</span>` : '') +
+          '<br><span style="opacity:.7">Mais baixas:</span><br>' +
+          rows.map(s => `${escHtml(subjectLabel(s.k))} ${Math.round(s.curve[d] * 100)}%`).join('<br>');
+        tip.style.display = 'block';
+        const bx = box.getBoundingClientRect();
+        let left = ev.clientX - bx.left + 14;
+        if (left + tip.offsetWidth > bx.width) left = ev.clientX - bx.left - tip.offsetWidth - 14;
+        tip.style.left = left + 'px'; tip.style.top = (ev.clientY - bx.top - 10) + 'px';
+      });
+      hit.addEventListener('mouseleave', () => { tip.style.display = 'none'; xl.style.display = 'none'; });
+    }
+
+    function selectCurve(k) { _curveSel = k; renderCurveChart(); renderCurveList(); }
+
+    function renderCurveList() {
+      const el = document.getElementById('curveList');
+      if (!el || !_curveData) return;
+      el.innerHTML = _curveData.map(s => {
+        const now = s.curve[0], st = curveStatus(now), selected = s.k === _curveSel;
+        const idx = _srsHomeSubjects.indexOf(s.k);
+        const when = now < 0.85 ? 'já abaixo de 85%' : s.at85 > 0 ? `abaixo de 85% em ${s.at85}d` : 'acima de 85% por 30d';
+        const obs = s.observed != null ? `lembrou ${Math.round(s.observed * 100)}% nas revisões (${s.obsTotal})` : 'sem revisões suficientes: usa a média geral';
+        return `<div onclick="selectCurve('${s.k.replace(/'/g, "\\'")}')" style="cursor:pointer;display:grid;grid-template-columns:minmax(110px,1.1fr) 2fr auto;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;border:1px solid ${selected ? '#d4af37' : 'transparent'};background:${selected ? 'rgba(212,175,55,.06)' : 'transparent'}">
+            <div style="text-align:left"><div style="font-weight:600;color:#e5e7eb">${escHtml(subjectLabel(s.k))}</div>
+              <div style="font-size:10.5px;color:#9ca3af">${obs}</div></div>
+            <div style="text-align:left">
+              <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.06);position:relative;overflow:hidden">
+                <div style="position:absolute;left:0;top:0;bottom:0;width:${Math.round(now * 100)}%;background:${st.c};border-radius:4px"></div>
+                <div style="position:absolute;left:95%;top:-2px;bottom:-2px;width:2px;background:var(--green);opacity:.7"></div>
+              </div>
+              <div style="font-size:10.5px;color:#9ca3af;margin-top:3px"><b style="color:#e5e7eb">${Math.round(now * 100)}%</b> hoje · ~${s.forgotten} de ${s.n} esquecidas · ${when}</div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;justify-content:flex-end">
+              <span style="font-size:10.5px;color:${st.c};border:1px solid ${st.c};border-radius:999px;padding:2px 8px;white-space:nowrap">${st.t}</span>
+              ${idx >= 0 ? `<button class="btn btn-secondary" style="font-size:11px;padding:5px 10px" onclick="event.stopPropagation();startSrsHome(${idx})">Revisar ${s.due}</button>` : ''}
+            </div></div>`;
+      }).join('');
+    }
+
     async function renderSrsRetention() {
       const el = document.getElementById('srsRetention');
+      if (_curveBusy) return;
+      _curveBusy = true;
       try {
-        const stats = await DB.getRetentionStats(SRS.addDays(localDateStr(), -30));
-        const keys = Object.keys(stats).filter(k => stats[k].total >= 5)
-          .sort((a, b) => stats[b].total - stats[a].total);
-        if (!keys.length) { el.style.display = 'none'; return; }
-        el.innerHTML = '🎯 Retenção nas revisões (30 dias, meta 95%):<br>' + keys.map(k => {
-          const pct = Math.round(stats[k].sabia / stats[k].total * 100);
-          const color = pct >= 95 ? 'var(--green)' : pct >= 85 ? 'var(--yellow)' : 'var(--red)';
-          return `${escHtml(subjectLabel(k))} <b style="color:${color}">${pct}%</b> <span style="opacity:.7">(${stats[k].total})</span>`;
-        }).join(' · ');
+        const today = localDateStr();
+        const [stats, cards] = await Promise.all([
+          DB.getRetentionStats(SRS.addDays(today, -30)), DB.getSrsCurveCards()
+        ]);
+        _curveData = buildForgettingCurves(cards, stats, today);
+        if (!_curveData.length) { el.style.display = 'none'; return; }
+        if (!_curveSel || !_curveData.some(s => s.k === _curveSel)) _curveSel = _curveData[0].k;
+        el.innerHTML = `<div style="text-align:left;border-top:1px solid var(--border);padding-top:14px">
+            <div style="font-size:14px;font-weight:700;color:#e5e7eb">📉 Curva de esquecimento por matéria</div>
+            <div style="font-size:11.5px;color:#9ca3af;margin:2px 0 8px">Quanto você ainda lembra de cada matéria hoje e nos próximos 30 dias <b>se não revisar</b>. Mais urgente no topo; clique numa matéria para destacar a curva.</div>
+            <div id="curveChart" style="position:relative"></div>
+            <div id="curveList" style="display:flex;flex-direction:column;gap:2px;margin-top:8px"></div>
+            <div style="font-size:10.5px;color:#6b7280;margin-top:8px">Estimativa: cada questão perde memória no ritmo R = r^(t/intervalo), com r = quanto você lembrou nas revisões da matéria (30 dias, “Sabia”) e o intervalo da agenda. Questões dominadas contam com intervalo de 120 dias.</div>
+          </div>`;
+        renderCurveChart();
+        renderCurveList();
         el.style.display = 'block';
-      } catch (e) { el.style.display = 'none'; }
+      } catch (e) { console.warn('curva de esquecimento', e); el.style.display = 'none'; }
+      finally { _curveBusy = false; }
     }
 
     // Limite de questões por sessão de revisão (guardado neste navegador)
