@@ -229,12 +229,59 @@ async function runIngest() {
   return { saved, skipped, errors, total: allArticles.length };
 }
 
+// ── Anki Leaderboard (shigeyuki.pythonanywhere.com) ─────────────
+// O site não tem API de ranking nem CORS: lemos as tabelas HTML.
+const ANKI_LB_BASE = 'https://shigeyuki.pythonanywhere.com';
+const ANKI_LB_PAGES = { reviews: '/', time: '/time/', streak: '/streak/', retention: '/retention/' };
+
+function decodeEntities(s) {
+  return s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).trim();
+}
+
+function parseAnkiTable(html) {
+  const rows = [];
+  const re = /<tr>\s*<td>(\d+)<\/td>\s*<td>\s*<a[^>]*>([\s\S]*?)<\/a>\s*<\/td>\s*<td[^>]*>([\s\S]*?)<\/td>\s*<\/tr>/g;
+  let m;
+  while ((m = re.exec(html))) {
+    rows.push({ rank: +m[1], name: decodeEntities(m[2]), value: parseFloat(m[3]) || 0 });
+  }
+  return rows;
+}
+
+async function ankiLeaderboard(req, res) {
+  const kind = ANKI_LB_PAGES[req.query.anki] ? req.query.anki : 'reviews';
+  const sep = ANKI_LB_PAGES[kind].includes('?') ? '&' : '?';
+  try {
+    const urls = [ANKI_LB_BASE + ANKI_LB_PAGES[kind], ANKI_LB_BASE + ANKI_LB_PAGES[kind] + sep + 'page=2'];
+    const pages = await Promise.all(urls.map(async u => {
+      const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; leaderboard-viewer)' } });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.text();
+    }));
+    const seen = new Set();
+    const rows = pages.flatMap(parseAnkiTable).filter(r => !seen.has(r.rank) && seen.add(r.rank));
+    if (!rows.length) throw new Error('tabela vazia ou formato mudou');
+    res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=900');
+    return res.status(200).json({ ok: true, kind, rows, source: urls[0], ts: new Date().toISOString() });
+  } catch (e) {
+    return res.status(502).json({ ok: false, kind, error: e.message });
+  }
+}
+
 // ── Vercel handler ───────────────────────────────────────────────
 module.exports = async function handler(req, res) {
   // CORS for same-origin frontend calls
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   if (req.method === 'OPTIONS') return res.status(200).end();
+
+  // Ranking do Anki Leaderboard V2 (Shige): rota pública, só leitura.
+  // Fica aqui porque o plano da Vercel já está no limite de 12 funções.
+  if (req.method === 'GET' && req.query && req.query.anki) {
+    return ankiLeaderboard(req, res);
+  }
 
   // Cron (GET) requires Authorization header; frontend (POST) does not
   if (req.method === 'GET') {

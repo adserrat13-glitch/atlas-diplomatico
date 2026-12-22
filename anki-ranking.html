@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Ranking Anki — Atlas Diplomático</title>
+<link rel="stylesheet" href="theme.css" />
+<script src="icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<style>
+:root{
+  --bg:#0f1115; --card:rgba(255,255,255,0.04); --border:#2a2f3a; --text:#e5e7eb;
+  --muted2:#6b7280; --gold:#d4af37; --blue:#60a5fa; --green:#34d399; --amber:#f59e0b; --red:#f87171;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'JetBrains Mono','SF Mono','Courier New',monospace;min-height:100vh}
+nav{position:sticky;top:0;z-index:200;height:52px;background:#000;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;padding:0 16px;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nav-logo{font-size:13px;font-weight:900;letter-spacing:2.5px;margin-right:14px;white-space:nowrap;flex-shrink:0;color:#fff}
+.nav-logo span{color:#fff;text-decoration:underline}
+nav a{color:#888;text-decoration:none;font-size:11px;font-weight:600;padding:5px 9px;border-radius:6px;white-space:nowrap;flex-shrink:0}
+nav a:hover{color:#fff;background:rgba(255,255,255,0.06)}
+.nav-ham{background:none;border:none;color:#888;font-size:16px;cursor:pointer;padding:4px 8px;border-radius:6px;flex-shrink:0;margin-right:4px}
+.nav-spacer{flex:1;min-width:8px}
+.nav-user{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-left:6px;color:#888}
+
+main{padding:32px;max-width:900px}
+.page-header{margin-bottom:24px}
+.page-header h1{font-size:22px;font-weight:800}
+.page-header p{font-size:13px;color:var(--muted2);margin-top:4px;line-height:1.5}
+.page-header a{color:var(--blue)}
+
+.filter-row{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap}
+.filter-btn{padding:7px 16px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--muted2);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+.filter-btn:hover{border-color:var(--blue);color:var(--blue)}
+.filter-btn.active{background:rgba(255,255,255,0.15);border-color:var(--blue);color:var(--blue)}
+
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.2);border-radius:12px;padding:20px;margin-bottom:12px}
+.vs-side{text-align:center}
+.vs-lbl{font-size:11px;color:var(--muted2);letter-spacing:.5px;text-transform:uppercase}
+.vs-val{font-size:30px;font-weight:900;margin:4px 0}
+.vs-name{font-size:12px;color:var(--muted2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs-mid{font-size:13px;font-weight:800;color:var(--muted2)}
+.gap{font-size:13px;margin-bottom:24px;color:var(--muted2);line-height:1.6}
+.gap strong{color:var(--text)}
+.meter{height:8px;border-radius:4px;background:rgba(255,255,255,0.08);margin:8px 0 4px;overflow:hidden}
+.meter div{height:8px;background:var(--gold);border-radius:4px}
+
+.section-label{font-size:11px;font-weight:600;color:var(--muted2);letter-spacing:.8px;margin-bottom:12px;text-transform:uppercase}
+table{width:100%;border-collapse:collapse}
+th{padding:10px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--muted2);letter-spacing:.5px;text-transform:uppercase;border-bottom:1px solid var(--border)}
+td{padding:10px 14px;font-size:14px;border-bottom:1px solid rgba(255,255,255,0.03)}
+tr.is-you td{background:rgba(212,175,55,0.10)}
+tr.is-you td:first-child{border-left:3px solid var(--gold)}
+.rank-badge{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border-radius:14px;font-size:12px;font-weight:800;background:var(--card);border:1px solid var(--border)}
+.rank-badge.top3{color:var(--amber);border-color:rgba(245,158,11,0.35)}
+.you-tag{font-size:11px;font-weight:700;color:var(--gold);background:rgba(212,175,55,0.15);padding:2px 7px;border-radius:10px;margin-left:8px}
+.bar-wrap{display:flex;align-items:center;gap:10px}
+.bar{height:6px;border-radius:3px;background:rgba(180,180,180,0.15);flex:1;max-width:160px}
+.bar div{height:6px;border-radius:3px;background:var(--green)}
+.val{font-weight:700;color:var(--green);min-width:60px;text-align:right}
+.name a{color:inherit;text-decoration:none}
+.name a:hover{text-decoration:underline}
+.status{padding:40px;text-align:center;color:var(--muted2)}
+.foot{font-size:11px;color:var(--muted2);margin-top:20px;line-height:1.6}
+@media(max-width:700px){main{padding:16px}.vs-val{font-size:22px}.bar{display:none}}
+</style>
+</head>
+<body>
+
+<nav>
+  <button class="nav-ham" onclick="openSidebar()">☰</button>
+  <div class="nav-logo">ATLAS <span>DIPL.</span></div>
+  <a href="index.html">Início</a>
+  <a href="simulados.html">Simulados</a>
+  <a href="analise.html">Análise</a>
+  <a href="leaderboard.html">Ranking TPS</a>
+  <div class="nav-spacer"></div>
+  <div class="nav-user" id="navUser">?</div>
+</nav>
+
+<main>
+  <div class="page-header">
+    <h1>🏆 Ranking Anki</h1>
+    <p>Quem está no topo hoje no <a href="https://shigeyuki.pythonanywhere.com/" target="_blank" rel="noopener">Anki Leaderboard V2</a> (add-on do Shige, ranking mundial).
+      Você entra só para comparar, com os números do Atlas de hoje. Nada é enviado para lá.</p>
+  </div>
+
+  <div class="filter-row" id="tabs">
+    <button class="filter-btn active" data-k="reviews">Revisões hoje</button>
+    <button class="filter-btn" data-k="time">Minutos hoje</button>
+    <button class="filter-btn" data-k="streak">Sequência</button>
+    <button class="filter-btn" data-k="retention">Retenção %</button>
+  </div>
+
+  <div id="vsWrap" style="display:none">
+    <div class="vs">
+      <div class="vs-side">
+        <div class="vs-lbl">Você (Atlas)</div>
+        <div class="vs-val" id="youVal" style="color:var(--gold)">—</div>
+        <div class="vs-name" id="youSub">—</div>
+      </div>
+      <div class="vs-mid">×</div>
+      <div class="vs-side">
+        <div class="vs-lbl">1º lugar</div>
+        <div class="vs-val" id="topVal" style="color:var(--green)">—</div>
+        <div class="vs-name" id="topName">—</div>
+      </div>
+    </div>
+    <div class="gap" id="gapTxt"></div>
+  </div>
+
+  <div class="section-label" id="tableLabel">Top 40</div>
+  <div id="tableWrap"><div class="status">Carregando ranking…</div></div>
+
+  <div class="foot" id="foot"></div>
+</main>
+
+<script>
+const KINDS = {
+  reviews:   { unit: 'revisões', col: 'Revisões', fmt: v => Math.round(v).toLocaleString('pt-BR'),
+               youSub: 'questões respondidas hoje' },
+  time:      { unit: 'min', col: 'Minutos', fmt: v => (Math.round(v*10)/10).toLocaleString('pt-BR'),
+               youSub: 'minutos de estudo hoje' },
+  streak:    { unit: 'dias', col: 'Dias', fmt: v => Math.round(v).toLocaleString('pt-BR'),
+               youSub: 'dias seguidos' },
+  retention: { unit: '%', col: 'Retenção %', fmt: v => (Math.round(v*10)/10).toLocaleString('pt-BR') + '%',
+               youSub: 'acerto hoje' },
+};
+const cache = {};
+let mine = null, myName = 'Você', current = 'reviews';
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* Mesma regra de sequência do Início: até 3 dias sem estudo ficam congelados (a partir de 28/11/2026). */
+function computeStreak(act) {
+  const MAX_FROZEN = 3, FREEZE_SINCE = '2026-11-28';
+  let s = 0, gap = 0;
+  for (let i = 0; i < 730; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const k = localDateStr(d);
+    if ((act[k] || 0) > 0) { s++; gap = 0; }
+    else if (i > 0) { gap++; if (gap > MAX_FROZEN || k < FREEZE_SINCE) break; }
+  }
+  return s;
+}
+
+async function loadMine() {
+  const user = await DB.requireAuth();
+  const [profile, sessions, activity] = await Promise.all([
+    DB.getProfile(), DB.getSessions(user.id), DB.getActivity(user.id)
+  ]);
+  myName = (profile && profile.name) || 'Você';
+  document.getElementById('navUser').textContent = (myName || user.email || '?').slice(0, 2).toUpperCase();
+  const today = localDateStr();
+  const todayS = sessions.filter(s => s.date === today);
+  const total = todayS.reduce((a, s) => a + (s.total || 0), 0);
+  const correct = todayS.reduce((a, s) => a + (s.correct || 0), 0);
+  const combined = Object.assign({}, activity);
+  for (const s of sessions) {
+    const day = s.date || (s.created_at || '').slice(0, 10);
+    if (day) combined[day] = (combined[day] || 0) + (s.total || 1);
+  }
+  mine = {
+    reviews: total,
+    time: todayS.reduce((a, s) => a + (s.time_seconds || 0), 0) / 60,
+    streak: computeStreak(combined),
+    retention: total ? correct / total * 100 : null,
+  };
+}
+
+async function fetchKind(k) {
+  if (cache[k]) return cache[k];
+  const r = await fetch('/api/ingest?anki=' + k);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return (cache[k] = j);
+}
+
+function render(k, data) {
+  const K = KINDS[k], rows = data.rows;
+  const you = mine ? mine[k] : null;
+  const top = rows[0];
+
+  // Comparação com o 1º lugar
+  const vs = document.getElementById('vsWrap');
+  vs.style.display = '';
+  document.getElementById('youVal').textContent = you == null ? '—' : K.fmt(you);
+  document.getElementById('youSub').textContent = you == null ? 'sem questões hoje' : K.youSub;
+  document.getElementById('topVal').textContent = K.fmt(top.value);
+  document.getElementById('topName').textContent = top.name;
+
+  let pos = null;
+  if (you != null) {
+    const above = rows.filter(r => r.value > you).length;
+    pos = above < rows.length ? above + 1 : null;
+  }
+  const gapEl = document.getElementById('gapTxt');
+  if (you == null) {
+    gapEl.innerHTML = 'Responda questões hoje para entrar na comparação.';
+  } else if (you >= top.value) {
+    gapEl.innerHTML = `<strong>Você passaria o 1º lugar!</strong> ${K.fmt(you)} contra ${K.fmt(top.value)} de ${esc(top.name)}.`;
+  } else {
+    const pct = Math.max(0, Math.min(100, you / top.value * 100));
+    const last = rows[rows.length - 1];
+    const where = pos
+      ? `Com isso você estaria em <strong>#${pos}</strong> do mundo.`
+      : `Para entrar no top ${rows.length} faltam <strong>${K.fmt(last.value - you)}</strong> (o ${rows.length}º tem ${K.fmt(last.value)}).`;
+    gapEl.innerHTML = `Faltam <strong>${K.fmt(top.value - you)}</strong> ${k === 'retention' ? 'pontos' : K.unit} para alcançar o 1º lugar. ${where}
+      <div class="meter"><div style="width:${pct.toFixed(1)}%"></div></div>${pct.toFixed(0)}% do líder`;
+  }
+
+  // Tabela com você encaixado na posição
+  const max = Math.max(top.value, you || 0) || 1;
+  const list = rows.map(r => ({ ...r }));
+  if (pos) list.splice(pos - 1, 0, { you: true, rank: pos, name: myName, value: you });
+  const row = r => `<tr class="${r.you ? 'is-you' : ''}">
+      <td><span class="rank-badge ${r.rank <= 3 && !r.you ? 'top3' : ''}">${r.you ? '#' + r.rank : r.rank}</span></td>
+      <td class="name">${r.you ? esc(r.name) + '<span class="you-tag">VOCÊ · Atlas</span>'
+        : `<a href="https://shigeyuki.pythonanywhere.com/user/${encodeURIComponent(r.name)}" target="_blank" rel="noopener">${esc(r.name)}</a>`}</td>
+      <td><div class="bar-wrap"><div class="bar"><div style="width:${(r.value / max * 100).toFixed(1)}%;${r.you ? 'background:var(--gold)' : ''}"></div></div>
+        <span class="val" style="${r.you ? 'color:var(--gold)' : ''}">${K.fmt(r.value)}</span></div></td>
+    </tr>`;
+  let html = `<table><thead><tr><th>#</th><th>Usuário</th><th>${K.col}</th></tr></thead><tbody>${list.map(row).join('')}`;
+  if (!pos && you != null) html += row({ you: true, rank: `${rows.length}+`, name: myName, value: you });
+  html += '</tbody></table>';
+  document.getElementById('tableWrap').innerHTML = html;
+  document.getElementById('tableLabel').textContent = `Top ${rows.length} mundial`;
+  const t = new Date(data.ts);
+  document.getElementById('foot').innerHTML =
+    `Atualizado às ${t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} (renova a cada 5 min). ` +
+    `O placar do Anki conta revisões de cards e o seu conta questões do Atlas: a comparação é só para motivar. ` +
+    `O "hoje" do leaderboard segue o fuso do servidor e pode virar em horário diferente do seu.`;
+}
+
+async function show(k) {
+  current = k;
+  document.querySelectorAll('#tabs .filter-btn').forEach(b => b.classList.toggle('active', b.dataset.k === k));
+  if (!cache[k]) document.getElementById('tableWrap').innerHTML = '<div class="status">Carregando ranking…</div>';
+  try {
+    const data = await fetchKind(k);
+    if (current === k) render(k, data);
+  } catch (e) {
+    if (current !== k) return;
+    document.getElementById('vsWrap').style.display = 'none';
+    document.getElementById('tableWrap').innerHTML =
+      `<div class="status">Não consegui ler o ranking agora (${esc(e.message)}).<br>
+       <a href="https://shigeyuki.pythonanywhere.com/" target="_blank" rel="noopener" style="color:var(--blue)">Abrir o site do leaderboard</a></div>`;
+  }
+}
+
+document.querySelectorAll('#tabs .filter-btn').forEach(b => b.addEventListener('click', () => show(b.dataset.k)));
+
+(async () => {
+  try { await loadMine(); } catch (e) { console.warn('Atlas: sem dados do usuário', e); }
+  show('reviews');
+})();
+</script>
+<aside id="sidebar"></aside>
+<script src="_sidebar.js"></script>
+</body>
+</html>

@@ -20,6 +20,7 @@
         { href: '/arena-cronologia.html',             icon: 'chron', name: 'Arena · Cronologia' },
         { href: '/analise.html',              icon: 'chart',    name: 'Análise' },
         { href: '/analise-edital.html',     icon: 'chart',    name: 'Análise por Edital' },
+        { href: '/anki-ranking.html',       icon: 'trophy',   name: 'Ranking Anki' },
         { href: '/GAMES/INGLES/MATCHING%20WORDS/index.html', icon: 'words', name: 'Vocab. ING' },
         { href: '/gramatica-matching.html', icon: 'grammar',  name: 'Gramática' },
       ]
