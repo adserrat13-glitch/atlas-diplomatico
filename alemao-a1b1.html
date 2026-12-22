@@ -1621,11 +1621,13 @@ function lesson(){
 const kinds={m:'Escolha a resposta',f:'Escreva a resposta',o:'Monte a frase'};
 function exHTML(l,x,i){
   const id=`x${l.n}-${i}`;let body='';
-  if(x.t==='m')body=`<div class="opts">${shuffle(x.o.map((o,j)=>[o,j])).map(([o,j])=>`<button data-j="${j}">${esc(o)}</button>`).join('')}</div>`;
-  if(x.t==='f')body=`<input id="${id}-in" autocomplete="off" autocapitalize="off" spellcheck="false" lang="de" placeholder="Digite em alemão…" aria-label="Resposta"><div class="row"><button class="btn" data-a="chk">Verificar</button><button class="btn alt" data-a="show">Ver resposta</button></div>`;
-  if(x.t==='o'){const w=x.a.split(' ');let s=shuffle(w);if(s.join(' ')===x.a&&w.length>1)s=s.reverse();body=`<div class="built" data-b></div><div class="opts" data-p>${s.map(t=>`<button class="tok">${esc(t)}</button>`).join('')}</div><div class="row"><button class="btn" data-a="chk">Verificar</button><button class="btn alt" data-a="clr">Limpar</button></div>`}
+  const ok=done[l.n+'-'+i]===1;
+  if(x.t==='m')body=`<div class="opts">${shuffle(x.o.map((o,j)=>[o,j])).map(([o,j])=>`<button data-j="${j}"${ok&&j===x.a?' class="ok"':''}>${esc(o)}</button>`).join('')}</div>`;
+  if(x.t==='f')body=`<input id="${id}-in" autocomplete="off" autocapitalize="off" spellcheck="false" lang="de" placeholder="Digite em alemão…" aria-label="Resposta"${ok?` value="${esc(x.a[0])}"`:''}><div class="row"><button class="btn" data-a="chk">Verificar</button><button class="btn alt" data-a="show">Ver resposta</button></div>`;
+  if(x.t==='o'){const w=x.a.split(' ');let s=shuffle(w);if(s.join(' ')===x.a&&w.length>1)s=s.reverse();body=`<div class="built" data-b>${ok?w.map(t=>`<button class="tok">${esc(t)}</button>`).join(''):''}</div><div class="opts" data-p>${ok?'':s.map(t=>`<button class="tok">${esc(t)}</button>`).join('')}</div><div class="row"><button class="btn" data-a="chk">Verificar</button><button class="btn alt" data-a="clr">Limpar</button></div>`}
   const q=x.t==='o'?`“${esc(x.h)}”`:esc(x.q);
-  return `<div class="ex" id="${id}"><div class="k">${i+1} · ${kinds[x.t]}</div><div class="q">${q}</div>${body}<div class="fb" aria-live="polite"></div></div>`;
+  const msg=ok?'Certo! '+(x.t==='o'?esc(x.a)+'.':esc(x.h)):'';
+  return `<div class="ex${ok?' ok':''}" id="${id}"><div class="k">${i+1} · ${kinds[x.t]}</div><div class="q">${q}</div>${body}<div class="fb${ok?' ok':''}" aria-live="polite">${msg}</div></div>`;
 }
 function mark(l,i,ok,msg){
   const el=$(`x${l.n}-${i}`);el.classList.remove('ok','bad');el.classList.add(ok?'ok':'bad');
@@ -1818,9 +1820,10 @@ function rRender(){
   $('rvn').textContent=`${u.v.length} palavras.`;
   $('rvoc').innerHTML=u.v.map(w=>`<div><button class="say" data-w="${esc(w[0])}" aria-label="Ouvir">🔊</button><b lang="de">${tint(w[0])}</b><span>${esc(w[1])}</span></div>`).join('');
   $('rvoc').querySelectorAll('.say').forEach(b=>b.onclick=()=>say(b.dataset.w,.8));
-  $('rq').innerHTML=c.q.map((x,i)=>{const o=shuffle(x[1].map((t,j)=>[t,j]));return `<div class="ex" data-q="${i}"><div class="q" lang="de">${esc(x[0])}</div><div class="opts">${o.map(([t,j])=>`<button data-j="${j}">${esc(t)}</button>`).join('')}</div><div class="fb"></div></div>`}).join('');
+  const rqk='rq'+st.ch,rqd=store.get(rqk,{});
+  $('rq').innerHTML=c.q.map((x,i)=>{const o=shuffle(x[1].map((t,j)=>[t,j])),ok=rqd[i]===1;return `<div class="ex${ok?' ok':''}" data-q="${i}"><div class="q" lang="de">${esc(x[0])}</div><div class="opts">${o.map(([t,j])=>`<button data-j="${j}"${ok&&j===0?' class="ok"':''}>${esc(t)}</button>`).join('')}</div><div class="fb${ok?' ok':''}">${ok?'Certo!':''}</div></div>`}).join('');
   rOrd();
-  $('rq').querySelectorAll('.ex').forEach(ex=>ex.querySelectorAll('button').forEach(b=>b.onclick=()=>{const ok=b.dataset.j==='0';ex.querySelectorAll('button').forEach(o=>o.classList.remove('bad'));b.classList.add(ok?'ok':'bad');ex.classList.toggle('ok',ok);const fb=ex.querySelector('.fb');fb.className='fb '+(ok?'ok':'bad');fb.textContent=ok?'Certo!':'Releia o texto e tente de novo.';if(ok)say(b.textContent)}));
+  $('rq').querySelectorAll('.ex').forEach(ex=>ex.querySelectorAll('button').forEach(b=>b.onclick=()=>{const ok=b.dataset.j==='0';ex.querySelectorAll('button').forEach(o=>o.classList.remove('bad'));b.classList.add(ok?'ok':'bad');ex.classList.toggle('ok',ok);const fb=ex.querySelector('.fb');fb.className='fb '+(ok?'ok':'bad');fb.textContent=ok?'Certo!':'Releia o texto e tente de novo.';if(ok){say(b.textContent);rqd[+ex.dataset.q]=1;store.set(rqk,rqd)}}));
 }
 function rHi(i){rCur=i;document.querySelectorAll('.sent.on').forEach(e=>e.classList.remove('on'));const e=$('s'+i);if(e){e.classList.add('on');e.scrollIntoView({block:'nearest',behavior:'smooth'})}$('rprog').textContent=`${i+1}/${R2[st.ch-1].s.length}`}
 function rStop(){rRun++;try{speechSynthesis.cancel()}catch(e){}document.querySelectorAll('.sent.on').forEach(e=>e.classList.remove('on'))}
