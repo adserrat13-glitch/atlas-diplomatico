@@ -148,6 +148,57 @@ Responda APENAS em JSON válido: {"title":"...","text":"...","translation":"..."
   });
 }
 
+const DISC_SYSTEM_PROMPT = `Você é professor do CACD (Concurso de Admissão à Carreira Diplomática) e corrige erros de um candidato.
+Você recebe assertivas de CERTO/ERRADO (estilo Cebraspe) que o candidato ERROU, com o gabarito e, às vezes, a justificativa.
+Para CADA assertiva, escreva uma MINI DISCURSIVA que explique o erro:
+- "tema": o assunto em poucas palavras (máx. 60 caracteres).
+- "pergunta": uma pergunta discursiva curta, estilo 2ª fase do CACD, cuja resposta obrigue a dominar exatamente o ponto que a assertiva cobra.
+- "resposta": resposta-modelo em texto corrido, 5 a 8 linhas, linguagem técnica e precisa, que explique o conteúdo correto e deixe claro por que a assertiva é CERTA ou ERRADA. Cite dispositivo legal, autor, tratado, data ou jurisprudência quando for pertinente e você tiver segurança.
+- "pegadinha": 1 frase dizendo qual detalhe da assertiva provavelmente induziu ao erro.
+${CORRECTION_RULES}
+Mantenha a mesma ordem e o mesmo "id" recebidos. Não invente fatos; se não tiver certeza de um detalhe, não o cite.
+Responda APENAS em JSON válido, sem markdown:
+{"discursivas":[{"id":1,"tema":"...","pergunta":"...","resposta":"...","pegadinha":"..."}]}`;
+
+async function handleDiscursivasErros(req, res, groq) {
+  const { items } = req.body || {};
+  if (!Array.isArray(items) || !items.length) return res.status(400).json({ error: 'items é obrigatório' });
+  const batch = items.slice(0, 15);
+  const userContent = batch.map((it, i) => [
+    `id ${i + 1}. Assertiva: ${String(it.question || '').slice(0, 1500)}`,
+    it.subject_label ? `Matéria: ${it.subject_label}` : null,
+    `Gabarito: ${it.correct_answer || ''}`,
+    it.justification ? `Justificativa do gabarito: ${String(it.justification).slice(0, 1200)}` : null,
+  ].filter(Boolean).join(' | ')).join('\n');
+
+  const completion = await groq.chat.completions.create({
+    model: 'openai/gpt-oss-120b',
+    response_format: { type: 'json_object' },
+    reasoning_effort: 'low',
+    messages: [
+      { role: 'system', content: DISC_SYSTEM_PROMPT },
+      { role: 'user', content: userContent },
+    ],
+    temperature: 0.3,
+    max_tokens: 7000,
+  });
+
+  const raw = completion.choices[0]?.message?.content;
+  if (!raw) return res.status(502).json({ error: 'Resposta vazia do modelo' });
+  let parsed;
+  try { parsed = JSON.parse(raw); }
+  catch { return res.status(502).json({ error: 'Resposta inválida do modelo' }); }
+  const list = Array.isArray(parsed.discursivas) ? parsed.discursivas : [];
+  const out = list.map((d, i) => ({
+    id: Number(d.id) || i + 1,
+    tema: String(d.tema || '').trim().slice(0, 120),
+    pergunta: String(d.pergunta || '').trim().slice(0, 800),
+    resposta: String(d.resposta || '').trim().slice(0, 3000),
+    pegadinha: String(d.pegadinha || '').trim().slice(0, 400),
+  })).filter(d => d.resposta && d.id >= 1 && d.id <= batch.length);
+  return res.status(200).json({ discursivas: out });
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -162,6 +213,7 @@ module.exports = async function handler(req, res) {
   try {
     const groq = new Groq({ apiKey });
     if (req.body?.mode === 'summary') return await handleSummary(req, res, groq);
+    if (req.body?.mode === 'discursivas_erros') return await handleDiscursivasErros(req, res, groq);
     if (req.body?.mode === 'vocab_text') return await handleVocabText(req, res, groq);
     return await handleFlashcard(req, res, groq);
   } catch (err) {

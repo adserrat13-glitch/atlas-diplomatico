@@ -212,6 +212,17 @@
     .tts-panel summary { cursor:pointer; font-size:13px; font-weight:600; color:var(--text); list-style:none; }
     .tts-panel summary::-webkit-details-marker { display:none; }
     .tts-panel summary::before { content:'🔊 '; }
+    .de-panel summary::before { content:'' !important; }
+    .de-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:12.5px; color:var(--muted); }
+    .de-row input, .de-row select { width:80px; padding:6px 8px; border-radius:8px; border:1px solid var(--border); background:var(--bg,#0f1115); color:var(--text); text-align:center; }
+    .de-info { font-size:12px; color:var(--muted); margin-top:10px; line-height:1.5; }
+    .de-card { margin-top:12px; padding:12px 14px; border:1px solid var(--border); border-radius:10px; background:rgba(255,255,255,.02); text-align:left; }
+    .de-card .de-n { font-size:10.5px; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; }
+    .de-card .de-tema { font-weight:700; color:#d4af37; margin:2px 0 6px; font-size:13.5px; }
+    .de-card .de-ass { font-size:12px; color:#9ca3af; line-height:1.5; margin-bottom:8px; }
+    .de-card .de-q { font-size:13px; font-weight:600; color:var(--text); line-height:1.5; margin-bottom:6px; }
+    .de-card .de-a { font-size:13px; color:#d1d5db; line-height:1.65; white-space:pre-wrap; }
+    .de-card .de-p { font-size:12px; color:#f87171; margin-top:8px; line-height:1.5; }
     .tts-row { margin-top:14px; }
     .tts-row label { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:6px; }
     .tts-row input[type=range] { width:100%; }
@@ -553,6 +564,23 @@
         <button class="btn btn-primary" id="btnSrsReview" onclick="startSrsReview()"></button>
         <div style="font-size:12px;color:#9ca3af;margin-top:10px;line-height:1.5" id="srsBoxMsg"></div>
       </div>
+      <details class="tts-panel de-panel" id="dePanel" style="margin-bottom:16px">
+        <summary>✍️ Gerar discursivas dos erros</summary>
+        <div class="de-info">A IA escreve uma mini discursiva para cada questão que você errou neste baralho (só as erradas do intervalo escolhido), em blocos.</div>
+        <div class="de-row">
+          <span>Da questão</span><input type="number" id="deFrom" min="1" value="1">
+          <span>até</span><input type="number" id="deTo" min="1">
+          <span>· por bloco</span>
+          <select id="deBlock"><option>5</option><option selected>10</option><option>15</option></select>
+        </div>
+        <div class="de-row">
+          <button class="btn btn-primary" id="deBtnScan" onclick="deScan()" style="padding:8px 16px;font-size:13px">Buscar erros</button>
+          <button class="btn btn-secondary" id="deBtnNext" onclick="deNextBlock()" style="display:none;padding:8px 16px;font-size:13px"></button>
+          <button class="btn btn-secondary" id="deBtnCopy" onclick="deCopy()" style="display:none;padding:8px 16px;font-size:13px">📋 Copiar</button>
+        </div>
+        <div class="de-info" id="deStatus"></div>
+        <div id="deList"></div>
+      </details>
       <div class="btns">
         <button class="btn btn-primary seq-only" onclick="startSeq(null)">Responder todas (de onde parei)</button>
         <div class="seq-only" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center">
@@ -1424,7 +1452,130 @@
         resumeEl.style.display = 'block';
       }
       renderSrsBox();
+      try { deInitPanel(); } catch (e) { console.warn(e); }
       showView('viewOptions');
+    }
+
+    // ─── Discursivas dos erros (Groq, em blocos) ─────────────────────
+    // Erradas = já errou em alguma sessão do baralho OU tem lapso na agenda.
+    // Cache por baralho em localStorage: o que já foi gerado não é pedido de novo.
+    const DE_CACHE_PREFIX = 'disc_erros:';
+    let _de = { deck: '', items: [], next: 0, block: 10 };
+    function deCacheLoad(deck) { try { return JSON.parse(localStorage.getItem(DE_CACHE_PREFIX + deck)) || {}; } catch { return {}; } }
+    function deCacheSave(deck, c) { try { localStorage.setItem(DE_CACHE_PREFIX + deck, JSON.stringify(c)); } catch {} }
+    function deInitPanel() {
+      const to = document.getElementById('deTo');
+      if (!to) return;
+      to.max = allQuestions.length; document.getElementById('deFrom').max = allQuestions.length;
+      if (_de.deck !== deckName) {
+        to.value = allQuestions.length; document.getElementById('deFrom').value = 1;
+        _de = { deck: deckName, items: [], next: 0, block: 10 };
+        document.getElementById('deList').innerHTML = '';
+        document.getElementById('deStatus').textContent = '';
+        document.getElementById('deBtnNext').style.display = 'none';
+        document.getElementById('deBtnCopy').style.display = 'none';
+      }
+    }
+    async function deScan() {
+      const deck = deckName, n = allQuestions.length;
+      let from = Math.max(1, parseInt(document.getElementById('deFrom').value) || 1);
+      let to = Math.min(n, parseInt(document.getElementById('deTo').value) || n);
+      if (from > to) [from, to] = [to, from];
+      const block = parseInt(document.getElementById('deBlock').value) || 10;
+      const status = document.getElementById('deStatus');
+      status.textContent = 'Buscando seus erros…';
+      document.getElementById('deList').innerHTML = '';
+      document.getElementById('deBtnNext').style.display = 'none';
+      document.getElementById('deBtnCopy').style.display = 'none';
+      const wrong = new Set();
+      try { Object.keys(await DB.getWrongCounts(deck)).forEach(q => wrong.add(q)); } catch (e) { console.warn(e); }
+      try { (await DB.getSrsCards(deck)).forEach(c => { if (c.lapses > 0) wrong.add(c.question_text); }); } catch (e) { console.warn(e); }
+      try { _wrongTally.forEach((v, q) => { if (v > 0) wrong.add(q); }); } catch {}
+      if (deck !== deckName) return;
+      const seen = new Set(), items = [];
+      for (let i = from - 1; i < to; i++) {
+        const q = allQuestions[i];
+        if (!q || seen.has(q.q) || !wrong.has(q.q)) continue;
+        seen.add(q.q); items.push({ pos: i + 1, q });
+      }
+      _de = { deck, items, next: 0, block, from, to };
+      if (!items.length) { status.textContent = `Nenhum erro registrado entre as questões ${from} e ${to}. 🎉`; return; }
+      const cache = deCacheLoad(deck);
+      items.forEach(it => { if (cache[it.q.q]) deRenderCard(it, cache[it.q.q]); });
+      // pula o que já está pronto
+      while (_de.next < items.length && cache[items[_de.next].q.q]) _de.next++;
+      deUpdateStatus();
+      if (_de.next < items.length) deNextBlock();
+    }
+    function deUpdateStatus() {
+      const { items, next, block, from, to } = _de;
+      const blocks = Math.ceil(items.length / block);
+      const done = items.filter(it => deCacheLoad(_de.deck)[it.q.q]).length;
+      document.getElementById('deStatus').textContent =
+        `${items.length} erro(s) entre as questões ${from} e ${to} · ${done} discursiva(s) prontas · ${blocks} bloco(s) de até ${block}`;
+      const btn = document.getElementById('deBtnNext');
+      if (next < items.length) {
+        const b = Math.floor(next / block) + 1;
+        btn.textContent = `▶ Gerar próximo bloco (${Math.min(block, items.length - next)} questões)`;
+        btn.style.display = ''; btn.disabled = false;
+      } else btn.style.display = 'none';
+      document.getElementById('deBtnCopy').style.display = done ? '' : 'none';
+    }
+    async function deNextBlock() {
+      const st = _de, btn = document.getElementById('deBtnNext');
+      if (st.next >= st.items.length) return;
+      const chunk = st.items.slice(st.next, st.next + st.block);
+      btn.disabled = true; btn.textContent = `Gerando ${chunk.length} discursivas…`; btn.style.display = '';
+      document.getElementById('deStatus').textContent = `Gerando bloco com as questões ${chunk.map(c => c.pos).join(', ')}…`;
+      try {
+        const r = await fetch('/api/generate-flashcard', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'discursivas_erros', items: chunk.map(c => ({
+            question: c.q.q, correct_answer: c.q.correct, justification: c.q.justification || '', subject_label: c.q.subjectLabel || ''
+          })) })
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+        if (st !== _de) return; // outro baralho/intervalo no meio-tempo
+        const cache = deCacheLoad(st.deck);
+        (data.discursivas || []).forEach(d => {
+          const it = chunk[d.id - 1]; if (!it) return;
+          cache[it.q.q] = d; deRenderCard(it, d);
+        });
+        deCacheSave(st.deck, cache);
+        st.next += chunk.length;
+        while (st.next < st.items.length && cache[st.items[st.next].q.q]) st.next++;
+        deUpdateStatus();
+      } catch (e) {
+        if (st !== _de) return;
+        document.getElementById('deStatus').textContent = '⚠ Não deu para gerar este bloco: ' + e.message + ' — tente de novo.';
+        btn.disabled = false; btn.textContent = '↻ Tentar este bloco de novo';
+      }
+    }
+    function deRenderCard(it, d) {
+      const list = document.getElementById('deList');
+      const div = document.createElement('div');
+      div.className = 'de-card';
+      div.dataset.pos = it.pos;
+      div.innerHTML =
+        `<div class="de-n">Questão ${it.pos} · gabarito ${escHtml(it.q.correct)}</div>` +
+        `<div class="de-tema">${escHtml(d.tema || '')}</div>` +
+        `<div class="de-ass">“${escHtml(it.q.q)}”</div>` +
+        `<div class="de-q">${escHtml(d.pergunta || '')}</div>` +
+        `<div class="de-a">${escHtml(d.resposta || '')}</div>` +
+        (d.pegadinha ? `<div class="de-p">⚠ ${escHtml(d.pegadinha)}</div>` : '');
+      const after = [...list.children].find(c => +c.dataset.pos > it.pos);
+      list.insertBefore(div, after || null);
+    }
+    function deCopy() {
+      const cache = deCacheLoad(_de.deck);
+      const txt = _de.items.filter(it => cache[it.q.q]).map(it => {
+        const d = cache[it.q.q];
+        return `Questão ${it.pos} (gabarito ${it.q.correct}) — ${d.tema}\nAssertiva: ${it.q.q}\n\n${d.pergunta}\n\n${d.resposta}` + (d.pegadinha ? `\n\nPegadinha: ${d.pegadinha}` : '');
+      }).join('\n\n────────\n\n');
+      navigator.clipboard.writeText(`${_de.deck}\n\n${txt}`).then(
+        () => { document.getElementById('deStatus').textContent = '📋 Copiado.'; },
+        () => { document.getElementById('deStatus').textContent = 'Não consegui copiar.'; });
     }
 
     // ─── Repetição espaçada ──────────────────────────────────────────

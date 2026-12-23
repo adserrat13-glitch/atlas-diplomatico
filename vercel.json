@@ -8,6 +8,9 @@
     },
     "api/ingest.js": {
       "maxDuration": 60
+    },
+    "api/generate-flashcard.js": {
+      "maxDuration": 60
     }
   },
   "crons": [
