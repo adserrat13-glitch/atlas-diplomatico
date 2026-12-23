@@ -216,6 +216,7 @@ const DB = {
     let query = _sb.from('simulado_srs').select('*').eq('user_id', user.id);
     if (opts.mode === 'final') query = query.or('status.eq.mastered,lapses.gt.0');
     else query = query.neq('status', 'mastered').lte('due_date', today);
+    if (opts.minLapses) query = query.gte('lapses', opts.minLapses);
     if (opts.deck) query = query.eq('deck', opts.deck);
     if (opts.decks) query = query.in('deck', opts.decks);
     if (opts.subject === '') query = query.is('subject_code', null);
