@@ -1,4 +1,5 @@
 const Groq = require('groq-sdk');
+const { groqCreate } = require('./_lib/groq-client');
 
 const CORRECTION_RULES = `Regras para lidar com o gabarito:
 - Se o gabarito for CERTO: apenas reafirme a assertiva como está, sem inventar ressalvas.
@@ -171,7 +172,9 @@ async function handleDiscursivasErros(req, res, groq) {
     it.justification ? `Justificativa do gabarito: ${String(it.justification).slice(0, 1200)}` : null,
   ].filter(Boolean).join(' | ')).join('\n');
 
-  const completion = await groq.chat.completions.create({
+  // Plano grátis: 8K tokens/min contando entrada + max_tokens; ~350 tokens por discursiva.
+  // groqCreate passa para a próxima chave (GROQ_API_KEY_2..4) em 429.
+  const completion = await groqCreate({
     model: 'openai/gpt-oss-120b',
     response_format: { type: 'json_object' },
     reasoning_effort: 'low',
@@ -180,7 +183,7 @@ async function handleDiscursivasErros(req, res, groq) {
       { role: 'user', content: userContent },
     ],
     temperature: 0.3,
-    max_tokens: 7000,
+    max_tokens: Math.min(6000, 400 * batch.length + 700),
   });
 
   const raw = completion.choices[0]?.message?.content;
