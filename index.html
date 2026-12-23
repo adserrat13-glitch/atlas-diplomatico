@@ -1261,6 +1261,13 @@
       ]);
       _sessions = sessions;
       _activity = activity;
+      // Revisões SRS contam como dia estudado (ex.: sessão não gravada) → sequência/heatmap
+      try {
+        const srsDays = await DB.getSrsReviewDays(120);
+        const sessDays = new Set(sessions.map(s => s.date || (s.created_at||'').slice(0,10)));
+        for (const [d, n] of Object.entries(srsDays))
+          if (!(_activity[d] > 0) && !sessDays.has(d)) _activity[d] = n;
+      } catch (e) { console.warn('srs days', e); }
 
       const todayKey = localDateStr();
       _todaySessionsCount =

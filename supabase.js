@@ -162,10 +162,28 @@ const DB = {
   // ── SESSIONS ────────────────────────────────────────────────────────
 
   async getSessions(userId) {
-    const { data } = await _sb.from('sessions')
-      .select('*').eq('user_id', userId)
-      .order('created_at', { ascending: false });
-    return data || [];
+    // Lê todas as páginas: o PostgREST corta em 1000 linhas
+    try {
+      return await this._srsFetchAll(() => _sb.from('sessions')
+        .select('*').eq('user_id', userId)
+        .order('created_at', { ascending: false }).order('id'));
+    } catch (e) { console.warn('getSessions', e); return []; }
+  },
+
+  // Dias com revisões SRS (simulado_srs.last_review) → { 'AAAA-MM-DD': nº de cartões }.
+  // Conta como estudo na sequência mesmo quando a sessão não foi gravada.
+  async getSrsReviewDays(days = 120) {
+    const user = await this.getUser();
+    if (!user) return {};
+    const d = new Date(); d.setDate(d.getDate() - days);
+    try {
+      const rows = await this._srsFetchAll(() => _sb.from('simulado_srs')
+        .select('last_review').eq('user_id', user.id)
+        .gte('last_review', localDateStr(d)).order('id'));
+      const out = {};
+      rows.forEach(r => { if (r.last_review) out[r.last_review] = (out[r.last_review] || 0) + 1; });
+      return out;
+    } catch (e) { console.warn('getSrsReviewDays', e); return {}; }
   },
 
   // ── REPETIÇÃO ESPAÇADA (agenda por questão dos simulados) ───────────
