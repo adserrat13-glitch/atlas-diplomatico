@@ -96,9 +96,9 @@
     .sb-file:hover { border-color:var(--accent); background:rgba(142,167,255,.06); }
     .sb-file span { flex:1; font-weight:500; }
     .sb-file .sb-name { min-width:0; overflow-wrap:anywhere; }
-    .sb-file .sb-left { display:block; margin-top:3px; font-size:11px; font-weight:400; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .sb-file .sb-left { display:block; white-space:nowrap; margin-top:3px; font-size:11px; font-weight:400; color:var(--muted); font-variant-numeric:tabular-nums; }
     .sb-file .sb-left.ok { color:#6ee7b7; font-weight:600; }
-    .sb-file .arr { color:var(--muted); font-size:12px; flex-shrink:0; }
+    .sb-file .arr { color:var(--muted); font-size:12px; flex:0 0 auto; }
     /* Revisão urgente: contorno vermelho fino e pulsante por fora (a borda segue mostrando o desempenho) */
     .sb-file[data-urgent] { position:relative; animation:deckUrgent 1.8s ease-in-out infinite; }
     .sb-file[data-urgent]:not([style]) { border-color:rgba(239,68,68,.6); }
