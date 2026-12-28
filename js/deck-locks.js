@@ -113,6 +113,18 @@
     const p = localProg(key);
     return !!(p && p.totalQ && p.lastDone >= p.totalQ);
   }
+  // Questões já feitas no baralho: o maior entre este aparelho e o checkpoint do servidor
+  function progressOf(key) {
+    key = realKey(key);
+    const p = localProg(key) || {};
+    const r = (S.prog || {})[norm(key)] || {};
+    return { done: Math.max(p.lastDone || 0, r.done || 0), total: Math.max(p.totalQ || 0, r.total || 0) };
+  }
+  function clearProg(key) {
+    if (S.prog) delete S.prog[norm(realKey(key))];
+    saveCache();
+    fire();
+  }
   const subjectDone = s => s.keys.every(isDone);
   const pctOf = s => (S.pct[s.code] && S.pct[s.code].total >= 20) ? S.pct[s.code].pct : null;
 
@@ -507,6 +519,7 @@
     const done = new Set();
     const started = new Set();
     const passes = {};
+    const prog = {};
     const best = (k, pct, date) => { const p = passes[k]; if (!p || pct > p.pct) passes[k] = { pct, date }; };
     Object.entries(trophies || {}).forEach(([date, arr]) => (arr || []).forEach(d => {
       done.add(norm(d.deck));
@@ -515,6 +528,7 @@
     let state = null;
     (ckpts || []).forEach(c => {
       if (c.deck_name === STATE_DECK) { state = c.answers; return; }
+      prog[norm(c.deck_name)] = { done: c.current_index || 0, total: c.total_questions || 0 };
       if (c.current_index > 0) started.add(norm(c.deck_name));
       if (c.total_questions && c.current_index >= c.total_questions) done.add(norm(c.deck_name));
       const p = c.answers && c.answers.pass;
@@ -523,6 +537,7 @@
     _done = done;
     _started = started;
     S.passes = passes;
+    if (ckpts) S.prog = prog;
     if (pct) S.pct = pct;
     await Promise.all([loadReviewDue(), loadBacklog()]);
     // Estado salvo no servidor manda (cross-device); versões antigas são descartadas
@@ -537,7 +552,7 @@
 
   window.DeckLocks = {
     PASS_PCT, SUBJECTS, TPS, norm, subjectPctFrom,
-    status, explain, markDone, notePass, refresh, tpsNeedsRetake,
+    status, explain, markDone, notePass, refresh, tpsNeedsRetake, progressOf, clearProg,
     currentSubject, currentDeckKey, upcoming, tpsCurrent, tpsDoneToday, pctOf, hobbyInfo,
     hobbySubjects: () => SUBJECTS.filter(x => x.hobby).map(x => ({ subject: x, key: nextDeckOf(x) })),
     isHobby: key => { const e = SUBJECT_OF.get(norm(key)); return !!(e && e.subject.hobby); },

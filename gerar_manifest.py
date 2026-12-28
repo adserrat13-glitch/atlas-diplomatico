@@ -4,6 +4,8 @@ Execute este script sempre que adicionar ou remover decks/TPS.
   python gerar_manifest.py
 """
 import os
+import re
+import csv
 import json
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -22,7 +24,8 @@ for folder in sorted(os.listdir(fc_root)):
 # TPS (apenas root)
 tps_dir = os.path.join(BASE, "TPS")
 manifest["tps"] = sorted([f for f in os.listdir(tps_dir)
-                           if f.lower().endswith('.csv')])
+                           if f.lower().endswith('.csv')
+                           and f != 'TPS-classificado-por-topico.csv'])  # índice, não é baralho
 
 # TPS/CONECÇÕES
 conexoes_dir = os.path.join(BASE, "TPS", "CONECÇÕES")
@@ -42,6 +45,31 @@ if os.path.isdir(tq_dir):
             files = sorted([f for f in os.listdir(folder_path) if f.lower().endswith('.csv')])
             if files:
                 manifest["tps_questoes"][folder] = files
+
+# Total de questões de cada baralho dos simulados (mesmas regras de processSimData em simulados.html)
+csv.field_size_limit(10 ** 9)
+
+def contar_questoes(path):
+    raw = open(path, 'rb').read()
+    try:
+        text = raw.decode('utf-8')
+    except UnicodeDecodeError:
+        text = raw.decode('cp1252', errors='replace')
+    n = 0
+    for row in csv.reader(text.lstrip('\ufeff').splitlines(keepends=True), delimiter=';'):
+        q, a, w = [c.strip() for c in (row + ['', '', ''])[:3]]
+        if not q or not a or re.fullmatch(r'###[A-Z]+', q):
+            continue
+        if (w and not re.fullmatch(r'CERTO|ERRADO', a, re.I)) or 'CERTO' in a.upper() or 'ERRADO' in a.upper():
+            n += 1
+    return n
+
+manifest["tps_totais"] = {}
+for f in manifest["tps"]:
+    manifest["tps_totais"][f[:-4].strip()] = contar_questoes(os.path.join(tps_dir, f))
+for folder, files in manifest["tps_questoes"].items():
+    for f in files:
+        manifest["tps_totais"][f"{folder} - {f[:-4].strip()}"] = contar_questoes(os.path.join(tq_dir, folder, f))
 
 # DISCURSIVAS (pergutnas/<matéria>/*.csv)
 disc_dir = os.path.join(BASE, "pergutnas")

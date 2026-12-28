@@ -95,6 +95,9 @@
       display:flex; align-items:center; gap:8px; transition:.15s; }
     .sb-file:hover { border-color:var(--accent); background:rgba(142,167,255,.06); }
     .sb-file span { flex:1; font-weight:500; }
+    .sb-file .sb-name { min-width:0; overflow-wrap:anywhere; }
+    .sb-file .sb-left { display:block; margin-top:3px; font-size:11px; font-weight:400; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .sb-file .sb-left.ok { color:#6ee7b7; font-weight:600; }
     .sb-file .arr { color:var(--muted); font-size:12px; flex-shrink:0; }
     /* Revisão urgente: contorno vermelho fino e pulsante por fora (a borda segue mostrando o desempenho) */
     .sb-file[data-urgent] { position:relative; animation:deckUrgent 1.8s ease-in-out infinite; }
@@ -953,6 +956,33 @@
       return st.access || 'full';
     }
     function jsArg(s) { return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
+    // Quanto falta no baralho. Total vem do manifest (gerar_manifest.py conta os CSVs);
+    // sem ele, usa o total salvo no checkpoint.
+    let _deckTotals = null;
+    function deckTotal(deckKey) {
+      const n = k => window.DeckLocks ? DeckLocks.norm(k) : k;
+      if (!_deckTotals && _manifest) {
+        _deckTotals = new Map(Object.entries(_manifest.tps_totais || {}).map(([k, v]) => [n(k), v]));
+      }
+      return (_deckTotals && _deckTotals.get(n(deckKey))) || 0;
+    }
+    function deckProgress(deckKey) {
+      const st = window.DeckLocks ? DeckLocks.status(deckKey) : {};
+      const p = window.DeckLocks ? DeckLocks.progressOf(deckKey) : { done: 0, total: 0 };
+      const total = deckTotal(deckKey) || p.total;
+      if (st.done) return { finished: true, done: total, total, left: 0 };
+      if (!total) return null;
+      // Prova TPS terminada abaixo da nota: recomeça do zero
+      const retake = !!(window.DeckLocks && DeckLocks.isTps(deckKey) && p.total && p.done >= p.total);
+      const done = retake ? 0 : Math.min(p.done, total);
+      return { finished: !retake && done >= total, retake, done, total, left: total - done };
+    }
+    function deckProgressHtml(deckKey) {
+      const p = deckProgress(deckKey);
+      if (!p) return '';
+      if (p.finished) return '<span class="sb-left ok">✓ Concluído</span>';
+      return `<span class="sb-left">${p.done}/${p.total} · ${p.left === 1 ? 'falta' : 'faltam'} ${p.left}${p.retake ? ' · refazer' : ''}</span>`;
+    }
     function deckTile(f, folder, label) {
       const deckKey = deckKeyFor(f, folder);
       const st = window.DeckLocks ? DeckLocks.status(deckKey) : { locked: false };
@@ -967,7 +997,7 @@
       const pos = st.pos !== undefined ? `<span class="sb-pos">${st.done ? '✓' : st.pos + 1}</span>` : '';
       const arr = access === 'none' ? '🔒' : access === 'review' ? '🧠' : '→';
       return `<div class="sb-file${cls}"${attrs} onclick="${call}">
-            ${pos}<span>${label}</span>${deckUrgentBadge(deckKey)}<span class="arr">${arr}</span>
+            ${pos}<span class="sb-name">${label}${deckProgressHtml(deckKey)}</span>${deckUrgentBadge(deckKey)}<span class="arr">${arr}</span>
           </div>`;
     }
     // Painel "Fila de estudo": matéria da vez, baralho da vez, prova TPS do dia
@@ -1016,9 +1046,8 @@
         }
         const extra = d.ok && d.noCap;   // PI 01–17: meta batida, mas pode seguir
         // Baralho atual (com quantas faltam) + o próximo da fila, para já ver o que vem
-        let left = '';
-        try { const p = JSON.parse(localStorage.getItem('sim_prog_' + d.key.replace(/\s+/g, '_')));
-          if (p && p.totalQ && p.lastDone < p.totalQ) left = ` · faltam ${p.totalQ - p.lastDone}`; } catch {}
+        const dp = deckProgress(d.key);
+        const left = dp && dp.left ? ` · faltam ${dp.left}` : '';
         const nextKey = d.subject.keys.find(k => k !== d.key && !DeckLocks.status(k).done);
         const deckTxt = nm(d.key) + left + (nextKey ? `<br><span style="opacity:.75">Próximo: ${nm(nextKey)}</span>` : '');
         tiles.push(tile({
@@ -1034,14 +1063,13 @@
         const st = DeckLocks.status(curKey);
         const pct = DeckLocks.pctOf(cur);
         const pos = cur.keys.filter(k => DeckLocks.status(k).done).length + 1;
-        let prog = null;
-        try { const p = JSON.parse(localStorage.getItem('sim_prog_' + curKey.replace(/\s+/g, '_'))); if (p && p.totalQ) prog = p; } catch {}
+        const prog = deckProgress(curKey);
         tiles.push(tile({
           cls: 'wide ' + (st.waitDaily ? 'wait' : 'main'),
           tag: st.waitDaily ? '🔒 Depois das obrigatórias' : `Baralho da vez${pct !== null ? ' · ' + pct + '%' : ''}`,
-          num: prog ? `${prog.lastDone}/${prog.totalQ}` : `${pos}º de ${cur.keys.length}`,
-          name: escHtml(cur.label), deck: nm(curKey),
-          pct: prog ? prog.lastDone / prog.totalQ * 100 : null, key: st.waitDaily ? null : curKey }));
+          num: prog ? `${prog.done}/${prog.total}` : `${pos}º de ${cur.keys.length}`,
+          name: escHtml(cur.label), deck: nm(curKey) + (prog && prog.left ? ` · faltam ${prog.left}` : ''),
+          pct: prog ? prog.done / prog.total * 100 : null, key: st.waitDaily ? null : curKey }));
       } else {
         tiles.push(tile({ cls: 'wide done', tag: 'Rodízio', num: '✓', name: 'Todas as matérias concluídas' }));
       }
@@ -1292,6 +1320,7 @@
         window._passPrior = { correct: 0, total: 0 };
         localStorage.removeItem(progKey);
         DB.clearCheckpoint(newDeckName).catch(() => {});
+        if (window.DeckLocks) DeckLocks.clearProg(newDeckName);
         setTimeout(() => alert(`Esta prova ficou abaixo de ${DeckLocks.PASS_PCT}% na última passada, por isso recomeça do zero. A próxima prova TPS só abre quando você passar desta.`), 50);
       }
       try { localStorage.setItem(SIM_LAST_DECK_KEY, JSON.stringify({ filename, folder: folder || null, deckName: newDeckName })); } catch {}
@@ -1335,6 +1364,7 @@
       if (!currentProgressKey) return;
       localStorage.removeItem(currentProgressKey);
       DB.clearCheckpoint(deckName).catch(() => {});
+      if (window.DeckLocks) DeckLocks.clearProg(deckName);
     }
 
     // ─── Data processing (with classification) ──────────────────────
@@ -1455,6 +1485,7 @@
         window._passPrior = { correct: 0, total: 0 };
         localStorage.removeItem(currentProgressKey);
         DB.clearCheckpoint(deckName).catch(() => {});
+        if (window.DeckLocks) DeckLocks.clearProg(deckName);
         resumeEl.style.display = 'none';
       };
       // Fora da vez (fila de estudo): só revisões, sem questões novas nem recomeçar
