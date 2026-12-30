@@ -368,10 +368,6 @@
     .nb-delete:hover{color:var(--red);border-color:var(--red)}
     .nb-empty{color:var(--muted);font-size:14px;text-align:center;padding:16px}
 
-    /* Avaliação depois do acerto: os mesmos botões viram Chutei / Sabia */
-    .question-card.rating { border-color:rgba(74,222,128,.55); box-shadow:0 0 0 1px rgba(74,222,128,.25); }
-    .answer-btns.rating .btn-errado { background:rgba(212,175,55,.12); border-color:rgba(212,175,55,.5); color:#d4af37; }
-    .answer-btns.rating .btn-certo { background:rgba(74,222,128,.15); border-color:rgba(74,222,128,.55); }
     .srs-toast { min-height:18px; font-size:12px; color:#9ca3af; text-align:center; margin-top:6px; transition:opacity .4s; }
 
     /* WRONG PILL — push notification recolhida */
@@ -1673,7 +1669,8 @@
     // As respostas ficam em localStorage até o envio. A agenda só é calculada no
     // envio, sobre o estado atual do servidor: fechar a aba ou usar outro
     // dispositivo não perde respostas nem apaga o histórico de erros.
-    // Acerto pede avaliação (Chutei / Sabia) com os mesmos dois botões; erro não.
+    // Um clique só: acerto conta como 'sabia', erro como 'errou'.
+    // ('chutei' só existe em respostas antigas, de quando havia avaliação.)
     const SRS_PENDING_KEY = 'srs_pending';
     const SRS_GENERAL_DECK = 'Revisão geral';
     const SRS_EXAM_KEY = 'srs_exam_date';
@@ -1687,7 +1684,6 @@
     let _srsHomeCounts = {};
     let _srsFinalSubjects = [];
     const SRS_HOME_LIMIT_KEY = 'atlas_srs_home_limit';
-    let _pendingRating = null;      // questão acertada aguardando Chutei/Sabia
     const _srsKnown = new Map();    // deck|questão → estado conhecido, para o aviso "volta em…"
     let _srsToastTimer = null;
 
@@ -1733,7 +1729,7 @@
       return payload;
     }
 
-    // Só sessões que contam para a agenda pedem avaliação e gravam resposta
+    // Só sessões que contam para a agenda gravam resposta
     function srsCounts() { return !!window._srsCounts; }
 
     // Registra a resposta e devolve uma prévia do novo estado (o envio recalcula sobre o servidor)
@@ -2028,7 +2024,7 @@
             <div style="font-size:11.5px;color:#9ca3af;margin:2px 0 8px">Quanto você ainda lembra de cada matéria hoje e nos próximos 30 dias <b>se não revisar</b>. Mais urgente no topo; clique numa matéria para destacar a curva.</div>
             <div id="curveChart" style="position:relative"></div>
             <div id="curveList" style="display:flex;flex-direction:column;gap:2px;margin-top:8px"></div>
-            <div style="font-size:10.5px;color:#6b7280;margin-top:8px">Estimativa: cada questão perde memória no ritmo R = r^(t/intervalo), com r = quanto você lembrou nas revisões da matéria (30 dias, “Sabia”) e o intervalo da agenda. Questões dominadas contam com intervalo de 120 dias.</div>
+            <div style="font-size:10.5px;color:#6b7280;margin-top:8px">Estimativa: cada questão perde memória no ritmo R = r^(t/intervalo), com r = quanto você lembrou nas revisões da matéria (acertos em 30 dias) e o intervalo da agenda. Questões dominadas contam com intervalo de 120 dias.</div>
           </div>`;
         renderCurveChart();
         renderCurveList();
@@ -2136,7 +2132,7 @@
     function beginSession(items, title, { mode, srsCounts, srsReview }) {
       queue = items;
       currentIdx = 0; answers = []; _sessionRecorded = false;
-      _srsSessionDays = []; _srsSessionMastered = 0; _pendingRating = null;
+      _srsSessionDays = []; _srsSessionMastered = 0;
       retryPending = []; currentRetryItem = null;
       window._currentSimMode = mode;
       window._srsCounts = srsCounts;
@@ -2205,10 +2201,7 @@
 
     function renderSrsSummary() {
       const el = document.getElementById('summarySrs');
-      const sabia = answers.filter(a => a.grade === 'sabia').length;
-      const chutei = answers.filter(a => a.grade === 'chutei').length;
       const parts = [];
-      if (sabia || chutei) parts.push(`✓ Sabia ${sabia} · 🎲 Chutei ${chutei}`);
       if (_srsSessionMastered) parts.push(`<span style="color:var(--green)">🏆 ${_srsSessionMastered} dominada(s)</span>`);
       if (_srsSessionDays.length) {
         const buckets = {};
@@ -2466,7 +2459,6 @@
 
     // Decks de línguas mostram as duas traduções nos botões; os demais, CERTO/ERRADO
     function setAnswerButtons(q) {
-      setRatingMode(false);
       const left = document.getElementById('btnAnsLeft');
       const right = document.getElementById('btnAnsRight');
       const hint = document.getElementById('shortcutHint');
@@ -2482,17 +2474,6 @@
       }
     }
 
-    // Depois de um acerto, os mesmos botões viram Chutei (E) / Sabia (C)
-    function setRatingMode(on) {
-      document.querySelector('#viewStudy .question-card').classList.toggle('rating', on);
-      document.querySelector('#viewStudy .answer-btns').classList.toggle('rating', on);
-      if (!on) return;
-      const small = k => ` <small style="font-size:12px;font-weight:400">(${k})</small>`;
-      document.getElementById('btnAnsLeft').innerHTML = '🎲 Chutei' + small('E');
-      document.getElementById('btnAnsRight').innerHTML = '✓ Sabia' + small('C');
-      document.getElementById('shortcutHint').textContent = '✓ Certo! Como foi? E = chutei (volta em 3 dias) · C = sabia';
-    }
-
     function renderWaitingForRetry() {
       const nextDue = Math.min(...retryPending.map(r => r.dueAt));
       const mins = Math.max(1, Math.ceil((nextDue - Date.now()) / 60000));
@@ -2504,10 +2485,9 @@
       document.getElementById('questionTags').innerHTML = '';
     }
 
-    // ─── Answer: 1º clique responde; se acertou, 2º clique avalia (Chutei/Sabia) ─
+    // ─── Answer: um clique responde, grava na agenda e avança ───────
     function answer(userAns) {
       if (drawerOpen) return;
-      if (_pendingRating) { rateAnswer(userAns === 'CERTO' ? 'sabia' : 'chutei'); return; }
       if (currentRetryItem) { answerRetry(userAns); return; }
       if (currentIdx >= queue.length) return; // aguardando repetição — nada a responder
       const q = queue[currentIdx];
@@ -2517,54 +2497,26 @@
         answerText: q.answerText || null, options: q.options,
         section: q.section, subjectCode: q.subjectCode,
         subjectLabel: q.subjectLabel, tags: q.tags || [],
-        grade: correct ? null : 'errou'
+        grade: !correct ? 'errou' : srsCounts() ? 'sabia' : null
       });
       document.getElementById('simCounter').textContent = ` ${queue.length - currentIdx - 1}`;
-      if (correct && srsCounts()) {
-        if ('speechSynthesis' in window) speechSynthesis.cancel();
-        _pendingRating = q;
-        dismissPill();
-        setRatingMode(true);
-        return;
+      if (srsCounts()) {
+        const state = srsRecordAnswer(q, correct ? 'sabia' : 'errou');
+        showSrsToast(state.already ? 'já contada hoje na agenda'
+          : (correct ? '✓ ' : '✗ ') + SRS.describe(state, localDateStr()).replace(/^✓ /, ''));
       }
-      if (!correct && srsCounts()) {
-        const state = srsRecordAnswer(q, 'errou');
-        showSrsToast(state.already ? 'já contada hoje na agenda' : '✗ ' + SRS.describe(state, localDateStr()));
-      }
-      advanceAfterAnswer(q, correct, !correct);
+      advanceAfterAnswer(q, correct);
     }
 
-    function rateAnswer(grade) {
-      const q = _pendingRating;
-      _pendingRating = null;
-      answers[answers.length - 1].grade = grade;
-      const state = srsRecordAnswer(q, grade);
-      showSrsToast(state.already ? 'já contada hoje na agenda'
-        : (grade === 'chutei' ? '🎲 ' : '✓ ') + SRS.describe(state, localDateStr()));
-      // Chute certo mostra a resposta e a justificativa, para fixar
-      advanceAfterAnswer(q, true, grade === 'chutei');
-    }
-
-    // Sair com um acerto ainda sem avaliação: conta como chute (o lado seguro)
-    function settlePendingRating() {
-      if (!_pendingRating) return;
-      const q = _pendingRating;
-      _pendingRating = null;
-      answers[answers.length - 1].grade = 'chutei';
-      srsRecordAnswer(q, 'chutei');
-      currentIdx++;
-      saveProgress();
-      stashPendingSession();
-      setRatingMode(false);
-    }
-
-    function advanceAfterAnswer(q, correct, showPill) {
+    function advanceAfterAnswer(q, correct) {
       currentIdx++;
       saveProgress();
       stashPendingSession();
       dismissPill();
-      if (!correct) scheduleRetry(q);
-      if (showPill) showWrongPill(q, correct);
+      if (!correct) {
+        scheduleRetry(q);
+        showWrongPill(q);
+      }
       renderQuestion();
     }
 
@@ -2598,15 +2550,14 @@
     }
 
     // ─── Wrong pill (push notification recolhida) ────────────────────
-    // guessed = acerto no chute: mesma pílula, para ver a resposta e a justificativa
-    function showWrongPill(q, guessed = false) {
+    function showWrongPill(q) {
       currentWrongQ = q;
       pendingExplanation = null;
       const speakBtn = document.getElementById('wpSpeak');
       if (speakBtn) { speakBtn.textContent = '🔊'; speakBtn.disabled = false; }
-      document.getElementById('wpIcon').textContent = guessed ? '🎲' : '❌';
+      document.getElementById('wpIcon').textContent = '❌';
       const label = document.getElementById('wpLabel');
-      label.textContent = `${guessed ? 'Chute certo: ' : '✓ '}${q.answerText || q.correct}` +
+      label.textContent = `✓ ${q.answerText || q.correct}` +
         (q.justification ? ` — ${q.justification}` : '');
       label.title = q.justification || '';
       document.getElementById('wrongPill').style.display = 'flex';
@@ -3061,9 +3012,8 @@
     // ─── Exit & keyboard ─────────────────────────────────────────────
     function confirmExit() {
       clearInterval(timerInterval);
-      if (currentIdx > 0 || _pendingRating) {
+      if (currentIdx > 0) {
         if (confirm('Sair? As questões respondidas serão contabilizadas em Metas do dia e Sessões hoje, e você poderá continuar de onde parou.')) {
-          settlePendingRating();
           // Progresso (posição) já foi salvo em saveProgress() após cada resposta
           if (!window._srsReview) window._lastDone = (window._sessionStartIdx || 0) + currentIdx;
           recordSessionResult();
@@ -3087,7 +3037,6 @@
       if (!document.getElementById('viewStudy').classList.contains('active')) return;
       if (e.key.toLowerCase() === 'c') answer('CERTO');
       if (e.key.toLowerCase() === 'e') answer('ERRADO');
-      if (e.key.toLowerCase() === 'd' && _pendingRating) rateAnswer('chutei');
     });
 
     // ─── Auto-load from URL param (?file=path) ───────────────────────
