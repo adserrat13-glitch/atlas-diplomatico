@@ -390,7 +390,7 @@ const DB = {
     const user = await this.getUser();
     if (!user) throw new Error('sem usuário');
     return this._srsFetchAll(() => _sb.from('simulado_srs')
-      .select('subject_code, status, due_date, last_review').eq('user_id', user.id).order('id'));
+      .select('subject_code, status, due_date, last_review, last_grade, lapses').eq('user_id', user.id).order('id'));
   },
 
   /** onlyNew = true preserva as linhas existentes (usado na importação do histórico) */
