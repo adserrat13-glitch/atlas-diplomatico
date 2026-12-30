@@ -63,6 +63,13 @@ main h2{color:#f0ece6}
 .oc{background:#d4af37;color:#0f1117}
 textarea,select{background:#16181d;border:1px solid var(--line);border-radius:11px}
 article img{background:#fff;border-radius:10px}
+/* o que a banca repete */
+.how{grid-template-columns:minmax(0,1fr)}.how>div>p{max-width:75ch}
+.rl{list-style:none;padding:0;margin:20px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
+.rl li{margin:0;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:14px}.rl p{margin:10px 0 0;font-size:16px;line-height:1.5}
+.rh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px}.rh span{white-space:nowrap;font-weight:700}.rh small{font-weight:400;color:var(--mut)}
+.rb{position:relative;height:10px;margin-top:10px;border-radius:99px;background:var(--line)}.rb i{display:block;height:100%;border-radius:99px}.rb::after{content:"";position:absolute;left:45%;top:-4px;bottom:-4px;width:2px;background:#fff}
+.rb i.e{background:var(--no)}.rb i.c{background:var(--ok)}.rl b.e{color:var(--no)}.rl b.c{color:var(--ok)}
 /* botões */
 .b button,.redo,.act,.fo button{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:11px;color:var(--ink)}
 .b button:hover,.redo:hover,.act:hover:enabled,a.act:hover,.fo button:hover:enabled{border-color:rgba(212,175,55,.6);background:var(--gd)}
@@ -140,6 +147,40 @@ rep("em branco.`;$('#sc').hidden=true}};",
 rep('O navegador guarda suas respostas só neste aparelho.', 'Suas respostas ficam salvas na sua conta do Atlas.')
 h, n = re.subn(r'O progresso fica guardado só neste [^<]*', 'O progresso fica salvo na sua conta do Atlas.', h)
 assert n == 1, n
+
+# 7) página inicial (pedidos do usuário, 30/12/2026): "O que a banca repete" explicado; sem "Limites" e "Confira antes de decorar"
+REPETE = [  # palavra, % ERRADO, nº de itens, leitura, exemplo, gabarito, motivo
+    ('Negação total: “rejeita”, “não possui”', 83, 18, 'Basta uma exceção para derrubar a frase. São só 18 itens, então o número é menos seguro.',
+     'A Carta da ONU rejeita qualquer uso da força.', 'ERRADO', 'prevê a legítima defesa e a ação autorizada pelo Conselho de Segurança.'),
+    ('“Apenas”, “somente”, “exclusivamente”', 71, 145, 'A banca pega uma informação verdadeira e a restringe demais. Pergunte: existe outro caso?',
+     'Apenas os Estados têm personalidade jurídica internacional.', 'ERRADO', 'organizações internacionais também têm.'),
+    ('Causa: “devido a”, “em razão de”', 67, 93, 'Os dois fatos podem ser verdadeiros e a ligação entre eles, falsa. Confira a causa, não só os fatos.',
+     'O Brasil declarou guerra ao Eixo em 1942 devido ao ataque a Pearl Harbor.', 'ERRADO', 'o motivo imediato foi o afundamento de navios brasileiros por submarinos do Eixo.'),
+    ('“Todos”, “sempre”', 66, 97, 'Generaliza o que vale só para uma parte. Procure a exceção.',
+     'Todos os membros do Conselho de Segurança têm poder de veto.', 'ERRADO', 'só os 5 permanentes, de um total de 15.'),
+    ('Concessão: “embora”, “apesar de”', 39, 85, 'A frase já admite uma ressalva, o que costuma deixá-la mais precisa.',
+     'Embora seja membro fundador da ONU, o Brasil não tem assento permanente no Conselho de Segurança.', 'CERTO', 'as duas partes são verdadeiras.'),
+    ('Cautela: “pode”, “tende a”', 31, 207, 'Afirma uma possibilidade, não uma regra. É mais difícil de ser falsa.',
+     'Um tratado pode proibir reservas.', 'CERTO', 'a Convenção de Viena admite essa proibição.'),
+]
+linhas = ''.join(
+    f'<li><div class="rh"><b>{w}</b><span>{p}% ERRADOS <small>em {n} itens</small></span></div>'
+    f'<div class="rb" role="img" aria-label="{p}% errados; a média é 45%"><i class="{"e" if p > 45 else "c"}" style="width:{p}%"></i></div>'
+    f'<p>{t}</p><p class="s">Exemplo: “{x}” <b class="{"e" if g == "ERRADO" else "c"}">{g}</b>: {why}</p></li>'
+    for w, p, n, t, x, g, why in REPETE)
+a = h.index('<div><h2>O que a banca repete</h2>')
+b = h.index('</div>\n</section>', a)
+assert h[a:b].count('<h2>') == 3 and '<section' not in h[a:b] and 'Confira antes de decorar' in h[a:b], h[a:b][-200:]
+h = (h[:a] + '<div class="rep"><h2>O que a banca repete</h2>'
+     '<p>Algumas palavras do enunciado dão uma pista do gabarito. Nos 2.801 itens das provas analisadas, 45% eram ERRADOS. '
+     'Esse é o ponto de comparação, marcado pelo traço branco em cada barra.</p>'
+     '<p><b>Como ler:</b> em “apenas”, 71% em 145 itens quer dizer que essa palavra (ou uma parecida) apareceu em 145 itens, e 71% deles eram ERRADOS. '
+     'Barra vermelha passa do traço: desconfie mais. Barra verde fica antes dele: a frase tende a estar certa.</p>'
+     f'<ul class="rl">{linhas}</ul>'
+     '<p><b>Na prova:</b> decida primeiro pelo conteúdo. Se ainda houver dúvida, use a palavra como desempate. '
+     'Ela não resolve sozinha: 29% dos itens com “apenas” eram CERTOS. Os exemplos acima foram escritos para esta página, não são itens de prova.</p></div>' + h[b:])
+for x in ('Limites desta apostila', 'Confira antes de decorar'):
+    assert x not in h
 assert 'localStorage' not in h
 
 open(os.path.join(ROOT, OUT), 'w', encoding='utf-8', newline='\n').write(h)
