@@ -19,6 +19,7 @@
         { href: '/arena-direito-internacional.html',  icon: 'dip',   name: 'Arena · Direito Int.' },
         { href: '/arena-cronologia.html',             icon: 'chron', name: 'Arena · Cronologia' },
         { href: '/portugues-cespe.html',              icon: 'brazil', name: 'Português CESPE' },
+        { href: '/apostila-cacd.html',                icon: 'book',   name: 'Apostila CACD' },
         { href: '/analise.html',              icon: 'chart',    name: 'Análise' },
         { href: '/analise-edital.html',     icon: 'chart',    name: 'Análise por Edital' },
         { href: '/anki-ranking.html',       icon: 'trophy',   name: 'Ranking Anki' },
