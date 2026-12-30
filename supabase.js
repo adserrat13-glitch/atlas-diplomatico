@@ -370,6 +370,22 @@ const DB = {
   },
 
   /** Cartões da agenda (só o necessário para a curva de esquecimento por matéria) */
+  /** Situação atual de cada questão dos baralhos: { deck: { rows, wrong } } (cada questão conta uma vez) */
+  async getSrsDeckStatus(decks) {
+    const user = await this.getUser();
+    if (!user) throw new Error('sem usuário');
+    const rows = await this._srsFetchAll(() => _sb.from('simulado_srs')
+      .select('deck, last_grade, lapses').eq('user_id', user.id).in('deck', decks).order('id'));
+    const out = {};
+    rows.forEach(r => {
+      const d = out[r.deck] = out[r.deck] || { rows: 0, wrong: 0 };
+      d.rows++;
+      // Sem avaliação = histórico importado: errada se já errou alguma vez
+      if (r.last_grade ? r.last_grade === 'errou' : r.lapses > 0) d.wrong++;
+    });
+    return out;
+  },
+
   async getSrsCurveCards() {
     const user = await this.getUser();
     if (!user) throw new Error('sem usuário');

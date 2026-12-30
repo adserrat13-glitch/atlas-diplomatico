@@ -477,33 +477,29 @@
     return { subject: sub, due, base, limit, done, level, over: done > limit, remaining: Math.max(0, limit - done) };
   }
 
-  // Histórico de acerto por dia de uma matéria (mesmo cálculo da Análise)
-  let _sessions = null, _classify = null;
-  function pctHistory(code, days = 30) {
-    if (!_sessions) return null;
-    const from = new Date(); from.setDate(from.getDate() - days + 1);
-    const start = from.toLocaleDateString('en-CA');
-    const byDate = {};
-    _sessions.forEach(x => { if (x.date >= start) (byDate[x.date] = byDate[x.date] || []).push(x); });
-    return Object.keys(byDate).sort().map(date => {
-      const r = subjectPctFrom(byDate[date], _classify)[code];
-      return r ? { date, pct: r.pct, total: r.total } : null;
-    }).filter(Boolean);
-  }
+  let _sessions = null;
 
-  // Acerto por baralho da matéria (sessões de questões do próprio baralho)
-  function deckPcts(code) {
+  // Percentual de cada baralho: situação ATUAL de cada questão, contada uma única vez
+  // (a última resposta vale). srs = DB.getSrsDeckStatus; totalOf(key) = nº de questões do CSV.
+  // Baralho antigo só tem os erros na agenda: aí os acertos vêm das sessões.
+  function deckPcts(code, srs, totalOf) {
     const sub = byCode(code);
-    if (!sub || !_sessions) return null;
-    const acc = {};
-    _sessions.forEach(x => {
+    if (!sub || !srs) return null;
+    const sess = {};
+    (_sessions || []).forEach(x => {
       const e = SUBJECT_OF.get(norm(realKey(x.deck || '')));
-      if (!e || e.subject !== sub) return;
-      const k = sub.keys[e.pos], a = acc[k] = acc[k] || { c: 0, t: 0 };
-      a.t += x.total || 0; a.c += x.correct || 0;
+      if (e && e.subject === sub) sess[e.pos] = (sess[e.pos] || 0) + (x.total || 0);
     });
-    return sub.keys.map(k => ({ key: k, name: sub.decks[sub.keys.indexOf(k)][1], total: acc[k] ? acc[k].t : 0,
-      pct: acc[k] && acc[k].t ? Math.round(acc[k].c / acc[k].t * 100) : null }));
+    return sub.keys.map((k, i) => {
+      const size = (totalOf && totalOf(k)) || progressOf(k).total || 0;
+      const cap = n => size ? Math.min(n, size) : n;
+      const { rows, wrong } = srs[k] || { rows: 0, wrong: 0 };
+      const covered = rows > wrong && rows >= 0.9 * cap(progressOf(k).done || 0);
+      const answered = Math.max(wrong, cap(covered ? rows : Math.max(rows, sess[i] || 0)));
+      const right = answered - wrong;
+      return { key: k, name: sub.decks[i][1], size: Math.max(size, answered), answered, right, wrong,
+        pct: answered ? Math.round(right / answered * 100) : null };
+    });
   }
 
   async function refresh() {
@@ -514,7 +510,7 @@
     ]);
     const classify = typeof window.classifyQuestion === 'function' ? window.classifyQuestion : null;
     const pct = sessions ? subjectPctFrom(sessions.filter(x => x.type === 'simulado'), classify) : null;
-    if (sessions) { S.today = todayCounts(sessions); _sessions = sessions.filter(x => x.type === 'simulado'); _classify = classify; }
+    if (sessions) { S.today = todayCounts(sessions); _sessions = sessions.filter(x => x.type === 'simulado'); }
     if (!trophies && !ckpts) return false;
     const done = new Set();
     const started = new Set();
@@ -557,7 +553,7 @@
     hobbySubjects: () => SUBJECTS.filter(x => x.hobby).map(x => ({ subject: x, key: nextDeckOf(x) })),
     isHobby: key => { const e = SUBJECT_OF.get(norm(key)); return !!(e && e.subject.hobby); },
     dailyInfo, dailyAllOk,
-    pctHistory, deckPcts, GOAL_PCT: 90,
+    deckPcts, GOAL_PCT: 90,
     subjectOf: key => { const e = SUBJECT_OF.get(norm(realKey(key))); return e ? e.subject : null; },
     pctTotal: code => (S.pct[code] ? S.pct[code] : null),
     newLimit: code => newLimit(byCode(code)),
